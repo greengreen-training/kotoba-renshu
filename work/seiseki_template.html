@@ -291,7 +291,7 @@ details p{font-size:13px;color:var(--muted);margin-top:4px;word-break:break-all}
 .ph-bar i{display:block;height:100%;background:var(--green);border-radius:999px}
 .ph-bar.err i{background:#e08a1e}
 .ph-pairs{display:flex;flex-wrap:wrap;gap:6px 14px;margin:0;font-size:14px}
-/* 問題ごとの変わり方 */
+/* 問題別の正誤の推移 */
 .qa-ctl{align-items:center;gap:8px}
 .qa-ctl select{min-height:38px;border:1.5px solid var(--line);border-radius:8px;background:#fff;padding:2px 6px}
 .qa-wrap{max-height:560px;overflow:auto}
@@ -558,6 +558,8 @@ const CATALOG = [
 ];
 /* お題の一覧（ことばの練習アプリの各練習のデータから取り出したもの） */
 const TOPICDEF = /*@@TOPICS@@*/{};
+/* 「表記 → 読み」（音の分析のモーラ数のため。組み立てのとき scripts/extract_readings.js が入れる） */
+const READING = /*@@READINGS@@*/{};
 function topicName(app, k) {
   const d = TOPICDEF[app];
   if (d) for (const g of d.groups) for (const it of g.items) if (it[0] === k) return it[1];
@@ -737,12 +739,17 @@ function renderDetail() {
   const qm = $('qaMiss'); if (qm) qm.addEventListener('change', () => { qaMiss = qm.checked; renderDetail(); const q = $('qaBox'); if (q) q.scrollIntoView({ block: 'nearest' }); });
 }
 
-/* ---------- 音の分析（音を選ぶ練習・ことば並べ替え・50音ならべ） ----------
+/* ---------- 音の分析（音を選ぶ練習・ことば並べ替え・50音ならべ。ことば単位は 名詞・動詞・絵合わせも） ----------
    記録の「問題ごと」から、ことば単位（モーラ数・特殊モーラ）と、字単位（子音・母音・位置）の正答率、誤りの種類を出す。
    字単位は「何文字目で 何を えらんだか」が残る版（2026-11-27〜）の記録だけ。古い記録は ことば単位だけに使う。
    アプリ側の書き方（common.js の missAt・itemTarget）と合わせてある */
 const PH_WORD_APPS = ['音を選ぶ練習', '音を選ぶ練習（上級）', 'ことば並べ替え（初級）', 'ことば並べ替え（上級）'];
-const PH_APPS = PH_WORD_APPS.concat(['50音ならべ']);
+/* ことば単位（モーラ数・特殊モーラ）だけを 見る 練習：答えの ことばを 取り出す */
+const PH_WORD_ONLY = { '名詞の練習': l => (l.match(/［(.+?)］/) || [])[1], '動詞の練習': l => (l.match(/［(.+?)］/) || [])[1],
+  '動詞の練習（上級）': l => (l.match(/［(.+?)］/) || [])[1], '絵合わせ': l => (l.match(/^ことば:(.+?)（/) || [])[1] };
+const PH_APPS = PH_WORD_APPS.concat(['50音ならべ'], Object.keys(PH_WORD_ONLY));
+/* 答えの ことば → 読み（かなは そのまま、漢字は 対応表。わからなければ null） */
+const phYomi = w => !w ? null : /^[ぁ-ゖァ-ヶー]+$/.test(w) ? phHira(w) : READING[w] ? READING[w] : null;
 const PH_SMALL = 'ゃゅょぁぃぅぇぉゎ';
 const phHira = s => String(s).replace(/[ァ-ヶ]/g, c => String.fromCharCode(c.charCodeAt(0) - 0x60));
 const phMorae = w => { const out = []; [...phHira(w)].forEach(c => { if (PH_SMALL.includes(c) && out.length) out[out.length - 1] += c; else out.push(c); }); return out; };
@@ -797,13 +804,22 @@ function phonHTML(list) {
   const pt = mk => mk === '〇' ? 1 : mk === '△' ? 0.5 : 0;
   const W = {}, C = {}, E = {}, P2 = {};
   const add = (T, group, key, v) => { const g = T[group] = T[group] || {}; const k = g[key] = g[key] || { n: 0, s: 0 }; k.n++; k.s += v; };
-  let wordN = 0, charN = 0, oldN = 0;
+  let wordN = 0, charN = 0, oldN = 0, noYomi = 0;
   use.forEach(r => String(r.items).split('／').filter(Boolean).map(parseItem).forEach(x => {
     if (!x.mk) return;
     const app = base(r);
     const wrongs = x.wrong ? x.wrong.split('、').map(s => s.trim()).filter(Boolean) : [];
     const parsed = wrongs.map(parseWrong), structured = parsed.every(Boolean);
     parsed.filter(Boolean).forEach(w => { const t = phErrType(w); E[t] = (E[t] || 0) + 1; if (!w.order) { const k = phHira(w.target) + ' → ' + phHira(w.chosen); P2[k] = (P2[k] || 0) + 1; } });
+    if (PH_WORD_ONLY[app]) {
+      /* 名詞・動詞・絵合わせ：答えの ことばの モーラ数・特殊モーラ だけ */
+      const y = phYomi(PH_WORD_ONLY[app](x.label)); if (!y) { noYomi++; return; }
+      const mo = phMorae(y); if (!mo.length) return;
+      wordN++;
+      add(W, 'モーラ数', mo.length >= 6 ? '6モーラ以上' : mo.length + 'モーラ', pt(x.mk));
+      [['撥音（ん）', /ん/], ['促音（っ）', /っ/], ['長音（ー）', /ー/], ['拗音（ゃ・ゅ・ょ）', /[ゃゅょ]/]].forEach(([nm, re]) => add(W, nm, re.test(y) ? 'ある' : 'ない', pt(x.mk)));
+      return;
+    }
     if (PH_WORD_APPS.includes(app)) {
       /* ことば単位 */
       const word = phHira(x.label), mo = phMorae(word);
@@ -850,19 +866,20 @@ function phonHTML(list) {
       `<tr><th>${esc(k)}</th><td class="ph-bar err"><span><i style="width:${Math.round(n / eTot * 100)}%"></i></span></td><td class="num"><b>${n}回</b></td><td class="num n">${Math.round(n / eTot * 100)}%</td></tr>`).join('')}</tbody></table></div>`
     + `<div class="ph-g"><h4>よくある 取りちがえ（正しい字 → えらんだ字）</h4><p class="ph-pairs">${Object.entries(P2).sort((a, b) => b[1] - a[1]).slice(0, 12).map(([k, n]) => `<span>${esc(k)}　<b>${n}回</b></span>`).join('') || '—'}</p></div>` : '';
   return `<div class="ph cal" id="phBox">
-    <h3 class="sec-h" style="margin:0">音の 分析（音を選ぶ練習・ことば並べ替え・50音ならべ）</h3>
+    <h3 class="sec-h" style="margin:0">音の 分析（音を選ぶ練習・ことば並べ替え・50音ならべ・名詞・動詞・絵合わせ）</h3>
     <div class="row qa-ctl no-print"><label for="phSel">練習</label><select id="phSel"><option value="">まとめて</option>${apps.map(a => `<option${a === phApp ? ' selected' : ''}>${esc(a)}</option>`).join('')}</select>
       <span class="note">この期間：ことば ${wordN}問・字 ${charN}字（〇=1、△=0.5、×=0 の 正答率。復習の記録も ふくみます）</span></div>
-    ${wordN ? `<p class="note"><b>ことば単位</b>：問題の ことばの 長さや 特殊モーラで 分けた 正答率です。</p><div class="ph-grid">${tbl(W, ['モーラ数', '撥音（ん）', '促音（っ）', '長音（ー）', '拗音（ゃ・ゅ・ょ）'])}</div>` : ''}
+    ${wordN ? `<p class="note"><b>ことば単位</b>：問題の ことば（名詞・動詞・絵合わせは 答えの ことば）の 長さや 特殊モーラで 分けた 正答率です。</p><div class="ph-grid">${tbl(W, ['モーラ数', '撥音（ん）', '促音（っ）', '長音（ー）', '拗音（ゃ・ゅ・ょ）'])}</div>` : ''}
     ${charN ? `<p class="note"><b>字単位</b>：聞かれた 字ごとの 正答率です（その字で まちがえて えらんだら 不正解）。50音ならべは 位置なし。</p><div class="ph-grid">${tbl(C, ['構音法', '構音点', '有声・無声', '母音', '位置', '特殊モーラ・拗音'])}</div>`
       : '<p class="note">字単位の 分析は、2026年11月27日より あとの 記録から 出ます（どの字で まちがえたかを 記録するように したため）。</p>'}
     ${errH ? `<div class="ph-grid">${errH}</div>` : ''}
+    ${noYomi ? `<p class="note">読みが わからない ことば ${noYomi}問（同じ字で 読みが 2つ ある ことば など）は、ことば単位に 入れていません。</p>` : ''}
     ${oldN ? `<p class="note">前の版の 記録 ${oldN}問は、どの字で まちがえたかが わからないので、字単位・誤りの種類には 入れていません。</p>` : ''}
     <p class="note">構音点・構音法は 日本語の ふつうの 発音（し＝歯茎硬口蓋、ふ＝両唇 など）で 分けています。「（少ない）」は 5回より 少ないので、目安です。</p>
   </div>`;
 }
 
-/* ---------- 問題ごとの 変わり方（同じ問題の 〇△× が 日付の順に 並ぶ） ---------- */
+/* ---------- 問題別の 正誤の 推移（同じ問題の 〇△× が 日付の順に 並ぶ） ---------- */
 let qaApp = null, qaMiss = false;
 function qaHTML(list) {
   const withQ = list.filter(r => r.items && /[〇△×]/.test(r.items)).sort((a, b) => b.at - a.at);
@@ -890,7 +907,7 @@ function qaHTML(list) {
     return `<td class="qa-c mk ${q.mk === '〇' ? 'o' : q.mk === '△' ? 't' : 'x'}"${tip ? ` title="${esc(tip)}"` : ''}>${q.mk}${q.wrong ? '<i class="qa-w" aria-hidden="true"></i>' : ''}</td>`;
   };
   return `<div class="cal qa" id="qaBox">
-    <h3 class="sec-h" style="margin:0">問題ごとの 変わり方（同じ問題の 〇△× を 日付の順に）</h3>
+    <h3 class="sec-h" style="margin:0">問題別の 正誤の 推移（同じ問題の 〇△× を 日付順に）</h3>
     <div class="row qa-ctl"><label for="qaSel">練習</label><select id="qaSel">${apps.map(a => `<option${a === qaApp ? ' selected' : ''}>${esc(a)}</option>`).join('')}</select>
       <label class="m-on"><input type="checkbox" id="qaMiss"${qaMiss ? ' checked' : ''}><span>まちがえたことの ある問題だけ</span></label></div>
     <p class="note">新しい20回分まで。〇△× に 指を あてると、かかった秒数と まちがえて えらんだものが 出ます（赤い点は まちがえて えらんだものが ある問題）。この期間に ${ses.length}回、${map.size}問 出ています。</p>

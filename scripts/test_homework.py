@@ -148,6 +148,8 @@ try:
           rows.push({ at, user:'Z9', app:'ことば並べ替え（初級）', appId:'narabe', type:'', level:'普通', score:1.5, max:3, marks:'×〇△', sec:10, uid:'t1',
             items:'ばす×（5秒・えらんだ：ぱ（1文字目は ば）、ま（1文字目は ば））／ねこ〇（2秒）／かさ△（3秒・えらんだ：た（1文字目は か））' });
           rows.push({ at, user:'Z9', app:'音を選ぶ練習', appId:'onin', type:'一文字を 埋める', level:'普通', score:1, max:1, marks:'〇', sec:3, uid:'t2', items:'さかな〇（2秒・ねらい：2）' });
+          rows.push({ at, user:'Z9', app:'動詞の練習', appId:'doushi', type:'', level:'普通', score:1, max:1, marks:'〇', sec:3, uid:'t3', items:'ごはんを［食べる］〇（2秒）' });
+          rows.push({ at, user:'Z9', app:'名詞の練習', appId:'meishi', type:'', level:'普通', score:0, max:1, marks:'×', sec:3, uid:'t4', items:'［水］を飲む×（4秒・えらんだ：本、服）' });
           selected = 'Z9'; renderDetail(); }""")
         ph = sp.inner_text("#phBox") if sp.locator("#phBox").count() else ""
         row = lambda g, k: sp.locator("#phBox .ph-g", has=sp.locator("h4", has_text=g)).locator("tr", has=sp.locator("th", has_text=k)).first.inner_text().replace("\t", " ")
@@ -155,10 +157,15 @@ try:
         check("音の分析：字単位 破裂音（ば×・こ〇・か×・さかなの か〇）", sp.locator("#phSel").count() == 1 and "50%" in row("構音法", "破裂音") and " 4" in row("構音法", "破裂音") and "0%" in row("構音点", "両唇"), row("構音法", "破裂音") if ph else "")
         check("音の分析：位置（語中＝さかなの か）", "100%" in row("位置", "語中") and " 1" in row("位置", "語中"), row("位置", "語中") if ph else "")
         check("音の分析：誤りの種類", "清音・濁音・半濁音の 取りちがえ" in ph and "子音の 構音法が ちがう" in ph and "子音の 構音点だけ ちがう" in ph and "ば → ぱ" in ph, ph[-600:])
+        sp.select_option("#phSel", label="動詞の練習"); sp.wait_for_timeout(300)
+        check("音の分析：動詞のモーラ数（食べる＝3モーラ）", "100%" in row("モーラ数", "3モーラ") and sp.locator("#phBox .ph-g", has=sp.locator("h4", has_text="構音法")).count() == 0, row("モーラ数", "3モーラ"))
+        sp.select_option("#phSel", label="名詞の練習"); sp.wait_for_timeout(300)
+        check("音の分析：名詞のモーラ数（水＝2モーラ）", "0%" in row("モーラ数", "2モーラ") and " 1" in row("モーラ数", "2モーラ"), row("モーラ数", "2モーラ"))
         sp.select_option("#phSel", label="ことば並べ替え（初級）"); sp.wait_for_timeout(300)
         check("音の分析：練習で しぼる", "2モーラ" in sp.inner_text("#phBox") and sp.input_value("#phSel") == "ことば並べ替え（初級）")
         sp.locator("#phBox").screenshot(path=f"{SHOTS}/phon.png")
         sp.evaluate("() => { rows = rows.filter(r => r.user !== 'Z9'); phApp = ''; selected = '3'; renderDetail(); }")
+        check("職員：問題別の正誤の推移（見出し）", "問題別の 正誤の 推移" in sp.inner_text("#qaBox") if sp.locator("#qaBox").count() else False)
         check("職員：問題ごと", sp.locator("#qaBox .qa-t tbody tr").count() >= 2, sp.locator("#qaBox").inner_text()[:300] if sp.locator("#qaBox").count() else "なし")
         sp.select_option("#qaSel", label="ことば並べ替え（初級）") if sp.locator("#qaSel option", has_text="並べ替え").count() else None
         sp.wait_for_timeout(300)

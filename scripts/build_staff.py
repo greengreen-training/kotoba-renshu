@@ -12,6 +12,10 @@ topics=subprocess.run(["node",f"{ROOT}/scripts/extract_topics.js"],check=True,ca
 json.loads(topics)
 assert tpl.count("/*@@TOPICS@@*/{}")==1
 tpl=tpl.replace("/*@@TOPICS@@*/{}",topics.replace("</","<\\/"))
+readings=subprocess.run(["node",f"{ROOT}/scripts/extract_readings.js"],check=True,capture_output=True,text=True).stdout
+assert len(json.loads(readings))>100
+assert tpl.count("/*@@READINGS@@*/{}")==1
+tpl=tpl.replace("/*@@READINGS@@*/{}",readings.replace("</","<\\/"))
 out=tpl.replace("@@LOGO@@",logo).replace("@@QRLIB@@",qr).replace("@@GAS_CODE@@",html.escape(gas, quote=False))
 os.makedirs(f"{W}/deliver/netlify",exist_ok=True)
 open(f"{W}/deliver/netlify/seiseki.html","w",encoding="utf-8").write(out)
