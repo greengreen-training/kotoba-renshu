@@ -88,6 +88,29 @@ def main():
         pg.evaluate(SEED); pg.click("#fkTitle"); pg.wait_for_timeout(300)
         pg.screenshot(path=f"{SHOTS}/review_quiz.png")
         pg.close()
+        # メニューの「まちがえた 問題の 復習」：ためた練習だけ ボタンが出て、押すと すぐ 復習
+        pg = b.new_page(viewport={"width": 900, "height": 1100}); errs = []
+        pg.on("pageerror", lambda e: errs.append(str(e)))
+        pg.goto("http://localhost:8765/"); pg.wait_for_timeout(800)
+        check("メニュー：ためる前は 復習の欄なし", not pg.locator("#fkBox").is_visible())
+        pg.click('.app[data-app="narabe"]'); pg.wait_for_timeout(800)
+        fr = pg.frames[1]
+        fr.evaluate("() => { const qs = APP.make('easy'); S = { lv:'easy', qs, i:0 }; qs.slice(0, 3).forEach(q => fkSave(q, 'easy', null, 0)); }")
+        fr.evaluate("toMenu()"); pg.wait_for_timeout(500)
+        btns = pg.locator("#fkBox .fk-go")
+        check("メニュー：復習の欄に 並べ替えだけ 3問", pg.locator("#fkBox").is_visible() and btns.count() == 1 and btns.first.get_attribute("data-fk") == "narabe" and "3" in btns.first.inner_text(), [btns.count(), pg.inner_text("#fkBox")[:120] if pg.locator("#fkBox").count() else ""])
+        pg.locator("#fkBox").screenshot(path=f"{SHOTS}/menu_review.png")
+        btns.first.click(); pg.wait_for_timeout(900)
+        fr = pg.frames[1]
+        st = fr.evaluate("() => ({ review: !!(S && S.review), n: S ? S.qs.length : 0, qno: document.getElementById('qno').textContent, quiz: !document.getElementById('quiz').hidden })")
+        check("メニュー：押すと すぐ 復習", st["review"] and st["n"] == 3 and st["quiz"] and st["qno"].startswith("復習"), st)
+        for k in range(3):
+            fr.evaluate("API.score(1)"); fr.wait_for_timeout(60); fr.click("#next"); fr.wait_for_timeout(120)
+        check("メニュー：復習のあと メニューへ もどる", "メニューへ" in fr.inner_text("#home") and not fr.locator("#again").is_visible())
+        fr.click("#home"); pg.wait_for_timeout(500)
+        check("メニュー：全部 〇なら 欄が消える", not pg.locator("#menu").is_hidden() and not pg.locator("#fkBox").is_visible())
+        check("メニュー：ページのエラーなし", not errs, errs[:3])
+        pg.close()
         b.close()
     print("BAD", bad)
 

@@ -278,13 +278,19 @@ $('levels').addEventListener('click', e => { const b = e.target.closest('.level'
 $('next').addEventListener('click', () => { S.i++; if (S.i >= S.qs.length) finish(); else renderQ(); });
 $('again').addEventListener('click', () => start(S.lv));
 ['fkTitle', 'fkResult'].forEach(id => { const b = $(id); if (b) b.addEventListener('click', () => start(null, true)); });
-$('home').addEventListener('click', () => { if (FIX && toMenu()) return; renderTitle(); show('title'); });
+$('home').addEventListener('click', () => { if ((FIX || REVIEW_NOW) && toMenu()) return; renderTitle(); show('title'); });
 $('quit').addEventListener('click', () => { $('quitScrim').hidden = false; $('stay').focus(); });
 $('stay').addEventListener('click', () => { $('quitScrim').hidden = true; });
-$('leave').addEventListener('click', () => { $('quitScrim').hidden = true; S = null; if (APP.onQuit) { try { APP.onQuit(); } catch (e) {} } if (FIX && toMenu()) return; renderTitle(); show('title'); });
+$('leave').addEventListener('click', () => { $('quitScrim').hidden = true; S = null; if (APP.onQuit) { try { APP.onQuit(); } catch (e) {} } if ((FIX || REVIEW_NOW) && toMenu()) return; renderTitle(); show('title'); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('quitScrim').hidden) $('quitScrim').hidden = true; });
 
-if (FIX) {
+/* メニューの「まちがえた 問題の 復習」から 開いたときは、10問を しないで すぐ 復習 */
+const REVIEW_NOW = window.GG_REVIEW === true && fkOn() && fkList().length > 0;
+if (REVIEW_NOW) {
+  document.documentElement.classList.add('gg-fixed');
+  $('home').innerHTML = 'メニューへ もどる';
+  renderTitle(); start(null, true);
+} else if (FIX) {
   /* 決められた練習：結果の画面のボタンを「メニューへ もどる」にして、すぐに始める */
   document.documentElement.classList.add('gg-fixed');
   $('home').innerHTML = 'メニューへ もどる';

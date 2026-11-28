@@ -54,6 +54,14 @@ h1,h2,h3,p{margin:0}
 .lead{display:grid;gap:2px}
 /* 個人別メニュー（職員が決めた練習だけを出す） */
 .plan{display:grid;gap:12px}
+.fk-box{display:grid;gap:10px;padding:14px 16px;border-radius:18px;background:#fff8ee;border:2px solid #e08a1e}
+.fk-box h2{margin:0;font-family:var(--font-display);font-weight:900;font-size:22px;line-height:1.7;color:#8a4500}
+.fk-box small{font-size:15px;color:#6b4a24;line-height:1.8}
+.fk-list{display:flex;flex-wrap:wrap;gap:10px}
+.fk-go{display:inline-flex;align-items:center;gap:10px;min-height:60px;padding:6px 18px;border-radius:16px;border:2px solid #e08a1e;background:#fff;color:#8a4500;font-family:var(--font-display);font-weight:900;font-size:20px;line-height:1.6;box-shadow:0 4px 0 #e9c49a}
+.fk-go:active{transform:translateY(3px);box-shadow:0 1px 0 #e9c49a}
+.fk-go .n{display:inline-block;border-radius:999px;background:#e08a1e;color:#fff;font-size:17px;padding:0 10px;line-height:1.8}
+.fk-go rt{color:inherit}
 .plan-head{display:grid;gap:2px}
 .plan-head h2{margin:0;font-family:var(--font-display);font-weight:900;font-size:26px;line-height:1.6;color:var(--leaf-dark)}
 .plan-head small{font-size:15px;color:var(--muted);line-height:1.8}
@@ -215,6 +223,7 @@ h1,h2,h3,p{margin:0}
       <span class="me-state" id="meState"></span>
     </div>
 
+    <section class="fk-box" id="fkBox" hidden aria-labelledby="fkTitle"></section>
     <section class="plan" id="planBox" hidden aria-labelledby="planTitle"></section>
 
     <div class="lead" id="menuLead">
@@ -722,7 +731,7 @@ $('barLogo').src = LOGO;
 let current = null, frame = null, currentFix = null;
 
 /* ページの下にしまってある各アプリのHTMLを取り出す */
-function source(id, fix) {
+function source(id, fix, review) {
   const el = document.querySelector('script[type="text/plain"][data-app="' + id + '"]');
   if (!el) return null;
   let html = el.textContent.replace(/<\\\/script/gi, '</script').replace(/<\\!--/g, '<!' + '--');   // （このページ自体が壊れないよう、字を分けて書いています）
@@ -731,7 +740,7 @@ function source(id, fix) {
   /* 個人別メニューで決めた難しさ・しゅるい（GG_FIX）も知らせる */
   const fx = fix && (fix.lv || fix.type || (fix.topics && fix.topics.length) || fix.n || fix.opts != null)
     ? { lv: fix.lv || '', type: fix.type || '', topics: (fix.topics || []).slice(), n: fix.n || 0, opts: fix.opts == null ? null : fix.opts } : null;
-  html = html.replace(/<head>/i, m => m + '<scr' + 'ipt>window.GG_USER=' + JSON.stringify(SEND.who() || '') + ';window.GG_FIX=' + JSON.stringify(fx) + ';window.GG_VOICE=' + (voiceOn(SEND.who()) ? 'true' : 'false') + ';</scr' + 'ipt>');
+  html = html.replace(/<head>/i, m => m + '<scr' + 'ipt>window.GG_USER=' + JSON.stringify(SEND.who() || '') + ';window.GG_FIX=' + JSON.stringify(fx) + ';window.GG_VOICE=' + (voiceOn(SEND.who()) ? 'true' : 'false') + ';window.GG_REVIEW=' + (review ? 'true' : 'false') + ';</scr' + 'ipt>');
   /* 練習画面はいつも明るい配色にそろえる */
   html = html.replace(/<html(?=[\s>])/i, '<html data-theme="light"');
   return html;
@@ -839,7 +848,37 @@ function dueText(s) {
   return (d.getMonth() + 1) + '月' + d.getDate() + '日（' + WEEK[d.getDay()] + '）';
 }
 let planSig = '';
+/* ---------- まちがえた問題の復習（メニューの欄） ----------
+   練習の中（common.js）が その端末に ためた「まちがえた問題」の数を読み、ある練習だけ ボタンを出す。
+   押すと 10問を しないで すぐ 復習が 始まる（GG_REVIEW）。個人別メニューの人は 決められた練習だけ */
+const FK_APPS = { eawase:'gg.eawase', onin:'gg.oto', oto2:'gg.oto2', gojuon:'gg.gojuon', narabe:'gg.narabe', narabe2:'gg.narabe2', nakama:'gg.nakama',
+  meishi:'gg.meishi', joshi:'gg.joshi', doushi:'gg.doushi', doushi2:'gg.doushi2', serifu:'gg.serifu' };
+function fkCount(app) {
+  const who = SEND.who() || '', w = /^[A-Za-z0-9_-]{1,20}$/.test(who) ? '.' + who : '';
+  try { const a = JSON.parse(localStorage.getItem(FK_APPS[app] + w + '.fukushu') || '[]'); return Array.isArray(a) ? Math.min(a.filter(e => e && e.q && e.lv).length, 10) : 0; } catch (e) { return 0; }
+}
+function renderFk() {
+  const box = $('fkBox'); if (!box) return;
+  const p = activePlan();
+  if (SEND.shared && !SEND.who()) { box.hidden = true; return; }
+  const list = (p ? p.items.filter((it, i, a) => a.findIndex(x => x.app === it.app) === i).map(it => it.app) : Object.keys(FK_APPS))
+    .filter(a => FK_APPS[a] && APPS[a]).map(a => ({ a, n: fkCount(a) })).filter(x => x.n > 0);
+  box.hidden = !list.length;
+  if (!list.length) { box.innerHTML = ''; return; }
+  box.innerHTML = '<h2 id="fkTitle">まちがえた <ruby>問題<rt>もんだい</rt></ruby>の <ruby>復習<rt>ふくしゅう</rt></ruby></h2>'
+    + '<small><ruby>押<rt>お</rt></ruby>すと、まちがえた <ruby>問題<rt>もんだい</rt></ruby>だけが すぐ <ruby>出<rt>で</rt></ruby>ます（1<ruby>回<rt>かい</rt></ruby> 10<ruby>問<rt>もん</rt></ruby>まで）。</small><div class="fk-list"></div>';
+  const wrap = box.querySelector('.fk-list');
+  list.forEach(({ a, n }) => {
+    const b = document.createElement('button'), card = cardOf(a);
+    b.type = 'button'; b.className = 'fk-go'; b.dataset.fk = a;
+    b.innerHTML = '<span class="nm"></span><span class="n">' + n + '<ruby>問<rt>もん</rt></ruby></span>';
+    b.querySelector('.nm').innerHTML = card ? card.querySelector('.app-name').innerHTML : APPS[a].title;
+    b.addEventListener('click', () => { const pl = activePlan(); openApp(a, true, pl ? pl.items.find(x => x.app === a) : null, true); });
+    wrap.appendChild(b);
+  });
+}
 function renderPlan() {
+  renderFk();
   const p = activePlan(), box = $('planBox'), id = SEND.who();
   const hw = hasHW(p);
   const counts = p ? p.items.map((it, i) => HW.count(id, p, i)) : [];
@@ -908,7 +947,7 @@ function refreshPlan() {
   PLAN.load(id).then(() => { if (!current && SEND.who() === id) renderPlan(); });
 }
 
-function openApp(id, push, fix) {
+function openApp(id, push, fix, review) {
   if (!APPS[id]) return;
   if (SEND.shared && !SEND.who()) { showPicker(id); return; }
   /* 個人別メニューがある人は、決められた練習だけを、決めた難しさで開く */
@@ -923,7 +962,7 @@ function openApp(id, push, fix) {
     }
   } else fix = null;
   SEND.touch();
-  const html = source(id, fix);
+  const html = source(id, fix, review);
   if (!html) return;
   if (frame) teardown();
   current = id;
