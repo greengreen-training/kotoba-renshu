@@ -14,7 +14,11 @@ for k in order:
     e = re.sub(r"</script", "<\\\\/script", h, flags=re.I).replace("<!--", "<\\!--")
     assert "</script" not in e.lower() and "<!--" not in e
     blocks.append(f'<script type="text/plain" data-app="{k}">{e}</script><!-- /{k}：{labels[k]} -->')
-out = tpl.replace("@@LOGO@@", logo).replace("@@APP_SOURCES@@", "\n".join(blocks))
+# 版：組み立てた日時（日本時間）。アプリと成績一覧で同じにする（KR_VERSION があればそれを使う）
+import datetime as _dt
+VERSION = _os.environ.get("KR_VERSION") or _dt.datetime.now(_dt.timezone(_dt.timedelta(hours=9))).strftime("%Y-%m-%d %H:%M")
+assert tpl.count("@@VERSION@@") == 1
+out = tpl.replace("@@LOGO@@", logo).replace("@@VERSION@@", VERSION).replace("@@APP_SOURCES@@", "\n".join(blocks))
 # 宿題のお題の一覧（各練習のデータから取り出す。成績一覧ページと同じもの）
 import subprocess, json
 topics = subprocess.run(["node", f"{ROOT}/scripts/extract_topics.js"], check=True, capture_output=True, text=True).stdout

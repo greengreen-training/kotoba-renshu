@@ -96,6 +96,7 @@ bash scripts/publish.sh ../kotoba-pages "変更の説明"   # main に入れて�
 ```
 
 - 元ファイルを直したら、`source` 枝にも入れて送る（`git add -A; git commit; git push origin source`）。
+- **版の表示**：アプリのメニューの一番下と、成績一覧の題の横に「版 2026-11-30 17:02」のように出る。組み立てた日時（日本時間）が自動で入る（`build_all.sh` が `KR_VERSION` を1回決めて、両方にそろえて入れる）。利用者さんの端末が新しい版になったかは、これで見分ける。
 - 公開したら、公開中のページを開いて確かめる（新しい練習のカードがあるか、など）。
 - Claude の作業場所では、GitHub をつなぐ（claude.ai/code で greengreen-training をつなぐ）と、`greengreen-training/kotoba-renshu` に書きこみできる。
 

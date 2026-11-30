@@ -16,7 +16,11 @@ readings=subprocess.run(["node",f"{ROOT}/scripts/extract_readings.js"],check=Tru
 assert len(json.loads(readings))>100
 assert tpl.count("/*@@READINGS@@*/{}")==1
 tpl=tpl.replace("/*@@READINGS@@*/{}",readings.replace("</","<\\/"))
-out=tpl.replace("@@LOGO@@",logo).replace("@@QRLIB@@",qr).replace("@@GAS_CODE@@",html.escape(gas, quote=False))
+# 版：組み立てた日時（日本時間）。アプリと成績一覧で同じにする（KR_VERSION があればそれを使う）
+import datetime as _dt
+VERSION = _os.environ.get("KR_VERSION") or _dt.datetime.now(_dt.timezone(_dt.timedelta(hours=9))).strftime("%Y-%m-%d %H:%M")
+assert tpl.count("@@VERSION@@")==1
+out=tpl.replace("@@VERSION@@",VERSION).replace("@@LOGO@@",logo).replace("@@QRLIB@@",qr).replace("@@GAS_CODE@@",html.escape(gas, quote=False))
 os.makedirs(f"{W}/deliver/netlify",exist_ok=True)
 open(f"{W}/deliver/netlify/seiseki.html","w",encoding="utf-8").write(out)
 import shutil; shutil.copy(f"{W}/グリーン・グリーン_ことばの練習.html", f"{W}/deliver/netlify/index.html")

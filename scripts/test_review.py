@@ -111,6 +111,11 @@ def main():
         check("メニュー：全部 〇なら 欄が消える", not pg.locator("#menu").is_hidden() and not pg.locator("#fkBox").is_visible())
         check("メニュー：ページのエラーなし", not errs, errs[:3])
         pg.close()
+        # 版の表示：アプリと成績一覧で 同じ 版（組み立てた日時）
+        import re as _re
+        pg = b.new_page(); pg.goto("http://localhost:8765/"); pg.wait_for_timeout(500); va = pg.inner_text("#appVer")
+        pg.goto("http://localhost:8765/seiseki.html"); pg.wait_for_timeout(500); vs = pg.inner_text("#staffVer"); pg.close()
+        check("版の表示（アプリと成績一覧で同じ）", bool(_re.fullmatch(r"版 \d{4}-\d{2}-\d{2} \d{2}:\d{2}", va)) and va == vs, [va, vs])
         b.close()
     print("BAD", bad)
 
