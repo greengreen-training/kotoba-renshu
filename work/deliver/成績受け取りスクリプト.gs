@@ -24,7 +24,7 @@ const MENU_SHEET = 'メニュー';
 const MENU_HEAD = ['利用者番号', '練習メニュー（成績一覧ページで変えます）', '変えた日時', '声を送る（成績一覧ページで変えます）', '宿題の期限（成績一覧ページで変えます）', 'その他の設定（成績一覧ページで変えます）'];
 const LVJP = { easy: '簡単', normal: '普通', hard: '難しい' };
 const AUDIO_SHEET = '録音';
-const AUDIO_HEAD = ['受信日時', '録音した日時', '利用者番号', '練習', '内容', '秒数', 'ファイル名', 'ファイルID', '記録ID'];
+const AUDIO_HEAD = ['受信日時', '録音した日時', '利用者番号', '練習', '内容', '秒数', 'ファイル名', 'ファイルID', '記録ID', '文字起こし（成績一覧ページで直します）'];
 const AUDIO_FOLDER = 'ことばの練習 録音';
 const MAX_AUDIO = 15 * 1024 * 1024;
 
@@ -48,7 +48,7 @@ function addHeads_(sh, head) {
   return sh;
 }
 function sheet_() { return addHeads_(headed_(SHEET_NAME, HEAD), HEAD); }
-function audioSheet_() { return headed_(AUDIO_SHEET, AUDIO_HEAD); }
+function audioSheet_() { return addHeads_(headed_(AUDIO_SHEET, AUDIO_HEAD), AUDIO_HEAD); }
 function menuSheet_() {
   const sh = headed_(MENU_SHEET, MENU_HEAD);
   sh.getRange('A:A').setNumberFormat('@');
@@ -235,6 +235,18 @@ function doPost(e) {
 
     if (body.action === 'audio') return out_(saveAudio_(body));
 
+    /* 録音の文字起こし（成績一覧ページで 職員が 直したもの）を「録音」シートに書く（パスワードが要る） */
+    if (body.action === 'settext') {
+      if (!okKey_(body.key)) return out_({ ok: false, error: 'password' });
+      const ash = audioSheet_(), alast = ash.getLastRow();
+      const ids = alast > 1 ? ash.getRange(2, 8, alast - 1, 1).getValues().map(r => String(r[0])) : [];
+      const i = ids.indexOf(String(body.id || ''));
+      if (i < 0) return out_({ ok: false, error: 'notfound' });
+      const t = text_(String(body.text || '').replace(/[\u0000-\u0008\u000b-\u001f]/g, ''), 2000);
+      ash.getRange(i + 2, 10).setValue(t);
+      return out_({ ok: true, text: true, id: String(body.id), saved: t });
+    }
+
     if (body.action === 'setmenu' || body.action === 'setvoice' || body.action === 'setextra') {
       if (!okKey_(body.key)) return out_({ ok: false, error: 'password' });
       if (!okUser_(body.user)) return out_({ ok: false, error: 'user' });
@@ -288,7 +300,7 @@ function doGet(e) {
     const m = readMenus_()[user] || { items: [], at: '', voice: false, due: '', extra: {} };
     const hw = m.items.some(it => it.times) || !!m.due;
     return out_({ ok: true, menu: true, user: user, items: m.items, at: m.at, voice: m.voice, due: m.due || '', extra: m.extra || {},
-      done: hw ? doneCounts_(user, m) : [], v: 3 });
+      done: hw ? doneCounts_(user, m) : [], v: 4 });
   }
   if (!okKey_(p.key)) return out_({ ok: false, error: 'password' });
   const ash = audioSheet_(), alast = ash.getLastRow();

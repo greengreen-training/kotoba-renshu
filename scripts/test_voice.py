@@ -8,6 +8,7 @@ DEP = "AKfycbTESTdeploymentid1234567890abcdef"
 BASE = "http://localhost:8770/"
 SHEET, MENUS, AUDS, FILES = [], {}, [], {}
 FAIL = {"on": False}
+OLDGAS = {"on": False}
 ARGS=["--use-fake-ui-for-media-stream","--use-fake-device-for-media-stream","--autoplay-policy=no-user-gesture-required"]
 now = lambda: datetime.datetime.now(datetime.UTC).isoformat()
 async def gas(route):
@@ -23,8 +24,14 @@ async def gas(route):
             if not m.get("voice"): return await ok({"ok": False, "error": "novoice", "uid": body["uid"]})
             if any(x["uid"] == body["uid"] for x in AUDS): return await ok({"ok": True, "uid": body["uid"], "dup": True})
             fid = "file%d" % (len(FILES) + 1); FILES[fid] = (body["mime"], body["data"])
-            AUDS.append({"uid": body["uid"], "row": [now(), body["ts"], body["user"], body["appName"], body["label"], body["dur"], "x", fid, body["uid"]], "size": len(body["data"])})
+            AUDS.append({"uid": body["uid"], "row": [now(), body["ts"], body["user"], body["appName"], body["label"], body["dur"], "rec_" + fid + ".webm", fid, body["uid"], ""], "size": len(body["data"])})
             return await ok({"ok": True, "uid": body["uid"]})
+        if a == "settext":
+            if body.get("key") != "testpass": return await ok({"ok": False, "error": "password"})
+            if OLDGAS["on"]: return await ok({"ok": True, "saved": []})   # 前のスクリプト：知らない action は 成績として あつかう
+            for x in AUDS:
+                if x["row"][7] == body["id"]: x["row"][9] = body["text"]; return await ok({"ok": True, "text": True, "id": body["id"], "saved": body["text"]})
+            return await ok({"ok": False, "error": "notfound"})
         if a in ("setmenu", "setvoice"):
             if body.get("key") != "testpass": return await ok({"ok": False, "error": "password"})
             m = MENUS.setdefault(body["user"], {"items": [], "at": "", "voice": False})
@@ -43,6 +50,9 @@ async def gas(route):
         f = FILES.get(q["audio"][0])
         return await ok({"ok": True, "mime": f[0], "data": f[1]} if f else {"ok": False, "error": "notfound"})
     await ok({"ok": True, "rows": SHEET, "menus": MENUS, "audio": [x["row"] for x in AUDS], "audioFolder": "https://drive.google.com/drive/folders/test"})
+
+def check(name, ok, info=""):
+    print(("OK  " if ok else "NG  ") + name, "" if ok else info)
 
 async def main():
     async with async_playwright() as p:
@@ -124,8 +134,6 @@ async def main():
         await f.click('.level[data-lv="easy"]'); await f.click('#recBtn'); await p3.wait_for_timeout(1100); await f.click('#recBtn'); await p3.wait_for_timeout(2500)
         print("C03 (turned on after opening) posted:", len(AUDS) - n2)
         # ---------- 届かなかった原因の直し（2026-11-30） ----------
-        def check(name, ok, info=""):
-            print(("OK  " if ok else "NG  ") + name, "" if ok else info)
         QN = """() => new Promise(r => { const q = indexedDB.open('gg-send'); q.onsuccess = () => { const g = q.result.transaction('audio').objectStore('audio').getAll(); g.onsuccess = () => r(g.result.map(x => ({ user: x.user, tries: x.tries || 0, blob: !!x.blob, b64: !!x.b64 }))); }; q.onerror = () => r(null); })"""
         # (1) 電波がなく 設定（声も送る）が まだ 読めない うちに 録音 → 捨てずに ためて、もどったら 届く
         MENUS.setdefault("D04", {"items": [], "at": "", "voice": False})["voice"] = True
@@ -167,6 +175,36 @@ async def main():
         await sp.locator('[data-aud]').first.click(); await sp.wait_for_timeout(400)
         print("play button:", await sp.locator('[data-aud]').first.inner_text())
         await sp.screenshot(path=f"{SHOTS}/st_recs.png", full_page=True)
+        # ---------- 成績一覧：録音の 解析・保存・文字起こし（2026-11-30）----------
+        await sp.wait_for_timeout(1500)
+        ana = await sp.evaluate("""() => { const b = document.querySelector('[data-ana]'); return b ? { canvas: !!b.querySelector('canvas'), text: b.innerText } : null; }""")
+        await sp.locator('[data-anarow]:not([hidden])').first.screenshot(path=f"{SHOTS}/st_recs_ana.png")
+        check("再生すると 波形と 話している区間が 出る", ana and ana["canvas"] and "話している 時間" in ana["text"] and "ポーズ" in ana["text"], ana)
+        # 解析の 数字：0.5〜1.0秒と 1.5〜2.0秒に 声（ほかは 無音）→ 話し始め 0.5秒・話している 1.0秒・ポーズ 1回 0.5秒
+        A = await sp.evaluate("""() => { const sr = 16000, d = new Float32Array(sr * 3); for (let i = 0; i < d.length; i++) { const t = i / sr; d[i] = ((t >= .5 && t < 1) || (t >= 1.5 && t < 2)) ? .4 * Math.sin(2 * Math.PI * 220 * t) : (Math.random() - .5) * .002; }
+          const A = analyzeVoice(d, sr); return { onset: A.onset, speech: A.speech, pauses: A.pauses, n: A.segs.length }; }""")
+        check("解析の数字（話し始め・話している時間・ポーズ）", abs(A["onset"] - 0.5) < 0.05 and abs(A["speech"] - 1.0) < 0.12 and len(A["pauses"]) == 1 and abs(A["pauses"][0] - 0.5) < 0.08, A)
+        async with sp.expect_download() as dl:
+            await sp.locator('[data-dl]').first.click()
+        d = await dl.value
+        check("録音を 保存（ダウンロード）できる", d.suggested_filename.startswith("rec_") and d.suggested_filename.endswith(".webm"), d.suggested_filename)
+        await sp.evaluate("window.GG_ASR_MOCK = async (data, sr) => (sr === 16000 && data.length > 1000 ? '(音楽) こんにちは ご視聴ありがとうございました' : '')")
+        await sp.locator('[data-asr]').first.click(); await sp.wait_for_timeout(2500)
+        tv = await sp.locator('[data-txt]').first.input_value()
+        check("文字にする（この端末の中で・決まり文句は 消す）", tv == "こんにちは", [tv, await sp.locator('[data-txmsg]').first.inner_text()])
+        await sp.locator('[data-txt]').first.fill("こんにちは（ゆっくり）")
+        await sp.locator('[data-txsave]').first.click(); await sp.wait_for_timeout(600)
+        fid = await sp.locator('[data-txt]').first.get_attribute("data-txt")
+        check("文字起こしを 保存（録音シートに）", "保存しました" in await sp.locator('[data-txmsg]').first.inner_text() and any(x["row"][7] == fid and x["row"][9] == "こんにちは（ゆっくり）" for x in AUDS))
+        await sp.click('#reload'); await sp.wait_for_timeout(700); await sp.click('.user[data-u="A01"]'); await sp.wait_for_timeout(400)
+        check("読みこみ直しても 文字起こしが 出る", await sp.locator(f'[data-txt="{fid}"]').input_value() == "こんにちは（ゆっくり）")
+        OLDGAS["on"] = True
+        await sp.locator('[data-txsave]').first.click(); await sp.wait_for_timeout(600)
+        check("受け取りスクリプトが前のままなら 知らせる", "前のまま" in await sp.locator('[data-txmsg]').first.inner_text())
+        OLDGAS["on"] = False
+        await sp.set_viewport_size({"width": 390, "height": 900}); await sp.wait_for_timeout(300)
+        await sp.locator('.recs').screenshot(path=f"{SHOTS}/st_recs_phone.png")
+        await sp.set_viewport_size({"width": 1100, "height": 900}); await sp.locator('.recs').screenshot(path=f"{SHOTS}/st_recs_new.png")
         print("errors:", errs)
         await b.close()
 asyncio.run(main())

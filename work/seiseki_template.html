@@ -312,6 +312,19 @@ details p{font-size:13px;color:var(--muted);margin-top:4px;word-break:break-all}
 .voice-box{border:1.5px solid #f1d7b5;background:#fffaf2;border-radius:12px;padding:8px 12px;margin:10px 0 6px;display:grid;gap:2px}
 .recs .play{min-width:92px}
 .recs td.lbl{min-width:180px}
+.recs .rec-t td:nth-child(2){min-width:8.5em}
+.recs td.ops{white-space:nowrap}
+.recs td.ops .btn{margin:2px 4px 2px 0}
+.recs td.tx{min-width:260px}
+.tx-in{width:100%;min-height:52px;border:1.5px solid var(--line);border-radius:8px;padding:6px 8px;font:inherit;font-size:15px;line-height:1.6;resize:vertical}
+.tx-ops{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:4px}
+.tx-msg{font-size:12.5px;color:var(--muted)}
+.tx-msg.err{color:#c0392b}
+.ana{display:grid;gap:6px;padding:4px 0}
+.ana-cv{width:100%;height:96px;background:#fbfdf9;border:1.5px solid var(--line);border-radius:8px}
+.ana-k{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px}
+.ana-k b{font-variant-numeric:tabular-nums}
+@media (max-width:640px){ .rec-t thead{display:none} .rec-t tr.rec-a{display:grid;grid-template-columns:1fr 1fr;gap:2px 8px;padding:8px 0;border-bottom:1.5px solid var(--line)} .rec-t tr.rec-a td{border:0;padding:2px 4px} .rec-t td.lbl,.rec-t td.tx,.rec-t td.ops{grid-column:1/-1;min-width:0} .rec-t tr.ana-row td{display:block} }
 @media (max-width:560px){
   .m-row{grid-template-columns:minmax(0,1fr) auto}
   .m-row .m-sel{order:3;grid-column:1 / -1;display:flex;flex-wrap:wrap;gap:6px;padding-left:32px}
@@ -636,7 +649,7 @@ async function load() {
     if (!j.ok) { m.className = 'msg err'; m.textContent = j.error === 'password' ? 'パスワードがちがいます（スクリプトの STAFF_PASSWORD と同じにしてください）。' : '読みこめませんでした：' + (j.error || ''); return; }
     menus = j.menus && typeof j.menus === 'object' ? j.menus : null;
     audioFolder = String(j.audioFolder || '');
-    audios = (Array.isArray(j.audio) ? j.audio : []).map(r => ({ at: new Date(r[1]), user: String(r[2]), app: String(r[3] || ''), label: String(r[4] || ''), dur: Number(r[5]) || 0, name: String(r[6] || ''), id: String(r[7] || '') }))
+    audios = (Array.isArray(j.audio) ? j.audio : []).map(r => ({ at: new Date(r[1]), user: String(r[2]), app: String(r[3] || ''), label: String(r[4] || ''), dur: Number(r[5]) || 0, name: String(r[6] || ''), id: String(r[7] || ''), text: String(r[9] == null ? '' : r[9]).replace(/^'/, '') }))
       .filter(a => a.user && a.id && !isNaN(a.at.getTime()));
     rows = (j.rows || []).map(r => ({ recv:new Date(r[0]), at:new Date(r[1]), user:String(r[2]), app:String(r[3]), type:String(r[4] || ''), level:String(r[5] || ''),
       score:Number(r[6]) || 0, max:Number(r[7]) || 0, marks:String(r[8] || ''), items:String(r[9] || ''), sec:Number(r[10]) || 0, uid:String(r[11] || ''), appId:String(r[12] || '') }))
@@ -735,6 +748,10 @@ function renderDetail() {
   const tm = $('toMenu');
   if (tm) tm.addEventListener('click', () => { showTab('menu'); startEdit(selected); window.scrollTo(0, 0); });
   box.querySelectorAll('[data-aud]').forEach(b => b.addEventListener('click', () => playAudio(b)));
+  box.querySelectorAll('[data-dl]').forEach(b => b.addEventListener('click', () => downloadAudio(b)));
+  box.querySelectorAll('[data-asr]').forEach(b => b.addEventListener('click', () => transcribe(b)));
+  box.querySelectorAll('[data-txsave]').forEach(b => b.addEventListener('click', () => saveText(b)));
+  box.querySelectorAll('[data-txt]').forEach(t => t.addEventListener('input', () => { txDraft.set(t.dataset.txt, t.value); const m = document.querySelector(`[data-txmsg="${CSS.escape(t.dataset.txt)}"]`); if (m) { m.className = 'tx-msg'; m.textContent = 'まだ 保存していません'; } }));
   const qs = $('qaSel'); if (qs) qs.addEventListener('change', () => { qaApp = qs.value; renderDetail(); const q = $('qaBox'); if (q) q.scrollIntoView({ block: 'nearest' }); });
   const ps = $('phSel'); if (ps) ps.addEventListener('change', () => { phApp = ps.value; renderDetail(); const q = $('phBox'); if (q) q.scrollIntoView({ block: 'nearest' }); });
   const qm = $('qaMiss'); if (qm) qm.addEventListener('change', () => { qaMiss = qm.checked; renderDetail(); const q = $('qaBox'); if (q) q.scrollIntoView({ block: 'nearest' }); });
@@ -1042,40 +1059,181 @@ function recsHTML() {
   if (!list.length && !on) return '';
   return `<div class="box recs" style="padding:12px">
     <h2 style="font-size:18px">🎙 録音（声） <span class="pill">${list.length}こ</span>${audioFolder ? ` <a class="btn small" href="${esc(audioFolder)}" target="_blank" rel="noopener">ドライブのフォルダを開く</a>` : ''}</h2>
-    ${list.length ? `<div class="tblwrap"><table><thead><tr><th>録音した日時</th><th>練習</th><th>内容</th><th class="num">長さ</th><th></th></tr></thead><tbody>
-      ${list.slice(0, 100).map(a => `<tr><td>${fmtDT(a.at)}</td><td>${esc(a.app)}</td><td class="lbl">${esc(a.label)}</td><td class="num">${fmtSec(Math.round(a.dur))}</td>
-        <td><button class="btn small play" type="button" data-aud="${esc(a.id)}">▶ 聞く</button></td></tr>`).join('')}</tbody></table></div>
+    ${list.length ? `<p class="note no-print">［▶ 聞く］を押すと、その下に 声の 波形と、話している 区間・黙っている 区間（ポーズ）が 出ます。［文字にする］は、この端末の中で 音声認識を 動かします（声を 外の 会社に 送りません）。はじめての 1回は 音声認識の データ（約250MB）を 読みこむので 時間が かかります。失語症の方の 発話は まちがえることが あるので、聞きながら 直して［保存］してください。</p>
+    <div class="tblwrap"><table class="rec-t"><thead><tr><th>録音した日時</th><th>練習</th><th>内容</th><th class="num">長さ</th><th></th><th>文字起こし</th></tr></thead><tbody>
+      ${list.slice(0, 100).map(a => `<tr class="rec-a"><td>${fmtDT(a.at)}</td><td>${esc(a.app)}</td><td class="lbl">${esc(a.label)}</td><td class="num">${fmtSec(Math.round(a.dur))}</td>
+        <td class="ops"><button class="btn small play" type="button" data-aud="${esc(a.id)}">▶ 聞く</button><button class="btn small" type="button" data-dl="${esc(a.id)}">⬇ 保存</button></td>
+        <td class="tx"><textarea class="tx-in" data-txt="${esc(a.id)}" rows="2" placeholder="（まだ ありません）">${esc(txDraft.has(a.id) ? txDraft.get(a.id) : a.text)}</textarea>
+          <span class="tx-ops"><button class="btn small" type="button" data-asr="${esc(a.id)}">文字にする</button><button class="btn small primary" type="button" data-txsave="${esc(a.id)}">保存</button><span class="tx-msg" data-txmsg="${esc(a.id)}"></span></span></td></tr>
+        <tr class="ana-row" data-anarow="${esc(a.id)}" hidden><td colspan="6"><div class="ana" data-ana="${esc(a.id)}"></div></td></tr>`).join('')}</tbody></table></div>
       ${list.length > 100 ? '<p class="note">新しい100こを出しています。前の録音はドライブのフォルダで聞けます。</p>' : ''}`
       : '<p class="note">この期間の録音は まだありません（「声も送る」がオンの人が録音の練習をすると届きます）。</p>'}
   </div>`;
 }
-const audCache = new Map();
-let audNow = null, audBtn = null;
-function stopAudio() { if (audNow) { try { audNow.pause(); } catch (e) {} audNow = null; } if (audBtn) { audBtn.textContent = '▶ 聞く'; audBtn = null; } }
+
+/* ---------- 録音：読みこみ（使い回す）・保存・解析・文字起こし ---------- */
+const audCache = new Map();   // id → { url, blob }
+const txDraft = new Map();    // まだ保存していない 文字起こし（画面を作り直しても 消えないように）
+async function getAudio(id) {
+  let c = audCache.get(id);
+  if (c) return c;
+  const u = ls.get(LS.url, ''), key = ls.get(LS.key, '');
+  const res = await fetch(u + (u.includes('?') ? '&' : '?') + 'key=' + encodeURIComponent(key) + '&audio=' + encodeURIComponent(id), { cache: 'no-store' });
+  const j = await res.json();
+  if (!j.ok) throw new Error(j.error || 'ng');
+  const bin = atob(j.data), arr = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+  const blob = new Blob([arr], { type: j.mime || 'audio/webm' });
+  c = { blob, url: URL.createObjectURL(blob) };
+  audCache.set(id, c);
+  return c;
+}
+/* 録音を 1つの 音の 並び（モノラル）に する。sr を 決めると その速さに 直す（音声認識は 16000） */
+async function decodeAudio(blob, sr) {
+  const AC = window.AudioContext || window.webkitAudioContext;
+  const ctx = new AC();
+  try {
+    const ab = await (blob.arrayBuffer ? blob.arrayBuffer() : new Response(blob).arrayBuffer());
+    const buf = await new Promise((res, rej) => { const p = ctx.decodeAudioData(ab, res, rej); if (p && p.then) p.then(res, rej); });
+    if (!sr || sr === buf.sampleRate) { const out = new Float32Array(buf.length); for (let c = 0; c < buf.numberOfChannels; c++) { const d = buf.getChannelData(c); for (let i = 0; i < d.length; i++) out[i] += d[i] / buf.numberOfChannels; } return { data: out, sr: buf.sampleRate }; }
+    const off = new OfflineAudioContext(1, Math.ceil(buf.duration * sr), sr), src = off.createBufferSource();
+    src.buffer = buf; src.connect(off.destination); src.start();
+    const r = await off.startRendering();
+    return { data: r.getChannelData(0).slice(), sr };
+  } finally { try { ctx.close(); } catch (e) {} }
+}
+/* 話している区間・黙っている区間：10ミリ秒ごとの 声の大きさから 決める
+   （まわりの音の 大きさを 下から1割の ところで はかり、それより はっきり 大きい所を 話している所とする） */
+function analyzeVoice(data, sr) {
+  const hop = Math.max(1, Math.round(sr * 0.01)), win = hop * 2, n = Math.max(0, Math.floor((data.length - win) / hop) + 1), db = new Float32Array(n);
+  for (let f = 0; f < n; f++) { let s = 0; const o = f * hop; for (let i = 0; i < win; i++) { const v = data[o + i]; s += v * v; } db[f] = 10 * Math.log10(s / win + 1e-12); }
+  const sorted = Array.from(db).sort((a, b) => a - b), q = p => sorted.length ? sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * p))] : -120;
+  const floor = q(0.1), peak = q(0.98), thr = Math.max(floor + 8, floor + (peak - floor) * 0.3, -55);
+  let segs = [], st = -1;
+  for (let f = 0; f <= n; f++) { const on = f < n && db[f] > thr; if (on && st < 0) st = f; if (!on && st >= 0) { segs.push([st * hop / sr, (f * hop + win) / sr]); st = -1; } }
+  const merged = [];
+  segs.forEach(s => { const l = merged[merged.length - 1]; if (l && s[0] - l[1] < 0.2) l[1] = s[1]; else merged.push(s.slice()); });
+  segs = merged.filter(s => s[1] - s[0] >= 0.08);
+  const dur = data.length / sr, pauses = [];
+  for (let i = 1; i < segs.length; i++) { const g = segs[i][0] - segs[i - 1][1]; if (g >= 0.25) pauses.push(g); }
+  const speech = segs.reduce((a, s) => a + (s[1] - s[0]), 0);
+  return { dur, segs, pauses, speech, onset: segs.length ? segs[0][0] : null, end: segs.length ? segs[segs.length - 1][1] : null, thr, floor, peak };
+}
+const s1 = v => v == null ? '—' : (Math.round(v * 10) / 10).toFixed(1) + '秒';
+function drawWave(cv, data, sr, A, t) {
+  const w = cv.clientWidth || 600, h = 96, dpr = window.devicePixelRatio || 1;
+  if (cv.width !== Math.round(w * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+  const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
+  const X = s => s / A.dur * w;
+  g.fillStyle = 'rgba(67,160,71,.18)'; A.segs.forEach(s => g.fillRect(X(s[0]), 0, Math.max(1, X(s[1]) - X(s[0])), h));
+  g.strokeStyle = '#2d5b45'; g.beginPath();
+  const per = Math.max(1, Math.floor(data.length / w));
+  for (let x = 0; x < w; x++) { let mn = 1, mx = -1; const o = x * per; for (let i = 0; i < per && o + i < data.length; i++) { const v = data[o + i]; if (v < mn) mn = v; if (v > mx) mx = v; } if (mx < mn) continue; g.moveTo(x + .5, h / 2 - mx * h * .46); g.lineTo(x + .5, h / 2 - mn * h * .46 + 1); }
+  g.stroke();
+  if (t != null) { g.strokeStyle = '#c0392b'; g.lineWidth = 2; g.beginPath(); g.moveTo(X(t), 0); g.lineTo(X(t), h); g.stroke(); g.lineWidth = 1; }
+}
+const anaCache = new Map();   // id → { data, sr, A }
+async function showAnalysis(id) {
+  const box = document.querySelector(`[data-ana="${CSS.escape(id)}"]`), row = document.querySelector(`[data-anarow="${CSS.escape(id)}"]`);
+  if (!box || !row) return null;
+  row.hidden = false;
+  let r = anaCache.get(id);
+  if (!r) {
+    box.innerHTML = '<p class="note">声を しらべています…</p>';
+    try { const { blob } = await getAudio(id); const d = await decodeAudio(blob); r = Object.assign(d, { A: analyzeVoice(d.data, d.sr) }); anaCache.set(id, r); }
+    catch (e) { box.innerHTML = '<p class="note">このブラウザでは この録音を しらべられませんでした。</p>'; return null; }
+  }
+  const A = r.A, mp = A.pauses.length ? A.pauses.reduce((a, b) => a + b, 0) / A.pauses.length : null;
+  box.innerHTML = `<canvas class="ana-cv" aria-label="声の波形。緑の 所が 話している 区間"></canvas>
+    <div class="ana-k"><span>全体 <b>${s1(A.dur)}</b></span><span>話し始めまで <b>${s1(A.onset)}</b></span><span>話している 時間 <b>${s1(A.speech)}</b></span>
+      <span>ポーズ（0.25秒以上の 間） <b>${A.pauses.length}回</b></span><span>ポーズの 平均 <b>${s1(mp)}</b></span><span>いちばん 長い ポーズ <b>${s1(A.pauses.length ? Math.max(...A.pauses) : null)}</b></span></div>
+    <p class="note">緑の 所が 話している 区間、赤い 線が いま 再生している 所です。大きさの 目安で 分けているので、まわりの 音が 大きいときは ずれることが あります。</p>`;
+  const cv = box.querySelector('canvas'); drawWave(cv, r.data, r.sr, A, null);
+  return { cv, r };
+}
+let audNow = null, audBtn = null, audRaf = 0;
+function stopAudio() { cancelAnimationFrame(audRaf); if (audNow) { try { audNow.pause(); } catch (e) {} audNow = null; } if (audBtn) { audBtn.textContent = '▶ 聞く'; audBtn = null; } }
 async function playAudio(b) {
   const id = b.dataset.aud, same = audBtn === b;
   stopAudio();
   if (same) return;
   audBtn = b; b.textContent = '読みこみ中…';
   try {
-    let url = audCache.get(id);
-    if (!url) {
-      const u = ls.get(LS.url, ''), key = ls.get(LS.key, '');
-      const res = await fetch(u + (u.includes('?') ? '&' : '?') + 'key=' + encodeURIComponent(key) + '&audio=' + encodeURIComponent(id), { cache: 'no-store' });
-      const j = await res.json();
-      if (!j.ok) throw new Error(j.error || 'ng');
-      const bin = atob(j.data), arr = new Uint8Array(bin.length);
-      for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
-      url = URL.createObjectURL(new Blob([arr], { type: j.mime || 'audio/webm' }));
-      audCache.set(id, url);
-    }
+    const { url } = await getAudio(id);
+    if (audBtn !== b) return;
+    const ana = await showAnalysis(id);
     if (audBtn !== b) return;
     audNow = new Audio(url);
-    audNow.onended = stopAudio;
+    audNow.onended = () => { if (ana) drawWave(ana.cv, ana.r.data, ana.r.sr, ana.r.A, null); stopAudio(); };
     audNow.onerror = () => { stopAudio(); b.textContent = 'このブラウザでは再生できません'; };
     b.textContent = '■ とめる';
     await audNow.play();
+    if (ana) { const tick = () => { if (!audNow) return; drawWave(ana.cv, ana.r.data, ana.r.sr, ana.r.A, audNow.currentTime); audRaf = requestAnimationFrame(tick); }; tick(); }
   } catch (e) { if (audBtn === b) { audBtn = null; b.textContent = '読みこめませんでした'; setTimeout(() => { b.textContent = '▶ 聞く'; }, 2500); } }
+}
+async function downloadAudio(b) {
+  const id = b.dataset.dl, a = audios.find(x => x.id === id), t = b.textContent;
+  b.textContent = '読みこみ中…';
+  try {
+    const { blob } = await getAudio(id);
+    const ext = (blob.type.split('/')[1] || 'webm').replace('x-m4a', 'm4a').replace('mp4', 'm4a').replace('mpeg', 'mp3');
+    const name = (a && a.name) || `ことばの練習_録音_${a ? a.user : ''}.${ext}`;
+    const l = document.createElement('a'); l.href = URL.createObjectURL(blob); l.download = name;
+    document.body.appendChild(l); l.click(); l.remove();
+    b.textContent = t;
+  } catch (e) { b.textContent = '読みこめませんでした'; setTimeout(() => { b.textContent = t; }, 2500); }
+}
+/* 文字起こし：この端末の中で 音声認識（Whisper）を 動かす。声は 外に 送らない。
+   はじめての1回は データを 読みこむ（ブラウザが 覚えておくので、2回目からは 早い）。テストでは GG_ASR_MOCK を使う */
+const ASR_LIB = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.5.1';
+const ASR_MODEL = 'onnx-community/whisper-small';
+let asrReady = null;
+function asrPipe(onProg) {
+  if (window.GG_ASR_MOCK) return Promise.resolve(window.GG_ASR_MOCK);
+  if (!asrReady) asrReady = (async () => {
+    const T = await import(ASR_LIB);
+    const files = {};
+    const p = await T.pipeline('automatic-speech-recognition', ASR_MODEL, { dtype: 'q8', device: 'wasm',
+      progress_callback: x => { if (x && x.file && x.total) { files[x.file] = [x.loaded || 0, x.total]; const v = Object.values(files), l = v.reduce((a, b) => a + b[0], 0), t = v.reduce((a, b) => a + b[1], 0); onProg && onProg(Math.round(l / t * 100)); } } });
+    return async (data) => { const o = await p(data, { language: 'japanese', task: 'transcribe', chunk_length_s: 30, stride_length_s: 5 }); return String((o && o.text) || ''); };
+  })().catch(e => { asrReady = null; throw e; });
+  return asrReady;
+}
+/* 声が ないときに 音声認識が 出しがちな 決まり文句は 消す */
+const ASR_JUNK = /(ご視聴ありがとうございました|ご清聴ありがとうございました|チャンネル登録|字幕[^\s]*|おやすみなさい。?$|[（(［\[【♪][^）)］\]】♪]{0,12}[）)］\]】♪])/g;   // （音楽）（拍手）なども 消す
+async function transcribe(b) {
+  const id = b.dataset.asr, ta = document.querySelector(`[data-txt="${CSS.escape(id)}"]`), msg = document.querySelector(`[data-txmsg="${CSS.escape(id)}"]`);
+  if (!ta || b.disabled) return;
+  b.disabled = true; msg.className = 'tx-msg'; msg.textContent = '音声認識を じゅんび中…';
+  try {
+    const asr = await asrPipe(p => { msg.textContent = `音声認識の データを 読みこみ中… ${p}%`; });
+    msg.textContent = '文字に しています…';
+    const { blob } = await getAudio(id);
+    const d = await decodeAudio(blob, 16000), A = analyzeVoice(d.data, d.sr);
+    if (!A.segs.length) { msg.textContent = '声が 聞こえませんでした'; return; }
+    let t = String(await asr(d.data, d.sr) || '').replace(ASR_JUNK, '').replace(/\s+/g, ' ').trim();
+    if (!t) { msg.textContent = '文字に できませんでした'; return; }
+    if (ta.value.trim() && !confirm('いま 書いてある 文字を、音声認識の 結果に 置きかえますか？')) { msg.textContent = ''; return; }
+    ta.value = t; txDraft.set(id, t);
+    msg.textContent = '音声認識の 結果です。聞きながら 直して［保存］してください';
+  } catch (e) { msg.className = 'tx-msg err'; msg.textContent = '音声認識を 動かせませんでした（インターネットに つながっているか、別の ブラウザで ためしてください）'; }
+  finally { b.disabled = false; }
+}
+async function saveText(b) {
+  const id = b.dataset.txsave, ta = document.querySelector(`[data-txt="${CSS.escape(id)}"]`), msg = document.querySelector(`[data-txmsg="${CSS.escape(id)}"]`);
+  if (!ta) return;
+  const u = ls.get(LS.url, ''), key = ls.get(LS.key, ''), text = ta.value.trim().slice(0, 2000);
+  b.disabled = true; msg.className = 'tx-msg'; msg.textContent = '保存しています…';
+  try {
+    const res = await fetch(u, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'settext', key, id, text }) });
+    const j = await res.json();
+    if (j && j.ok && j.text === true) {
+      const a = audios.find(x => x.id === id); if (a) a.text = String(j.saved != null ? j.saved : text).replace(/^'/, '');
+      txDraft.delete(id); msg.textContent = '✓ 保存しました';
+    } else if (j && j.ok) { msg.className = 'tx-msg err'; msg.textContent = '受け取りスクリプトが前のままなので保存できません。新しいスクリプトを貼り直し、「新バージョン」でデプロイしてください。'; }
+    else { msg.className = 'tx-msg err'; msg.textContent = j && j.error === 'password' ? 'パスワードがちがいます' : '保存できませんでした（' + ((j && j.error) || '') + '）'; }
+  } catch (e) { msg.className = 'tx-msg err'; msg.textContent = '保存できませんでした（インターネットに つながっているか 確かめてください）'; }
+  finally { b.disabled = false; }
 }
 
 /* ---------- 練習メニュー（個人別） ---------- */

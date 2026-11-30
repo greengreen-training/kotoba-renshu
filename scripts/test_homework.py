@@ -217,6 +217,19 @@ try:
         sp.emulate_media(media="print"); sp.evaluate("document.body.classList.add('print-fb')")
         check("ふりかえり：印刷では資料だけ", sp.locator("#fbSheet").is_visible() and not sp.locator(".tabs").is_visible() and not sp.locator("#fbUser").is_visible())
         sp.emulate_media(media="screen"); sp.evaluate("document.body.classList.remove('print-fb')")
+        # ---------- 受け取りスクリプト：録音の文字起こしを「録音」シートに保存（settext）----------
+        def post(o): return json.loads(urllib.request.urlopen(urllib.request.Request(GAS, data=json.dumps(o).encode(), method="POST")).read())
+        post({"action": "setvoice", "key": "testpass", "user": "T9", "voice": True})
+        ra = post({"action": "audio", "user": "T9", "uid": "tx-test-1", "ts": "2026-11-30T01:00:00Z", "appName": "セリフをいいましょう", "label": "テスト", "mime": "audio/wav", "dur": 1, "data": "UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA="})
+        fid = [r for r in get("key=testpass")["audio"] if r[8] == "tx-test-1"]
+        fid = fid[0][7] if fid else ""
+        r1 = post({"action": "settext", "key": "wrong", "id": fid, "text": "x"})
+        r2 = post({"action": "settext", "key": "testpass", "id": fid, "text": "こんにちは、きょうは =いい てんき"})
+        r3 = post({"action": "settext", "key": "testpass", "id": "nai", "text": "x"})
+        row = [r for r in get("key=testpass")["audio"] if r[8] == "tx-test-1"]
+        check("受け取り：文字起こしを保存", ra.get("ok") and r1.get("error") == "password" and r2.get("ok") and r2.get("text") is True and r3.get("error") == "notfound"
+              and row and len(row[0]) == 10 and row[0][9] == "こんにちは、きょうは =いい てんき", [ra, r1, r2, r3, row[:1]])
+        check("受け取り：版が4", get("menu=T9").get("v") == 4)
         # ---------- ST経過記録へ渡すファイル（名前は入らない）→ st_import.py で「おうちの課題」の形に ----------
         sp.click("#t-data"); sp.wait_for_timeout(300)
         with sp.expect_download() as dl:
