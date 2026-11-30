@@ -584,14 +584,16 @@ const SEND = (() => {
     const sendTxt = !url ? '<ruby>送<rt>おく</rt></ruby>り<ruby>先<rt>さき</rt></ruby>が まだ <ruby>決<rt>き</rt></ruby>まっていません'
       : n ? `まだ <ruby>送<rt>おく</rt></ruby>れていない <ruby>記録<rt>きろく</rt></ruby>が <b>${n}</b> つ あります（<ruby>電波<rt>でんぱ</rt></ruby>が もどったら <ruby>送<rt>おく</rt></ruby>ります）`
           : '<ruby>練習<rt>れんしゅう</rt></ruby>の <ruby>記録<rt>きろく</rt></ruby>は <ruby>自動<rt>じどう</rt></ruby>で <ruby>送<rt>おく</rt></ruby>られます';
+    const aLeft = Number(window.GG_AUDIO_LEFT) || 0;
+    const audTxt = url && aLeft ? `　<span class="aud-left"><ruby>録音<rt>ろくおん</rt></ruby>が <b>${aLeft}</b> つ まだ <ruby>送<rt>おく</rt></ruby>れていません</span>` : '';
     const id = who();
     if (!shared) {
       document.getElementById('meId').textContent = fixed;
-      document.getElementById('meState').innerHTML = sendTxt;
+      document.getElementById('meState').innerHTML = sendTxt + audTxt;
     } else {
       document.getElementById('meId').textContent = id ? (nameOf(id) || id) : 'だれも えらんでいません';
       document.getElementById('meState').innerHTML = (id ? 'が <ruby>練習<rt>れんしゅう</rt></ruby>しています　' : '') +
-        '<button class="btn-mini" type="button" id="changeWho">' + (id ? 'かわる' : 'えらぶ') + '</button>　' + sendTxt;
+        '<button class="btn-mini" type="button" id="changeWho">' + (id ? 'かわる' : 'えらぶ') + '</button>　' + sendTxt + audTxt;
     }
   }
   function toast(html) {
@@ -653,39 +655,52 @@ const AUD = (() => {
   async function list() { await ready; return (db ? await all() : []).concat(mem).sort((a, b) => (a.ts < b.ts ? -1 : 1)); }
   async function add(rec) {
     await ready;
-    if (!(db && await put(rec))) mem.push(rec);
+    let ok = db && await put(rec);
+    /* 古い iPhone などで 録音を そのまま ためられないときは、文字（base64）に 直して ためる（閉じても 消えないように） */
+    if (!ok && db) { try { const t = Object.assign({}, rec, { blob: null, b64: await b64(rec.blob) }); ok = await put(t); } catch (e) {} }
+    if (!ok) mem.push(rec);
     flush();
   }
+  const drop = async uid => { if (db) await del(uid); mem = mem.filter(x => x.uid !== uid); };
+  /* 送れなかった回数を 覚えておく（1つが 送れなくても、次の録音は 送る） */
+  const tried = async r => { r.tries = (r.tries || 0) + 1; if (!(db && await put(r))) { const m = mem.find(x => x.uid === r.uid); if (m) m.tries = r.tries; } };
   async function flush() {
     if (busy || !SEND.url) return;
     busy = true;
     let sent = 0, left = 0;
     try {
-      const q = await list();
+      const q = await list(), voice = {};
       for (const r of q) {
+        /* 送る前に、その人が「声も送る」かを 受け取り先に 読み直す（1回の flush で 1人 1回）。
+           はっきり「送らない」なら消す。読めない（電波が ない など）ときは ためたまま 待つ */
+        if (!(r.user in voice)) { const p = await PLAN.load(r.user); voice[r.user] = p && p._net ? !!p.voice : null; }
+        if (voice[r.user] === null) break;
+        if (voice[r.user] === false) { await drop(r.uid); continue; }
+        let data;
+        try { data = r.b64 || await b64(r.blob); if (!data) throw 0; } catch (e) { await tried(r); continue; }   // 録音が こわれている：のこして 次へ
         let j = null;
         try {
-          const data = await b64(r.blob);
           const res = await fetch(SEND.url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
             body: JSON.stringify({ action: 'audio', user: r.user, uid: r.uid, ts: r.ts, app: r.app, appName: r.appName, label: r.label, mime: r.mime, dur: r.dur, data }) });
           j = await res.json();
-        } catch (e) { break; }
+        } catch (e) { break; }   // 電波が ない：ぜんぶ あとで
         /* 受け取った（同じものを受け取り済みも）／もう送らなくてよい（「声も送る」が切られた など）ときは、ためた分から消す */
         if (j && j.uid === r.uid && (j.ok || /^(novoice|size|user)$/.test(j.error || ''))) {
-          if (db) await del(r.uid);
-          mem = mem.filter(x => x.uid !== r.uid);
+          await drop(r.uid);
           if (j.ok) sent++;
-        } else break;
+        } else { await tried(r); try { localStorage.setItem('gg.audio.lastError', JSON.stringify({ at: new Date().toISOString(), error: String((j && j.error) || 'no-answer').slice(0, 200) })); } catch (e) {} }
       }
       left = (await list()).length;
     } catch (e) {}
     busy = false;
+    window.GG_AUDIO_LEFT = left; SEND.status();
     if (sent) SEND.toast('✓ <ruby>録音<rt>ろくおん</rt></ruby>を <ruby>送<rt>おく</rt></ruby>りました');
     clearTimeout(timer);
     if (left && navigator.onLine !== false) timer = setTimeout(flush, 45000);
   }
   window.addEventListener('online', flush);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) flush(); });
+  ready.then(list).then(q => { window.GG_AUDIO_LEFT = q.length; SEND.status(); });
   return { add, flush, list };
 })();
 
@@ -798,7 +813,7 @@ const PLAN = (() => {
         const c = clean(j.items, j.done);
         const v = { items: c.items, done: c.done, at: String(j.at || ''), voice: j.voice === true, due: okDue(j.due) };
         try { localStorage.setItem(key(id), JSON.stringify(v)); } catch (e) {}
-        return v;
+        return Object.assign({ _net: true }, v);   // _net：受け取り先から いま 読めた（録音を送るかの判断に使う）
       }
     } catch (e) {}
     return get(id);
@@ -1052,15 +1067,15 @@ window.addEventListener('message', e => {
   const d = e.data;
   if (d && d.gg === 'menu') { if (current) closeApp(false); return; }
   if (d && d.gg === 'audio') {
-    /* 練習からは録った声がいつも届く。職員へ送るのは「声も送る」の人だけ。
-       端末が覚えている設定が古いかもしれないので、オフなら受け取り先に読み直してから決める */
+    /* 練習からは録った声がいつも届く。職員へ送るのは「声も送る」の人だけ（送る前に 受け取り先に 読み直して 決める） */
     const id = SEND.who();
     if (!current || !id || !SEND.url || !(d.blob instanceof Blob) || !d.blob.size || d.blob.size > 15 * 1024 * 1024) return;
     const mime = String(d.mime || d.blob.type || 'audio/webm').split(';')[0].slice(0, 40);
     const rec = { uid: Date.now().toString(36) + Math.random().toString(36).slice(2, 8), user: id, ts: new Date().toISOString(),
       app: current, appName: APPS[current].title, label: String(d.label || '').slice(0, 80), mime, dur: Math.round((Number(d.dur) || 0) * 10) / 10, blob: d.blob };
-    if (voiceOn(id)) AUD.add(rec);
-    else PLAN.load(id).then(() => { if (voiceOn(id)) AUD.add(rec); });
+    /* いったん 必ず 端末に ためる。送る前に「声も送る」かを 受け取り先に 読み直して 決める（AUD.flush）。
+       以前は 設定が まだ 読めていないと ここで 捨てていたため、届かない録音が あった */
+    AUD.add(rec);
     return;
   }
   if (!d || d.gg !== 'result' || !current) return;
