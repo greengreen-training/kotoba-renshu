@@ -123,6 +123,43 @@ async def main():
         n2 = len(AUDS)
         await f.click('.level[data-lv="easy"]'); await f.click('#recBtn'); await p3.wait_for_timeout(1100); await f.click('#recBtn'); await p3.wait_for_timeout(2500)
         print("C03 (turned on after opening) posted:", len(AUDS) - n2)
+        # ---------- 届かなかった原因の直し（2026-11-30） ----------
+        def check(name, ok, info=""):
+            print(("OK  " if ok else "NG  ") + name, "" if ok else info)
+        QN = """() => new Promise(r => { const q = indexedDB.open('gg-send'); q.onsuccess = () => { const g = q.result.transaction('audio').objectStore('audio').getAll(); g.onsuccess = () => r(g.result.map(x => ({ user: x.user, tries: x.tries || 0, blob: !!x.blob, b64: !!x.b64 }))); }; q.onerror = () => r(null); })"""
+        # (1) 電波がなく 設定（声も送る）が まだ 読めない うちに 録音 → 捨てずに ためて、もどったら 届く
+        MENUS.setdefault("D04", {"items": [], "at": "", "voice": False})["voice"] = True
+        ph2 = await b.new_context(viewport={"width":390,"height":844}, is_mobile=True, has_touch=True, permissions=["microphone"])
+        await ph2.route("https://script.google.com/**", gas)
+        FAIL["on"] = True
+        p4 = await ph2.new_page(); p4.on("pageerror", lambda e: errs.append("phoneD:"+str(e)))
+        await p4.goto(f"{BASE}?u=D04&s={DEP}"); await p4.wait_for_timeout(1000)
+        await p4.click('.app[data-app="serifu2"]'); await p4.wait_for_timeout(700); f = p4.frames[1]
+        n3 = len(AUDS)
+        await f.click('.level[data-lv="easy"]'); await f.click('#recBtn'); await p4.wait_for_timeout(1100); await f.click('#recBtn'); await p4.wait_for_timeout(1500)
+        q4 = await p4.evaluate(QN)
+        check("設定が読めないうちの録音を ためる", q4 is not None and len([x for x in q4 if x["user"] == "D04"]) == 1, q4)
+        await p4.click('#backBtn'); await p4.click('#leaveBtn') if await p4.is_visible('#leaveBtn') else None; await p4.wait_for_timeout(300)
+        check("送れていない録音の数が 画面に出る", "録音が 1 つ まだ" in (await p4.inner_text('#me')).replace("ろくおん", "").replace("おく", ""), await p4.inner_text('#me'))
+        FAIL["on"] = False; await p4.evaluate("window.dispatchEvent(new Event('online'))"); await p4.wait_for_timeout(2500)
+        check("電波がもどったら 届く", len(AUDS) - n3 == 1 and AUDS[-1]["row"][2] == "D04" and len(await p4.evaluate(QN)) == 0, [len(AUDS) - n3, await p4.evaluate(QN)])
+        check("届いたら 数の表示が消える", "まだ" not in (await p4.inner_text('#me')).split("記録")[-1] or "録音が" not in await p4.inner_text('#me'), await p4.inner_text('#me'))
+        # (2) こわれた録音が 先に あっても、あとの 録音は 届く（こわれた分は のこす）
+        await p4.evaluate("""() => new Promise(r => { const q = indexedDB.open('gg-send'); q.onsuccess = () => { const t = q.result.transaction('audio', 'readwrite');
+          t.objectStore('audio').put({ uid: 'broken1', user: 'D04', ts: '2000-01-01T00:00:00Z', app: 'serifu2', appName: 'x', label: '', mime: 'audio/webm', dur: 1, blob: null });
+          t.oncomplete = () => r(true); }; })""")
+        await p4.click('.app[data-app="serifu2"]'); await p4.wait_for_timeout(700); f = p4.frames[1]
+        n4 = len(AUDS)
+        await f.click('.level[data-lv="easy"]'); await f.click('#recBtn'); await p4.wait_for_timeout(1100); await f.click('#recBtn'); await p4.wait_for_timeout(2500)
+        q5 = await p4.evaluate(QN)
+        check("こわれた録音が あっても 次は届く", len(AUDS) - n4 == 1 and len(q5) == 1 and q5[0]["tries"] >= 1, [len(AUDS) - n4, q5])
+        # (3) 「声も送る」でない人：送らずに 消える（受け取り先に 読み直して 決める）
+        n5 = len(AUDS)
+        p5 = await ph2.new_page(); p5.on("pageerror", lambda e: errs.append("phoneE:"+str(e)))
+        await p5.goto(f"{BASE}?u=E05&s={DEP}"); await p5.wait_for_timeout(1000)
+        await p5.click('.app[data-app="serifu2"]'); await p5.wait_for_timeout(700); f = p5.frames[1]
+        await f.click('.level[data-lv="easy"]'); await f.click('#recBtn'); await p5.wait_for_timeout(1100); await f.click('#recBtn'); await p5.wait_for_timeout(2000)
+        check("声を送らない人の録音は 送らずに消える", len(AUDS) == n5 and not [x for x in await p5.evaluate(QN) if x["user"] == "E05"], [len(AUDS) - n5])
         # 職員：聞く
         await sp.click('#t-data'); await sp.click('#reload'); await sp.wait_for_timeout(700)
         await sp.click('.user[data-u="A01"]'); await sp.wait_for_timeout(400)
