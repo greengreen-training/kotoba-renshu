@@ -184,6 +184,21 @@ async def main():
         A = await sp.evaluate("""() => { const sr = 16000, d = new Float32Array(sr * 3); for (let i = 0; i < d.length; i++) { const t = i / sr; d[i] = ((t >= .5 && t < 1) || (t >= 1.5 && t < 2)) ? .4 * Math.sin(2 * Math.PI * 220 * t) : (Math.random() - .5) * .002; }
           const A = analyzeVoice(d, sr); return { onset: A.onset, speech: A.speech, pauses: A.pauses, n: A.segs.length }; }""")
         check("解析の数字（話し始め・話している時間・ポーズ）", abs(A["onset"] - 0.5) < 0.05 and abs(A["speech"] - 1.0) < 0.12 and len(A["pauses"]) == 1 and abs(A["pauses"][0] - 0.5) < 0.08, A)
+        # 声の 大きさ・高さ（選んだ 録音だけ）：押すまでは 計算しない → 押すと グラフ2つと 数字
+        check("くわしい解析は 押すまで 出ない", await sp.locator('[data-detbox]:not([hidden])').count() == 0)
+        await sp.locator('[data-det]').first.click(); await sp.wait_for_timeout(800)
+        dt = await sp.locator('[data-detbox]:not([hidden])').first.inner_text()
+        check("押した録音だけ 声の大きさ・高さが 出る", await sp.locator('[data-detbox]:not([hidden])').count() == 1 and await sp.locator('[data-detbox]:not([hidden]) canvas').count() == 2 and "Hz" in dt and "dB" in dt, dt[:200])
+        await sp.locator('[data-detbox]:not([hidden])').first.screenshot(path=f"{SHOTS}/st_recs_detail.png")
+        V = await sp.evaluate("""() => { const sr = 16000, d = new Float32Array(sr * 2), g = new Float32Array(sr * 2);
+          for (let i = 0; i < d.length; i++) { const t = i / sr; d[i] = .5 * Math.sin(2 * Math.PI * 200 * t); }
+          let ph = 0; for (let i = 0; i < g.length; i++) { const t = i / sr, f = 150 * Math.pow(2, t / 2); ph += 2 * Math.PI * f / sr; g[i] = .5 * Math.sin(ph); }   // 150→300Hz（1オクターブ＝12半音）
+          const a = voiceDetail(d, sr, [[0, 2]]), b = voiceDetail(g, sr, [[0, 2]]);
+          return { f0: a.pitch.mean, db: a.loud.mean, voiced: a.pitch.voiced, range: b.pitch.range, lo: b.pitch.lo, hi: b.pitch.hi }; }""")
+        check("声の高さ・大きさの数字（200Hz・-9dB・150→300Hz の幅）", abs(V["f0"] - 200) < 3 and abs(V["db"] - (-9.03)) < 0.5 and V["voiced"] > 0.9 and 8 < V["range"] < 11 and 150 <= V["lo"] < 170 and 270 < V["hi"] <= 300, V)
+        H = await sp.evaluate("""() => { const mk = (sr, f0) => { const d = new Float32Array(sr * 2); let ph = 0; for (let i = 0; i < d.length; i++) { ph += 2 * Math.PI * f0 / sr; let v = 0; for (let k = 1; k <= 25; k++) v += Math.sin(k * ph) / k; d[i] = .15 * v + (Math.random() - .5) * .01; } return d; };
+          return [[48000, 120], [44100, 90], [48000, 230]].map(([sr, f]) => Math.round(voiceDetail(mk(sr, f), sr, [[0, 2]]).pitch.mean)); }""")
+        check("人の声に近い音（倍音つき）でも 高さが正しい", H == [120, 90, 230], H)
         async with sp.expect_download() as dl:
             await sp.locator('[data-dl]').first.click()
         d = await dl.value

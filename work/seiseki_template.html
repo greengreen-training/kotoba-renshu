@@ -324,6 +324,9 @@ details p{font-size:13px;color:var(--muted);margin-top:4px;word-break:break-all}
 .ana-cv{width:100%;height:96px;background:#fbfdf9;border:1.5px solid var(--line);border-radius:8px}
 .ana-k{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px}
 .ana-k b{font-variant-numeric:tabular-nums}
+.det{display:grid;gap:6px;margin-top:4px;padding-top:8px;border-top:1.5px dashed var(--line)}
+.det-h{font-weight:700;font-size:14.5px;color:var(--green)}
+.det-cv{width:100%;height:80px;background:#fbfdf9;border:1.5px solid var(--line);border-radius:8px}
 @media (max-width:640px){ .rec-t thead{display:none} .rec-t tr.rec-a{display:grid;grid-template-columns:1fr 1fr;gap:2px 8px;padding:8px 0;border-bottom:1.5px solid var(--line)} .rec-t tr.rec-a td{border:0;padding:2px 4px} .rec-t td.lbl,.rec-t td.tx,.rec-t td.ops{grid-column:1/-1;min-width:0} .rec-t tr.ana-row td{display:block} }
 @media (max-width:560px){
   .m-row{grid-template-columns:minmax(0,1fr) auto}
@@ -1147,10 +1150,94 @@ async function showAnalysis(id) {
   box.innerHTML = `<canvas class="ana-cv" aria-label="声の波形。緑の 所が 話している 区間"></canvas>
     <div class="ana-k"><span>全体 <b>${s1(A.dur)}</b></span><span>話し始めまで <b>${s1(A.onset)}</b></span><span>話している 時間 <b>${s1(A.speech)}</b></span>
       <span>ポーズ（0.25秒以上の 間） <b>${A.pauses.length}回</b></span><span>ポーズの 平均 <b>${s1(mp)}</b></span><span>いちばん 長い ポーズ <b>${s1(A.pauses.length ? Math.max(...A.pauses) : null)}</b></span></div>
-    <p class="note">緑の 所が 話している 区間、赤い 線が いま 再生している 所です。大きさの 目安で 分けているので、まわりの 音が 大きいときは ずれることが あります。</p>`;
+    <p class="note">緑の 所が 話している 区間、赤い 線が いま 再生している 所です。大きさの 目安で 分けているので、まわりの 音が 大きいときは ずれることが あります。</p>
+    <div class="no-print"><button class="btn small" type="button" data-det="${esc(id)}">声の 大きさ・高さを くわしく 見る</button></div>
+    <div class="det" data-detbox="${esc(id)}" hidden></div>`;
   const cv = box.querySelector('canvas'); drawWave(cv, r.data, r.sr, A, null);
-  return { cv, r };
+  const db = box.querySelector('[data-det]'); if (db) db.addEventListener('click', () => showDetail(db));
+  return { cv, r, box };
 }
+/* ---------- 声の大きさ・高さ（選んだ録音だけ。発声の練習のため） ----------
+   大きさ：10ミリ秒ごとの 大きさ（dB。マイクの いちばん大きい音を 0 とした 目安）。
+   高さ：YIN という やり方で 基本周波数（F0）を 60〜500Hz の 間で 求める。声の ない所・はっきりしない所は 出さない */
+function voiceDetail(data, sr, segs) {
+  const hop = Math.round(sr * 0.01), W = Math.round(sr * 0.04), n = Math.max(0, Math.floor((data.length - W) / hop) + 1);
+  const inSeg = t => segs.some(s => t >= s[0] && t <= s[1]);
+  const db = new Float32Array(n), f0 = new Float32Array(n);
+  const tMin = Math.floor(sr / 500), tMax = Math.ceil(sr / 60), d = new Float32Array(tMax + 1);
+  for (let f = 0; f < n; f++) {
+    const o = f * hop; let s = 0;
+    for (let i = 0; i < W; i++) { const v = data[o + i]; s += v * v; }
+    db[f] = 10 * Math.log10(s / W + 1e-12);
+    f0[f] = NaN;
+    if (!inSeg((o + W / 2) / sr)) continue;
+    /* YIN：ずらして くらべた 差 → 平均で ならす → しきい値より 小さい 最初の 谷 */
+    const L = W - tMax; if (L < 32) continue;
+    for (let tau = 1; tau <= tMax; tau++) { let acc = 0; for (let i = 0; i < L; i++) { const x = data[o + i] - data[o + i + tau]; acc += x * x; } d[tau] = acc; }
+    let run = 0, best = -1;
+    for (let tau = 1; tau <= tMax; tau++) { run += d[tau]; d[tau] = run ? d[tau] * tau / run : 1; }
+    for (let tau = tMin; tau <= tMax; tau++) { if (d[tau] < 0.15) { while (tau + 1 <= tMax && d[tau + 1] < d[tau]) tau++; best = tau; break; } }
+    if (best > tMin && best < tMax - 1) {   // 範囲の 端に 張りついた 値は 信用しない
+      const a = d[best - 1], b = d[best], c = d[Math.min(tMax, best + 1)], den = a - 2 * b + c;
+      const t = den ? best + (a - c) / (2 * den) : best;
+      f0[f] = sr / t;
+    }
+  }
+  /* 小さい音の所（いちばん大きい所から 30dB 以上 小さい）は 高さを 出さない。
+     となり同士で 中央の値を とって 平らにし、全体の 真ん中から 1オクターブ 以上 はなれた 値（倍・半分の 読みちがい）は 除く */
+  let top = -200; for (let f = 0; f < n; f++) if (inSeg((f * hop + W / 2) / sr) && db[f] > top) top = db[f];
+  for (let f = 0; f < n; f++) if (!isNaN(f0[f]) && db[f] < top - 30) f0[f] = NaN;
+  const sm = Float32Array.from(f0);
+  for (let f = 0; f < n; f++) { if (isNaN(f0[f])) continue; const w = []; for (let k = -2; k <= 2; k++) { const v = f0[f + k]; if (v != null && !isNaN(v)) w.push(v); } w.sort((x, y) => x - y); sm[f] = w[Math.floor(w.length / 2)]; }
+  const all = Array.from(sm).filter(v => !isNaN(v)).sort((x, y) => x - y), med = all.length ? all[Math.floor(all.length / 2)] : 0;
+  for (let f = 0; f < n; f++) { f0[f] = sm[f]; if (!isNaN(f0[f]) && (f0[f] > med * 2 || f0[f] < med / 2)) f0[f] = NaN; }
+  const sp = [], vf = [];
+  for (let f = 0; f < n; f++) { if (inSeg((f * hop + W / 2) / sr)) sp.push(db[f]); if (!isNaN(f0[f])) vf.push(f0[f]); }
+  const mean = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
+  const sd = a => { const m = mean(a); return a.length > 1 ? Math.sqrt(a.reduce((x, y) => x + (y - m) * (y - m), 0) / (a.length - 1)) : null; };
+  const pct = (a, p) => { if (!a.length) return null; const s = a.slice().sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.floor(s.length * p))]; };
+  const st = vf.map(h => 12 * Math.log2(h / 100));   // 半音（100Hz を 0）
+  const lo = pct(vf, 0.1), hi = pct(vf, 0.9);
+  return { hop: hop / sr, db, f0, dur: data.length / sr,
+    loud: { mean: mean(sp), max: sp.length ? Math.max(...sp) : null, sd: sd(sp) },
+    pitch: { n: vf.length, voiced: sp.length ? vf.length / sp.length : 0, mean: vf.length ? 100 * Math.pow(2, mean(st) / 12) : null, lo, hi,
+      range: lo && hi ? 12 * Math.log2(hi / lo) : null, sd: sd(st) } };
+}
+function drawCurve(cv, V, key, t) {
+  const w = cv.clientWidth || 600, h = 80, dpr = window.devicePixelRatio || 1;
+  if (cv.width !== Math.round(w * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+  const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
+  const arr = V[key], X = i => (i * V.hop) / V.dur * w;
+  let lo, hi, Y;
+  if (key === 'db') { lo = -70; hi = 0; Y = v => h - 4 - (Math.max(lo, Math.min(hi, v)) - lo) / (hi - lo) * (h - 8); }
+  else { lo = 60; hi = 500; Y = v => h - 4 - Math.log(v / lo) / Math.log(hi / lo) * (h - 8); }
+  g.font = '10px sans-serif'; g.fillStyle = '#8a958c'; g.strokeStyle = '#e3eadf';
+  (key === 'db' ? [-60, -40, -20] : [100, 200, 400]).forEach(v => { const y = Y(v); g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); g.fillText(key === 'db' ? v + 'dB' : v + 'Hz', 2, y < 14 ? y + 11 : y - 2); });
+  g.strokeStyle = key === 'db' ? '#2d5b45' : '#2a78d6'; g.lineWidth = 2; g.beginPath(); let pen = false;
+  for (let i = 0; i < arr.length; i++) { const v = arr[i]; if (isNaN(v)) { pen = false; continue; } const x = X(i), y = Y(v); if (pen) g.lineTo(x, y); else { g.moveTo(x, y); pen = true; } }
+  g.stroke(); g.lineWidth = 1;
+  if (t != null) { g.strokeStyle = '#c0392b'; g.lineWidth = 2; g.beginPath(); g.moveTo(t / V.dur * w, 0); g.lineTo(t / V.dur * w, h); g.stroke(); g.lineWidth = 1; }
+}
+const detCache = new Map();
+async function showDetail(b) {
+  const id = b.dataset.det, box = document.querySelector(`[data-detbox="${CSS.escape(id)}"]`), r = anaCache.get(id);
+  if (!box || !r) return;
+  if (!box.hidden && b.dataset.open === '1') { box.hidden = true; b.dataset.open = ''; b.textContent = '声の 大きさ・高さを くわしく 見る'; return; }
+  b.disabled = true; b.textContent = 'しらべています…'; await new Promise(res => setTimeout(res, 30));
+  let V = detCache.get(id);
+  if (!V) { V = voiceDetail(r.data, r.sr, r.A.segs); detCache.set(id, V); }
+  const f1 = v => v == null ? '—' : (Math.round(v * 10) / 10).toFixed(1), f0 = v => v == null ? '—' : String(Math.round(v));
+  box.innerHTML = `<div class="det-h">声の 大きさ <span class="note">（マイクの いちばん大きい音を 0dB とした 目安。同じ 端末の 録音どうしで くらべてください）</span></div>
+    <canvas class="det-cv" data-curve="db"></canvas>
+    <div class="ana-k"><span>話している所の 平均 <b>${f1(r.A.segs.length ? V.loud.mean : null)}dB</b></span><span>最大 <b>${f1(V.loud.max)}dB</b></span><span>ばらつき <b>${f1(V.loud.sd)}dB</b></span></div>
+    <div class="det-h">声の 高さ（基本周波数 F0）</div>
+    <canvas class="det-cv" data-curve="f0"></canvas>
+    <div class="ana-k"><span>平均 <b>${f0(V.pitch.mean)}Hz</b></span><span>低い〜高い <b>${f0(V.pitch.lo)}〜${f0(V.pitch.hi)}Hz</b></span><span>抑揚の 幅 <b>${f1(V.pitch.range)}半音</b></span><span>ばらつき <b>${f1(V.pitch.sd)}半音</b></span><span>高さが わかった 割合 <b>${Math.round(V.pitch.voiced * 100)}%</b></span></div>
+    <p class="note">高さは 話している 区間の うち、声の 高さが はっきり わかる 所だけ です（低い〜高いは 下から1割〜上から1割）。かすれ声・ささやき声・まわりの 音が 大きい 録音では 出にくく なります。</p>`;
+  box.hidden = false; b.dataset.open = '1'; b.disabled = false; b.textContent = 'くわしい 解析を とじる';
+  box.querySelectorAll('[data-curve]').forEach(cv => drawCurve(cv, V, cv.dataset.curve, null));
+}
+
 let audNow = null, audBtn = null, audRaf = 0;
 function stopAudio() { cancelAnimationFrame(audRaf); if (audNow) { try { audNow.pause(); } catch (e) {} audNow = null; } if (audBtn) { audBtn.textContent = '▶ 聞く'; audBtn = null; } }
 async function playAudio(b) {
@@ -1168,7 +1255,9 @@ async function playAudio(b) {
     audNow.onerror = () => { stopAudio(); b.textContent = 'このブラウザでは再生できません'; };
     b.textContent = '■ とめる';
     await audNow.play();
-    if (ana) { const tick = () => { if (!audNow) return; drawWave(ana.cv, ana.r.data, ana.r.sr, ana.r.A, audNow.currentTime); audRaf = requestAnimationFrame(tick); }; tick(); }
+    if (ana) { const tick = () => { if (!audNow) return; const t = audNow.currentTime; drawWave(ana.cv, ana.r.data, ana.r.sr, ana.r.A, t);
+      const V = detCache.get(id), det = ana.box.querySelector('[data-detbox]'); if (V && det && !det.hidden) det.querySelectorAll('[data-curve]').forEach(cv => drawCurve(cv, V, cv.dataset.curve, t));
+      audRaf = requestAnimationFrame(tick); }; tick(); }
   } catch (e) { if (audBtn === b) { audBtn = null; b.textContent = '読みこめませんでした'; setTimeout(() => { b.textContent = '▶ 聞く'; }, 2500); } }
 }
 async function downloadAudio(b) {
