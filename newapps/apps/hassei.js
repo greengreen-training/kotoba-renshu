@@ -8,33 +8,25 @@
 /*@@VOICE@@*/
 
 const HS_TYPES = { long:'のばす 声[こえ]', loud:'大[おお]きな 声[こえ]', pitch:'高[たか]い 声[こえ]・低[ひく]い 声[こえ]', pataka:'パ・タ・カ' };
-/* 目標（難しさは 職員が 決める ときの 目安） */
-const HS_GOAL = {
-  long:   { easy: 5,   normal: 10,  hard: 15 },     // 秒
-  loud:   { easy: -32, normal: -26, hard: -20 },    // dB（マイクの いちばん大きい音を 0）
-  pitch:  { easy: 3,   normal: 6,   hard: 9 },      // 半音
-  pataka: { easy: 3,   normal: 4.5, hard: 6 },      // 1秒に 何回
-};
-const HS_LOUD = {
-  easy:   ['はい', 'おはよう', 'ありがとう', 'こんにちは', 'いただきます', 'さようなら', 'おやすみ', 'ただいま'],
-  normal: ['おはよう ございます', 'ありがとう ございます', 'よろしく お願[ねが]いします', 'いって きます', 'ごちそうさまでした', 'お先[さき]に 失礼[しつれい]します'],
-  hard:   ['今日[きょう]は いい 天気[てんき]ですね', 'お茶[ちゃ]を ください', '駅[えき]まで 歩[ある]いて 行[い]きます', '明日[あした]も よろしく お願[ねが]いします', '電話[でんわ]を かけて ください'],
-};
+/* 目標（課題ごとに 1つ。難しさは 分けない：松本さんの 決め 2026-12-01） */
+const HS_GOAL = { long: 10, loud: -26, pitch: 6, pataka: 4.5 };   // 秒・dB（マイクの いちばん大きい音を 0）・半音・1秒に 何回
+const HS_LOUD = ['はい', 'おはよう', 'ありがとう', 'こんにちは', 'いただきます', 'ただいま', 'おはよう ございます', 'ありがとう ございます', 'よろしく お願[ねが]いします',
+  'いって きます', 'ごちそうさまでした', '今日[きょう]は いい 天気[てんき]ですね', 'お茶[ちゃ]を ください', '電話[でんわ]を かけて ください'];
 const HS_VOWEL = ['あー', 'いー', 'うー', 'えー', 'おー'];
-const HS_PTK = { easy: ['パ'], normal: ['タ', 'カ'], hard: ['パタカ'] };
+const HS_PTK = ['パ', 'タ', 'カ', 'パタカ'];
 /* 問題数：職員が 決めた 数（PER.n）。決めないときは 6問（PER は 共通の しくみの 中なので、使う ときに 読む） */
 const hsN = () => PER.n || 6;
 
-function hsMake(lv, type) {
+function hsMake(type) {
   const T = type === 'mix' ? null : type, out = [];
   for (let i = 0, n = hsN(); i < n; i++) {
     const t = T || ['long', 'loud', 'pitch', 'pataka'][i % 4];
-    if (t === 'long') out.push({ t, v: lv === 'easy' ? 'あー' : HS_VOWEL[randInt(HS_VOWEL.length)] });
+    if (t === 'long') out.push({ t, v: i === 0 ? 'あー' : HS_VOWEL[randInt(HS_VOWEL.length)] });
     else if (t === 'loud') out.push({ t, w: null });
-    else if (t === 'pitch') out.push({ t, dir: lv === 'hard' && i % 2 ? 'down' : 'up' });
-    else out.push({ t, s: HS_PTK[lv][randInt(HS_PTK[lv].length)] });
+    else if (t === 'pitch') out.push({ t, dir: i % 2 ? 'down' : 'up' });
+    else out.push({ t, s: HS_PTK[i % HS_PTK.length] });
   }
-  const words = shuffle(HS_LOUD[lv]); let k = 0;
+  const words = shuffle(HS_LOUD); let k = 0;
   out.forEach(q => { if (q.t === 'loud') q.w = words[k++ % words.length]; });
   return type === 'mix' ? shuffle(out) : out;
 }
@@ -72,14 +64,14 @@ function hsMeasure(q, data, sr) {
   else { const c = hsPeaks(V, A), span = Math.max(0.5, A.end - A.onset); r.count = c; r.value = c / span; }
   return r;
 }
-function hsGrade(q, lv, v) {
+function hsGrade(q, v) {
   if (v == null || isNaN(v)) return 0;
-  const g = HS_GOAL[q.t][lv];
+  const g = HS_GOAL[q.t];
   if (q.t === 'loud') return v >= g ? 1 : v >= g - 4 ? 0.5 : 0;     // 4dB 下 までは △
   return v >= g ? 1 : v >= g * 0.7 ? 0.5 : 0;
 }
 const hsFmt = (t, v) => v == null || isNaN(v) ? '—' : t === 'long' ? (Math.round(v * 10) / 10).toFixed(1) + '秒' : t === 'loud' ? Math.round(v) + 'dB' : t === 'pitch' ? (Math.round(v * 10) / 10).toFixed(1) + '半音' : (Math.round(v * 10) / 10).toFixed(1) + '回／秒';
-const hsGoalTxt = (t, lv) => { const g = HS_GOAL[t][lv]; return t === 'long' ? g + '秒' : t === 'loud' ? g + 'dB' : t === 'pitch' ? g + '半音' : g + '回／秒'; };
+const hsGoalTxt = t => { const g = HS_GOAL[t]; return t === 'long' ? g + '秒' : t === 'loud' ? g + 'dB' : t === 'pitch' ? g + '半音' : g + '回／秒'; };
 
 /* ---------- 録音中の 表示（声の 大きさの メーターと 高さの 線） ---------- */
 let hsLive = null;
@@ -122,7 +114,7 @@ function hsDrawLive(cv, q, lv, db, trail, t) {
   g.fillStyle = '#e8efe3'; g.fillRect(8, 8, mx - 16, h - 16);
   const lv01 = (Math.max(-70, Math.min(0, db)) + 70) / 70;
   g.fillStyle = lv01 > 0.8 ? '#e08a1e' : '#43a047'; g.fillRect(8, Y(db), mx - 16, h - 8 - Y(db));
-  if (q.t === 'loud') { const y = Y(HS_GOAL.loud[lv]); g.strokeStyle = '#c0392b'; g.lineWidth = 3; g.beginPath(); g.moveTo(4, y); g.lineTo(mx - 4, y); g.stroke(); }
+  if (q.t === 'loud') { const y = Y(HS_GOAL.loud); g.strokeStyle = '#c0392b'; g.lineWidth = 3; g.beginPath(); g.moveTo(4, y); g.lineTo(mx - 4, y); g.stroke(); }
   /* 右：声の 高さの 線（60〜500Hz、ここ6秒） */
   const x0 = mx + 8, ww = w - x0 - 8, F = f => h - 8 - Math.log(f / 60) / Math.log(500 / 60) * (h - 16), Tx = tt => x0 + ww - (t - tt) / 6 * ww;
   g.strokeStyle = '#e3eadf'; g.lineWidth = 1; g.font = '11px sans-serif'; g.fillStyle = '#8a958c';
@@ -149,20 +141,21 @@ const HS_LABEL = { long: 'のばす声', loud: '大きな声', pitch: '高さの
 
 const APP = {
   noReview: true,   // 声の 練習なので、まちがえた問題の復習は 付けない
+  nolv: true,       // 難しさは 分けない。課題（しゅるい）を えらぶと すぐ 始まる
   id: 'gg.hassei',
   types: Object.entries(HS_TYPES).map(([key, name]) => ({ key, name })).concat([{ key: 'mix', name: 'まぜる' }]),
   levelDesc(lv, type) {
     const t = type && type !== 'mix' ? type : null;
-    if (!t) return { easy: 'やさしい 目標[もくひょう]', normal: 'ふつうの 目標[もくひょう]', hard: '高[たか]い 目標[もくひょう]' }[lv];
-    return `目標[もくひょう]：${hsGoalTxt(t, lv)}` + (t === 'pataka' ? `（「${HS_PTK[lv].join('」「')}」）` : '');
+    if (!t) return '4つの 課題[かだい]を まぜて';
+    return { long: '「あー」と 長[なが]く', loud: 'ことばを 大[おお]きな 声[こえ]で', pitch: '低[ひく]い 声[こえ]から 高[たか]い 声[こえ]へ', pataka: '「パ」「タ」「カ」「パタカ」を くりかえす' }[t] + `　目標[もくひょう]：${hsGoalTxt(t)}`;
   },
-  make(lv, type) { return hsMake(lv, type || 'long'); },
+  make(lv, type) { return hsMake(type || 'long'); },
   instr(q) { return hsSay(q); },
   render(q, lv, api) {
     hsTake = null; hsStopPlay();
     $('stage').innerHTML = `<div class="hs-card">
         <p class="hs-word">${q.t === 'loud' ? R(q.w) : q.t === 'pataka' ? `「${q.s}」` : q.t === 'long' ? `「${q.v}」` : R(q.dir === 'up' ? '低[ひく]い → 高[たか]い' : '高[たか]い → 低[ひく]い')}</p>
-        <p class="hs-goal">${R('目標[もくひょう]')}：<b>${hsGoalTxt(q.t, lv)}</b></p>
+        <p class="hs-goal">${R('目標[もくひょう]')}：<b>${hsGoalTxt(q.t)}</b></p>
         <div class="hs-big" id="hsBig" aria-live="polite"></div>
         <canvas class="hs-live" id="hsLive" aria-label="声の 大きさと 高さ"></canvas>
         <p class="hs-leg">${R('左[ひだり]：声[こえ]の 大[おお]きさ')}${q.t === 'loud' ? R('（赤[あか]い 線[せん]が 目標[もくひょう]）') : ''}　${R('右[みぎ]：声[こえ]の 高[たか]さ')}</p>
@@ -185,7 +178,7 @@ const APP = {
       let m;
       try { const d = await hsDecode(t.blob); m = hsMeasure(q, d.data, d.sr); } catch (e) { m = { none: true, err: true }; }
       q.res = m;
-      const pt = m.none ? 0 : hsGrade(q, lv, m.value);
+      const pt = m.none ? 0 : hsGrade(q, m.value);
       big.innerHTML = m.none ? '' : `<b>${hsFmt(q.t, m.value)}</b>`;
       $('hsRes').hidden = false; $('hsRes').innerHTML = hsFeedback(q, lv, m, pt);
       $('playBtn').hidden = false; $('recState').innerHTML = '';
@@ -241,5 +234,5 @@ function hsFeedback(q, lv, m, pt) {
     if (m.loudSd != null) lines.push(m.loudSd < 3 ? R('声[こえ]の 大[おお]きさが そろって いました') : R('声[こえ]の 大[おお]きさが ゆれて いました'));
   }
   if (q.t === 'long' && m.f0Sd != null) lines.push(m.f0Sd < 1 ? R('声[こえ]の 高[たか]さも そろって いました') : R('声[こえ]の 高[たか]さが ゆれて いました'));
-  return `<p class="hs-msg">${lines.join('<br>')}</p><p class="hs-goal">${R('目標[もくひょう]')}：${hsGoalTxt(q.t, lv)}</p>`;
+  return `<p class="hs-msg">${lines.join('<br>')}</p><p class="hs-goal">${R('目標[もくひょう]')}：${hsGoalTxt(q.t)}</p>`;
 }

@@ -191,3 +191,6 @@ h1,h2,p{margin:0}
 .fk-btn rt{color:#8a4500}
 .fk-n{display:inline-block;min-width:2.4em;border-radius:999px;background:#e08a1e;color:#fff;font-size:18px;padding:0 10px;line-height:1.8}
 .fk-n rt{color:#fff}
+/* 難しさの ない 練習（APP.nolv）：課題の 名前を 大きく */
+.lv-name.lv-task{font-size:26px;min-width:6.5em;line-height:1.6}
+@media (max-width:480px){ .lv-name.lv-task{font-size:23px;min-width:0} }

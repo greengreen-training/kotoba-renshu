@@ -319,6 +319,7 @@ details p{font-size:13px;color:var(--muted);margin-top:4px;word-break:break-all}
 .tx-in{width:100%;min-height:52px;border:1.5px solid var(--line);border-radius:8px;padding:6px 8px;font:inherit;font-size:15px;line-height:1.6;resize:vertical}
 .tx-ops{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:4px}
 .tx-msg{font-size:12.5px;color:var(--muted)}
+.recs td.tx.none{color:var(--muted);min-width:0}
 .tx-msg.err{color:#c0392b}
 .ana{display:grid;gap:6px;padding:4px 0}
 .ana-cv{width:100%;height:96px;background:#fbfdf9;border:1.5px solid var(--line);border-radius:8px}
@@ -572,7 +573,7 @@ const CATALOG = [
   { stage:'⑤ 会話', apps:[ { id:'serifu', name:'セリフをえらびましょう', title:'セリフをえらびましょう', qn:QN, topics:true, opt:{ vals:[2,3,4,5], def:{ easy:3, normal:3, hard:4 } } },
       { id:'serifu2', name:'セリフをいいましょう（録音）', title:'セリフをいいましょう', qn:QN, topics:true },
       { id:'aisatsu', name:'挨拶語のトレーニング（録音）', title:'挨拶語のトレーニング', nolv:true, topics:true, timesNote:'1つの場面を終えるごとに1回' } ] },
-  { stage:'⑥ 声（発声）', apps:[ { id:'hassei', name:'声を出そう（発声・録音）', title:'声を出そう（発声）', types:[['long','のばす声'], ['loud','大きな声'], ['pitch','高い声・低い声'], ['pataka','パタカ'], ['mix','まぜる']], qn:[2, 3, 4, 6, 8, 10] } ] },
+  { stage:'⑥ 声（発声）', apps:[ { id:'hassei', name:'声を出そう（発声・録音）', title:'声を出そう（発声）', nolv:true, types:[['long','のばす声'], ['loud','大きな声'], ['pitch','高い声・低い声'], ['pataka','パタカ'], ['mix','まぜる']], qn:[2, 3, 4, 6, 8, 10] } ] },
 ];
 /* お題の一覧（ことばの練習アプリの各練習のデータから取り出したもの） */
 const TOPICDEF = /*@@TOPICS@@*/{};
@@ -1057,6 +1058,8 @@ function miniCal(list) {
 }
 
 /* ---------- 録音（声）を聞く ---------- */
+/* 文字起こしの 欄を 出さない 練習（声を 出す 練習の 録音は 文字に しなくて よい：松本さんの 決め 2026-12-01） */
+const NO_TX = /^声を出そう/;
 function recsHTML() {
   const list = audios.filter(a => a.user === selected && inRange(a)).sort((a, b) => b.at - a.at);
   const on = menus && menus[selected] && menus[selected].voice;
@@ -1067,8 +1070,8 @@ function recsHTML() {
     <div class="tblwrap"><table class="rec-t"><thead><tr><th>録音した日時</th><th>練習</th><th>内容</th><th class="num">長さ</th><th></th><th>文字起こし</th></tr></thead><tbody>
       ${list.slice(0, 100).map(a => `<tr class="rec-a"><td>${fmtDT(a.at)}</td><td>${esc(a.app)}</td><td class="lbl">${esc(a.label)}</td><td class="num">${fmtSec(Math.round(a.dur))}</td>
         <td class="ops"><button class="btn small play" type="button" data-aud="${esc(a.id)}">▶ 聞く</button><button class="btn small" type="button" data-dl="${esc(a.id)}">⬇ 保存</button></td>
-        <td class="tx"><textarea class="tx-in" data-txt="${esc(a.id)}" rows="2" placeholder="（まだ ありません）">${esc(txDraft.has(a.id) ? txDraft.get(a.id) : a.text)}</textarea>
-          <span class="tx-ops"><button class="btn small" type="button" data-asr="${esc(a.id)}">文字にする</button><button class="btn small primary" type="button" data-txsave="${esc(a.id)}">保存</button><span class="tx-msg" data-txmsg="${esc(a.id)}"></span></span></td></tr>
+        ${NO_TX.test(a.app) ? '<td class="tx none">—</td></tr>' : `<td class="tx"><textarea class="tx-in" data-txt="${esc(a.id)}" rows="2" placeholder="（まだ ありません）">${esc(txDraft.has(a.id) ? txDraft.get(a.id) : a.text)}</textarea>
+          <span class="tx-ops"><button class="btn small" type="button" data-asr="${esc(a.id)}">文字にする</button><button class="btn small primary" type="button" data-txsave="${esc(a.id)}">保存</button><span class="tx-msg" data-txmsg="${esc(a.id)}"></span></span></td></tr>`}
         <tr class="ana-row" data-anarow="${esc(a.id)}" hidden><td colspan="6"><div class="ana" data-ana="${esc(a.id)}"></div></td></tr>`).join('')}</tbody></table></div>
       ${list.length > 100 ? '<p class="note">新しい100こを出しています。前の録音はドライブのフォルダで聞けます。</p>' : ''}`
       : '<p class="note">この期間の録音は まだありません（「声も送る」がオンの人が録音の練習をすると届きます）。</p>'}

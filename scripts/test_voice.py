@@ -213,6 +213,8 @@ async def main():
         check("文字起こしを 保存（録音シートに）", "保存しました" in await sp.locator('[data-txmsg]').first.inner_text() and any(x["row"][7] == fid and x["row"][9] == "こんにちは（ゆっくり）" for x in AUDS))
         await sp.click('#reload'); await sp.wait_for_timeout(700); await sp.click('.user[data-u="A01"]'); await sp.wait_for_timeout(400)
         check("読みこみ直しても 文字起こしが 出る", await sp.locator(f'[data-txt="{fid}"]').input_value() == "こんにちは（ゆっくり）")
+        await sp.evaluate("""() => { audios.push({ at: new Date(), user: 'A01', app: '声を出そう（発声）', label: 'のばす声（1問目）', dur: 3, name: 'h.webm', id: 'hsid', text: '' }); renderDetail(); }""")
+        check("声を出そうの録音には 文字起こしの欄なし", await sp.locator('[data-txt="hsid"]').count() == 0 and await sp.locator('[data-aud="hsid"]').count() == 1 and await sp.locator('[data-txt]').count() >= 1)
         OLDGAS["on"] = True
         await sp.locator('[data-txsave]').first.click(); await sp.wait_for_timeout(600)
         check("受け取りスクリプトが前のままなら 知らせる", "前のまま" in await sp.locator('[data-txmsg]').first.inner_text())

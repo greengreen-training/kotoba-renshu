@@ -42,6 +42,8 @@ const GO_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 
 let S = null, locked = false;
 let curType = APP.types ? store.get(APP.id + '.type', APP.types[0].key) : null;
 if (APP.types && !APP.types.some(t => t.key === curType)) curType = APP.types[0].key;
+/* 難しさの ない 練習では、結果の 画面の ボタンを「課題を えらぶ」に */
+if (APP.nolv) { try { document.getElementById('home').innerHTML = R('課題[かだい]を えらぶ'); } catch (e) {} }
 /* まちがえてよい回数（ふつうは2回目まで。APP.maxMiss で1回だけにもできる） */
 const maxMiss = () => APP.maxMiss ? APP.maxMiss(S.qs[S.i], lvOf(S.qs[S.i])) : 2;
 /* 施設のタブレットでは、練習している人ごとに さいこう点を分ける（メニューが GG_USER を知らせる） */
@@ -49,8 +51,11 @@ const WHO = (typeof window.GG_USER === 'string' && /^[A-Za-z0-9_-]{1,20}$/.test(
 /* 個人別メニュー：職員が決めた「難しさ・しゅるい」で開かれたときは、えらぶ画面を出さずに始める */
 const FIX = (() => {
   const f = window.GG_FIX;
-  if (!f || typeof f !== 'object' || !LEVELS.some(l => l.key === f.lv)) return null;
+  if (!f || typeof f !== 'object') return null;
   const type = APP.types && APP.types.some(t => t.key === f.type) ? f.type : null;
+  /* 難しさの ない 練習（APP.nolv）は、課題（しゅるい）が 決まって いれば すぐ 始める */
+  if (APP.nolv) return type ? { lv: 'normal', type } : null;
+  if (!LEVELS.some(l => l.key === f.lv)) return null;
   return { lv: f.lv, type };
 })();
 if (FIX && FIX.type) curType = FIX.type;
@@ -92,6 +97,19 @@ function show(id) {
 }
 
 function renderTitle() {
+  if (APP.nolv) {
+    /* 難しさの ない 練習：課題（しゅるい）を 大きな ボタンで 出し、押すと すぐ 始まる */
+    $('typeBox').hidden = true;
+    $('lvLabel').innerHTML = R(APP.typeLabel || '課題[かだい]を えらぶと はじまります');
+    $('levels').innerHTML = APP.types.map(t => {
+      const best = store.get(bestKey('normal', t.key), null);
+      return `<button class="level" type="button" data-type="${t.key}"><span class="lv-name lv-task">${R(t.name)}</span>
+        <span class="lv-info"><span class="lv-desc">${R(APP.levelDesc(null, t.key) || '')}</span>${best != null ? `<span class="lv-best">これまでの さいこう　${fmt(best)}点</span>` : ''}</span>
+        <span class="lv-go" aria-hidden="true">${GO_SVG}</span></button>`;
+    }).join('');
+    renderFkBtns();
+    return;
+  }
   if (APP.types) {
     $('typeBox').hidden = false;
     $('typeLabel').innerHTML = '① ' + R(APP.typeLabel || 'しゅるいを えらぶ');
@@ -212,8 +230,8 @@ function finish() {
   else {
     const k = bestKey(S.lv, S.type), prev = store.get(k, null);
     if (prev == null || score > prev) store.set(k, score);
-    const lvName = LEVELS.find(l => l.key === S.lv).name;
-    const tName = APP.types ? APP.types.find(t => t.key === S.type).name + '・' : '';
+    const lvName = APP.nolv ? '' : LEVELS.find(l => l.key === S.lv).name;
+    const tName = APP.types ? APP.types.find(t => t.key === S.type).name + (lvName ? '・' : '') : '';
     $('rMeta').innerHTML = R(tName + lvName);
   }
   if (!S.review) $('again').innerHTML = R(`もう一度[いちど]（べつの ${n}問[もん]）`);
@@ -234,7 +252,7 @@ function report(score, n) {
   try {
     const lv = LEVELS.find(l => l.key === S.lv), ty = APP.types && !S.review ? APP.types.find(t => t.key === S.type) : null;
     window.parent.postMessage({
-      gg: 'result', review: !!S.review, typeName: ty ? P(ty.name) : '', levelName: S.review ? '復習' : P(lv.name), score, max: n,
+      gg: 'result', review: !!S.review, typeName: ty ? P(ty.name) : '', levelName: S.review ? '復習' : APP.nolv ? '' : P(lv.name), score, max: n,
       marks: S.res.map(mk).join(''),
       /* 問題ごと：「ことば〇（3.2秒）」「ほうき×（8.5秒・えらんだ：はし、ほし）」 */
       items: S.qs.map((q, i) => {
@@ -274,7 +292,7 @@ $('types').addEventListener('click', e => {
   curType = b.dataset.type; store.set(APP.id + '.type', curType); renderTitle();
   const nb = document.querySelector('.type[data-type="' + curType + '"]'); if (nb) nb.focus();
 });
-$('levels').addEventListener('click', e => { const b = e.target.closest('.level'); if (b) start(b.dataset.lv); });
+$('levels').addEventListener('click', e => { const b = e.target.closest('.level'); if (!b) return; if (APP.nolv) { curType = b.dataset.type; store.set(APP.id + '.type', curType); start('normal'); } else start(b.dataset.lv); });
 $('next').addEventListener('click', () => { S.i++; if (S.i >= S.qs.length) finish(); else renderQ(); });
 $('again').addEventListener('click', () => start(S.lv));
 ['fkTitle', 'fkResult'].forEach(id => { const b = $(id); if (b) b.addEventListener('click', () => start(null, true)); });
