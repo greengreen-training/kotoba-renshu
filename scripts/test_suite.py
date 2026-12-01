@@ -5,7 +5,7 @@ SHOTS = f"{ROOT}/test_shots"; _os.makedirs(SHOTS, exist_ok=True)
 import asyncio, re
 from playwright.async_api import async_playwright
 FILE={"onin":"oto"}
-IDS=["eawase","onin","oto2","gojuon","narabe","nakama","fusen","setsumei","meishi","joshi","doushi","doushi2","bun","serifu","serifu2"]
+IDS=["eawase","onin","oto2","gojuon","narabe","nakama","fusen","setsumei","meishi","joshi","doushi","doushi2","bun","hassei","serifu","serifu2"]
 def expected(k):
     h=open(f"{ROOT}/src/gg/{FILE.get(k,k)}.html").read()
     return re.sub(r"<html(?=[\s>])", '<html data-theme="light"', h, count=1, flags=re.I)

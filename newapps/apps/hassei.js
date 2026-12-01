@@ -22,11 +22,12 @@ const HS_LOUD = {
 };
 const HS_VOWEL = ['あー', 'いー', 'うー', 'えー', 'おー'];
 const HS_PTK = { easy: ['パ'], normal: ['タ', 'カ'], hard: ['パタカ'] };
-const HS_N = PER.n || 6;
+/* 問題数：職員が 決めた 数（PER.n）。決めないときは 6問（PER は 共通の しくみの 中なので、使う ときに 読む） */
+const hsN = () => PER.n || 6;
 
 function hsMake(lv, type) {
   const T = type === 'mix' ? null : type, out = [];
-  for (let i = 0; i < HS_N; i++) {
+  for (let i = 0, n = hsN(); i < n; i++) {
     const t = T || ['long', 'loud', 'pitch', 'pataka'][i % 4];
     if (t === 'long') out.push({ t, v: lv === 'easy' ? 'あー' : HS_VOWEL[randInt(HS_VOWEL.length)] });
     else if (t === 'loud') out.push({ t, w: null });

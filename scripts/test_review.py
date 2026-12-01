@@ -11,7 +11,7 @@ SHOTS = f"{ROOT}/test_shots"; _os.makedirs(SHOTS, exist_ok=True)
 from playwright.sync_api import sync_playwright
 B = "http://localhost:8766/"
 APPS = ["eawase", "oto", "oto2", "gojuon", "narabe", "narabe2", "nakama", "meishi", "joshi", "doushi", "doushi2", "serifu"]
-NO_REVIEW = ["bun", "serifu2"]
+NO_REVIEW = ["bun", "serifu2", "hassei"]
 
 SEED = """() => {
   localStorage.clear();
