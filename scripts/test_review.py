@@ -111,6 +111,29 @@ def main():
         check("メニュー：全部 〇なら 欄が消える", not pg.locator("#menu").is_hidden() and not pg.locator("#fkBox").is_visible())
         check("メニュー：ページのエラーなし", not errs, errs[:3])
         pg.close()
+        # 利用者ごとの くわしい 設定（成績一覧の［詳細設定］→ GG_FIX）
+        pg = b.new_page(); pg.add_init_script("window.GG_FIX = { lv: 'easy', type: '', topics: [], n: 3, opts: null, tries: 1, hint: false, limit: 0, big: true };")
+        pg.goto(B + "narabe.html"); pg.wait_for_timeout(500)
+        r1 = pg.evaluate("""() => { const q = S.qs[0], c = [...q.word]; const w = [...document.querySelectorAll('#choices .ch')].find(x => !c.includes(x.textContent));
+          const before = document.documentElement.classList.contains('gg-big'); if (w) w.click(); else { const o = [...document.querySelectorAll('#choices .ch')].find(x => x.textContent !== c[0]); o.click(); }
+          return { big: before, res: S.res.slice(), n: S.qs.length, maxMiss: maxMiss() }; }""")
+        check("詳細設定：1回だけ（1回まちがえると ×）・大きい字", r1["big"] and r1["maxMiss"] == 1 and r1["res"] == [0] and r1["n"] == 3, r1)
+        pg.close()
+        pg = b.new_page(); pg.add_init_script("window.GG_FIX = { lv: 'normal', type: '', topics: [], n: 2, opts: null, tries: 0, hint: true, limit: 0, big: false };")
+        pg.goto(B + "meishi.html"); pg.wait_for_timeout(500)
+        r2 = pg.evaluate("""() => { const h = document.getElementById('hintBtn'); if (!h) return { hint: false };
+          const n0 = [...document.querySelectorAll('#choices .ch')].filter(b => !b.disabled).length; h.click();
+          const n1 = [...document.querySelectorAll('#choices .ch')].filter(b => !b.disabled).length, gone = [...document.querySelectorAll('#choices .ch.hinted')].every(b => b._ok === false);
+          [...document.querySelectorAll('#choices .ch')].find(b => b._ok).click(); return { hint: true, n0, n1, gone, res: S.res.slice() }; }""")
+        check("詳細設定：ヒント（まちがいが 1つ 消える・正解でも △）", r2["hint"] and r2["n1"] == r2["n0"] - 1 and r2["gone"] and r2["res"] == [0.5], r2)
+        pg.close()
+        pg = b.new_page(); pg.add_init_script("window.GG_FIX = { lv: 'easy', type: '', topics: [], n: 2, opts: null, tries: 0, hint: false, limit: 10, big: false };")
+        pg.goto(B + "joshi.html"); pg.wait_for_timeout(500)
+        bar = pg.locator("#limitBar").is_visible()
+        pg.wait_for_timeout(10800)
+        r3 = pg.evaluate("() => ({ res: S.res.slice(), late: S.det && S.det[0] && S.det[0].late, next: !document.getElementById('next').hidden })")
+        check("詳細設定：制限時間（時間が来たら ×・時間切れ）", bar and r3["res"] == [0] and r3["late"] and r3["next"], [bar, r3])
+        pg.close()
         # 版の表示：アプリと成績一覧で 同じ 版（組み立てた日時）
         import re as _re
         pg = b.new_page(); pg.goto("http://localhost:8765/"); pg.wait_for_timeout(500); va = pg.inner_text("#appVer")

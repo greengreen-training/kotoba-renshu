@@ -32,6 +32,10 @@ async def gas(route):
             for x in AUDS:
                 if x["row"][7] == body["id"]: x["row"][9] = body["text"]; return await ok({"ok": True, "text": True, "id": body["id"], "saved": body["text"]})
             return await ok({"ok": False, "error": "notfound"})
+        if a == "setextra":
+            if body.get("key") != "testpass": return await ok({"ok": False, "error": "password"})
+            m = MENUS.setdefault(body["user"], {"items": [], "at": "", "voice": False}); m["extra"] = body.get("extra") or {}
+            return await ok({"ok": True, "user": body["user"], "extra": m["extra"]})
         if a in ("setmenu", "setvoice"):
             if body.get("key") != "testpass": return await ok({"ok": False, "error": "password"})
             m = MENUS.setdefault(body["user"], {"items": [], "at": "", "voice": False})
@@ -215,6 +219,23 @@ async def main():
         check("読みこみ直しても 文字起こしが 出る", await sp.locator(f'[data-txt="{fid}"]').input_value() == "こんにちは（ゆっくり）")
         await sp.evaluate("""() => { audios.push({ at: new Date(), user: 'A01', app: '声を出そう（発声）', label: 'のばす声（1問目）', dur: 3, name: 'h.webm', id: 'hsid', text: '' }); renderDetail(); }""")
         check("声を出そうの録音には 文字起こしの欄なし", await sp.locator('[data-txt="hsid"]').count() == 0 and await sp.locator('[data-aud="hsid"]').count() == 1 and await sp.locator('[data-txt]').count() >= 1)
+        # ---------- 録音の 解析の 初期設定（設定タブ・_staff の 行に 保存）----------
+        await sp.click('#t-setup'); await sp.wait_for_timeout(300)
+        rows_ = await sp.locator('#recCfgBody tr').count()
+        dflt = await sp.evaluate("() => ({ hsDetail: document.querySelector('[data-rc=\"hassei:detail\"]').checked, hsTx: document.querySelector('[data-rc=\"hassei:tx\"]').checked, sfTx: document.querySelector('[data-rc=\"serifu2:tx\"]').checked })")
+        check("設定タブ：録音の解析の表（最初の設定）", rows_ == 6 and dflt == {"hsDetail": True, "hsTx": False, "sfTx": True}, [rows_, dflt])
+        await sp.uncheck('[data-rc="serifu2:tx"]'); await sp.check('[data-rc="serifu2:detail"]')
+        await sp.click('#recCfgSave'); await sp.wait_for_timeout(600)
+        check("設定を 保存（_staff の 行）", "保存しました" in await sp.inner_text('#recCfgMsg') and MENUS.get("_staff", {}).get("extra", {}).get("rserifu2") == ["wave", "detail"], [await sp.inner_text('#recCfgMsg'), MENUS.get("_staff")])
+        await sp.click('#t-data'); await sp.click('#reload'); await sp.wait_for_timeout(800)
+        check("職員用の行は 利用者の一覧に 出ない", await sp.locator('.user[data-u="_staff"]').count() == 0 and "_staff" not in await sp.inner_text('#users'))
+        await sp.click('.user[data-u="A01"]'); await sp.wait_for_timeout(400)
+        sf = await sp.evaluate("() => { const r = audios.filter(a => a.user === 'A01' && a.app === 'セリフをいいましょう').map(a => a.id); return { n: r.length, tx: r.filter(id => document.querySelector(`[data-txt=\"${id}\"]`)).length, other: document.querySelectorAll('[data-txt]').length }; }")
+        check("設定どおり：セリフの録音は 文字起こしの欄なし（ほかは あり）", sf["n"] >= 1 and sf["tx"] == 0 and sf["other"] >= 1, sf)
+        sid = await sp.evaluate("() => audios.find(a => a.user === 'A01' && a.app === 'セリフをいいましょう').id")
+        await sp.locator(f'[data-aud="{sid}"]').click(); await sp.wait_for_timeout(1500)
+        check("設定どおり：再生すると 声の大きさ・高さも 開く", await sp.locator(f'[data-detbox="{sid}"]:not([hidden])').count() == 1)
+        await sp.locator(f'[data-aud="{sid}"]').click()
         OLDGAS["on"] = True
         await sp.locator('[data-txsave]').first.click(); await sp.wait_for_timeout(600)
         check("受け取りスクリプトが前のままなら 知らせる", "前のまま" in await sp.locator('[data-txmsg]').first.inner_text())

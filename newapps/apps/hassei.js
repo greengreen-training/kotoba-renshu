@@ -198,19 +198,20 @@ const APP = {
       hsLiveStart(q, lv);
       /* のばす声：秒を 大きく 出し、声が 1秒 とぎれたら 自動で 止める。大きな声・高さ：声の あと 1.2秒 だまったら 止める */
       t0 = performance.now(); voiced = false; lastVoice = t0;
-      const an = (() => { try { const AC = window.AudioContext || window.webkitAudioContext, c = new AC(), s = c.createMediaStreamSource(REC.stream()), a = c.createAnalyser(); a.fftSize = 2048; s.connect(a); return { a, c, buf: new Float32Array(2048) }; } catch (e) { return null; } })();
+      const an = (() => { try { const AC = window.AudioContext || window.webkitAudioContext, c = new AC(), s = c.createMediaStreamSource(REC.stream()), a = c.createAnalyser(); a.fftSize = 2048; s.connect(a); return { a, c, buf: new Float32Array(2048), done: false }; } catch (e) { return null; } })();
+      const closeAn = () => { if (an && !an.done) { an.done = true; try { an.c.close().catch(() => {}); } catch (e) {} } };
       let vStart = 0;
       watch = setInterval(() => {
         const now = performance.now();
         if (q.t === 'pataka') { big.innerHTML = `<b class="cd">${Math.max(0, 5 - Math.floor((now - t0) / 1000))}</b>`; }
-        if (!an) return;
+        if (!an || an.done) { if (!REC.busy()) clearInterval(watch); return; }
         an.a.getFloatTimeDomainData(an.buf); let s = 0; for (let i = 0; i < an.buf.length; i++) s += an.buf[i] * an.buf[i];
         const loud = 10 * Math.log10(s / an.buf.length + 1e-12) > -50;
         if (loud) { if (!voiced) vStart = now; voiced = true; lastVoice = now; }
         if (q.t === 'long' && voiced) big.innerHTML = `<b>${((lastVoice - vStart) / 1000).toFixed(1)}</b><small>${R('秒[びょう]')}</small>`;
         const quiet = now - lastVoice;
-        if (voiced && ((q.t === 'long' && quiet > 1000) || ((q.t === 'loud' || q.t === 'pitch') && quiet > 1200))) { try { an.c.close(); } catch (e) {} REC.stop(); }
-        if (!REC.busy()) { try { an.c.close(); } catch (e) {} }
+        if (voiced && ((q.t === 'long' && quiet > 1000) || ((q.t === 'loud' || q.t === 'pitch') && quiet > 1200))) { closeAn(); REC.stop(); }
+        if (!REC.busy()) closeAn();
       }, 100);
     });
     $('playBtn').addEventListener('click', () => { if (!hsTake) return; hsStopPlay(); hsPlayer = new Audio(hsTake.url); hsPlayer.play().catch(() => {}); });

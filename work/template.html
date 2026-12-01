@@ -766,8 +766,9 @@ function source(id, fix, review) {
   html = html.split('__GG_LOGO__').join(LOGO);
   /* いま練習している人を練習の中へ知らせる（さいこう点・記録を人ごとに分けるため） */
   /* 個人別メニューで決めた難しさ・しゅるい（GG_FIX）も知らせる */
-  const fx = fix && (fix.lv || fix.type || (fix.topics && fix.topics.length) || fix.n || fix.opts != null)
-    ? { lv: fix.lv || '', type: fix.type || '', topics: (fix.topics || []).slice(), n: fix.n || 0, opts: fix.opts == null ? null : fix.opts } : null;
+  const fx = fix && (fix.lv || fix.type || (fix.topics && fix.topics.length) || fix.n || fix.opts != null || fix.tries || fix.hint || fix.limit || fix.big)
+    ? { lv: fix.lv || '', type: fix.type || '', topics: (fix.topics || []).slice(), n: fix.n || 0, opts: fix.opts == null ? null : fix.opts,
+        tries: fix.tries || 0, hint: !!fix.hint, limit: fix.limit || 0, big: !!fix.big } : null;
   html = html.replace(/<head>/i, m => m + '<scr' + 'ipt>window.GG_USER=' + JSON.stringify(SEND.who() || '') + ';window.GG_FIX=' + JSON.stringify(fx) + ';window.GG_VOICE=' + (voiceOn(SEND.who()) ? 'true' : 'false') + ';window.GG_REVIEW=' + (review ? 'true' : 'false') + ';</scr' + 'ipt>');
   /* 練習画面はいつも明るい配色にそろえる */
   html = html.replace(/<html(?=[\s>])/i, '<html data-theme="light"');
@@ -804,6 +805,11 @@ const PLAN = (() => {
       const q = Math.floor(Number(x.n)), o = x.opts !== '' && x.opts != null ? Math.floor(Number(x.opts)) : NaN;
       if (q >= 1 && q <= 30) it.n = q;          // 問題数
       if (o >= 0 && o <= 12) it.opts = o;       // 選択肢の数
+      /* くわしい 設定（成績一覧の［詳細設定］）：答えられる回数・ヒント・制限時間・文字の大きさ */
+      if (Number(x.tries) === 1) it.tries = 1;
+      if (x.hint === true) it.hint = true;
+      if ([10, 20, 30, 45, 60].includes(Number(x.limit))) it.limit = Number(x.limit);
+      if (x.big === true) it.big = true;
       out.push(it); cnt.push(Math.max(0, Math.floor(Number(d[i]) || 0)));
     });
     return { items: out, done: cnt };
@@ -950,6 +956,7 @@ function renderPlan() {
     if (it.n) chips.push(it.n + (it.app === 'goso' ? 'つの お題' : '問'));
     if (it.opts != null) chips.push(OPTCHIP[it.app] ? OPTCHIP[it.app](it.opts) : it.opts + '択');
     const tl = topicLabel(it); if (tl) chips.push(tl);
+    if (it.tries === 1) chips.push('1回で こたえる'); if (it.hint) chips.push('ヒントあり'); if (it.limit) chips.push(it.limit + '秒まで'); if (it.big) chips.push('大きい字');
     const ch = b.querySelector('.chips');
     ch.innerHTML = '';
     chips.forEach(t => { const c = document.createElement('span'); c.className = 'chip fix'; c.textContent = t; ch.appendChild(c); });

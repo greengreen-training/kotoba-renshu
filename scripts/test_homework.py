@@ -46,6 +46,13 @@ try:
         sp.click("[data-blv=hard]"); sp.wait_for_timeout(150)
         lvs = [row(n).locator("select[data-f=lv]").input_value() for n in ["ことば並べ替え（初級）", "仲間えらび", "語想起タイムアタック"]]
         check("まとめて 難しさ", lvs == ["hard"] * 3, lvs)
+        # ［詳細設定］：押すまでは 問題数などの 欄は 出ない → 押すと 出る（言語課題には 答えられる回数・制限時間・文字の大きさ）
+        check("詳細設定：押すまでは 出ない", row("ことば並べ替え（初級）").locator("select[data-f=times]").count() == 0 and row("ことば並べ替え（初級）").locator("[data-detopen]").count() == 1)
+        for nm in ["ことば並べ替え（初級）", "仲間えらび", "語想起タイムアタック"]:
+            row(nm).locator("[data-detopen]").click(); sp.wait_for_timeout(120)
+        nr = row("ことば並べ替え（初級）")
+        check("詳細設定：言語課題の項目", nr.locator("select[data-f=tries]").count() == 1 and nr.locator("select[data-f=limit]").count() == 1 and nr.locator("select[data-f=big]").count() == 1
+              and nr.locator("select[data-f=hint]").count() == 0 and row("語想起タイムアタック").locator("select[data-f=tries]").count() == 0)
         sp.select_option("#mBulkTimes", "2"); sp.wait_for_timeout(150)
         check("まとめて 回数", [row(n).locator("select[data-f=times]").input_value() for n in ["ことば並べ替え（初級）", "仲間えらび"]] == ["2", "2"])
         # 語想起：簡単・カテゴリ・お題（魚・野菜）・お題の数2・3回
@@ -62,6 +69,11 @@ try:
         # 並べ替え：まぜる字 0、回数 1
         row("ことば並べ替え（初級）").locator("select[data-f=opts]").select_option("0"); sp.wait_for_timeout(100)
         row("ことば並べ替え（初級）").locator("select[data-f=times]").select_option("1"); sp.wait_for_timeout(100)
+        row("ことば並べ替え（初級）").locator("select[data-f=tries]").select_option("1"); sp.wait_for_timeout(80)
+        row("ことば並べ替え（初級）").locator("select[data-f=limit]").select_option("30"); sp.wait_for_timeout(80)
+        row("ことば並べ替え（初級）").locator("select[data-f=big]").select_option("1"); sp.wait_for_timeout(80)
+        row("ことば並べ替え（初級）").locator("[data-detopen]").click(); sp.wait_for_timeout(100)
+        check("詳細設定：とじると まとめが出る", "1回で こたえる" in row("ことば並べ替え（初級）").inner_text() and "30秒まで" in row("ことば並べ替え（初級）").inner_text() and row("ことば並べ替え（初級）").locator("select[data-f=times]").count() == 0, row("ことば並べ替え（初級）").inner_text()[:200])
         # 仲間えらび：カード5枚、お題は「全部」→ 回数なし
         n = row("仲間えらび"); n.locator("select[data-f=opts]").select_option("5"); sp.wait_for_timeout(100)
         row("仲間えらび").locator("[data-topen]").first.click(); sp.wait_for_timeout(100)
@@ -76,6 +88,7 @@ try:
         check("受け取り：並び", [x["app"] for x in m["items"]] == ["narabe", "nakama", "goso"], [x["app"] for x in m["items"]])
         check("受け取り：語想起", items["goso"] == {"app": "goso", "lv": "easy", "type": "cat", "topics": ["cat:魚", "cat:野菜"], "times": 3, "n": 2}, items["goso"])
         check("受け取り：並べ替え", items["narabe"].get("opts") == 0 and items["narabe"].get("times") == 1 and items["narabe"]["lv"] == "hard", items["narabe"])
+        check("受け取り：くわしい設定（貼り直しなしで 残る）", items["narabe"].get("tries") == 1 and items["narabe"].get("limit") == 30 and items["narabe"].get("big") is True and "hint" not in items["narabe"], items["narabe"])
         check("受け取り：仲間", items["nakama"].get("opts") == 5 and len(items["nakama"].get("topics", [])) == 21 and "times" not in items["nakama"], items["nakama"])
         check("受け取り：期限", m["due"] == "2026-12-01" and m["done"] == [0, 0, 0], (m["due"], m["done"]))
         check("職員：いまの宿題", "宿題" in sp.inner_text("#mNow") and "0 / 3回" in sp.inner_text("#mNow"), sp.inner_text("#mNow")[:300])
@@ -107,7 +120,7 @@ try:
                 up.wait_for_timeout(500)
             return fx, frame
         fx, frame = run("goso", {"typeName": "カテゴリ", "levelName": "簡単", "score": 2, "max": 0, "items": ["魚", "野菜"]})
-        check("アプリ：語想起に渡す設定", fx == {"lv": "easy", "type": "cat", "topics": ["cat:魚", "cat:野菜"], "n": 2, "opts": None}, fx)
+        check("アプリ：語想起に渡す設定", fx == {"lv": "easy", "type": "cat", "topics": ["cat:魚", "cat:野菜"], "n": 2, "opts": None, "tries": 0, "hint": False, "limit": 0, "big": False}, fx)
         check("アプリ：1回目を数える", "1 / 3回" in up.inner_text("#planBox"), up.inner_text("#planBox")[:400])
         fx, frame = run("narabe", {"typeName": "", "levelName": "難しい", "score": 1.5, "max": 2, "marks": "〇×", "items": ["ねこ〇（2.1秒）", "うさぎ×（5.3秒・えらんだ：さ、う）"]}, close=False)
         q0 = frame.evaluate("S && S.qs ? S.qs.every(q => q.tiles.length === q.word.length) : null")

@@ -13,8 +13,11 @@ const fmt = n => Number.isInteger(n) ? String(n) : n.toFixed(1);
 const PER = (() => {
   const f = window.GG_FIX && typeof window.GG_FIX === 'object' ? window.GG_FIX : {};
   const n = Math.floor(Number(f.n)), o = f.opts === '' || f.opts == null ? NaN : Math.floor(Number(f.opts));
+  const lim = Math.floor(Number(f.limit));
   return { n: n >= 1 && n <= 30 ? n : 0, opts: o >= 0 && o <= 12 ? o : null,
-    topics: Array.isArray(f.topics) ? f.topics.map(t => String(t)).filter(Boolean) : [] };
+    topics: Array.isArray(f.topics) ? f.topics.map(t => String(t)).filter(Boolean) : [],
+    /* 利用者ごとの くわしい 設定（成績一覧の［詳細設定］）：答えられる回数（1＝1回だけ）・ヒント・制限時間（秒）・文字の大きさ */
+    tries: Number(f.tries) === 1 ? 1 : 0, hint: f.hint === true, limit: [10, 20, 30, 45, 60].includes(lim) ? lim : 0, big: f.big === true };
 })();
 const SET_SIZE = PER.n || 10;
 /* 選択肢の数：決められていれば min〜max の中で使う（その練習で作れる数まで） */
@@ -45,7 +48,8 @@ if (APP.types && !APP.types.some(t => t.key === curType)) curType = APP.types[0]
 /* 難しさの ない 練習では、結果の 画面の ボタンを「課題を えらぶ」に */
 if (APP.nolv) { try { document.getElementById('home').innerHTML = R('課題[かだい]を えらぶ'); } catch (e) {} }
 /* まちがえてよい回数（ふつうは2回目まで。APP.maxMiss で1回だけにもできる） */
-const maxMiss = () => APP.maxMiss ? APP.maxMiss(S.qs[S.i], lvOf(S.qs[S.i])) : 2;
+const maxMiss = () => Math.min(APP.maxMiss ? APP.maxMiss(S.qs[S.i], lvOf(S.qs[S.i])) : 2, PER.tries === 1 ? 1 : 2);
+if (PER.big) document.documentElement.classList.add('gg-big');   // 文字を 大きく
 /* 施設のタブレットでは、練習している人ごとに さいこう点を分ける（メニューが GG_USER を知らせる） */
 const WHO = (typeof window.GG_USER === 'string' && /^[A-Za-z0-9_-]{1,20}$/.test(window.GG_USER)) ? window.GG_USER : '';
 /* 個人別メニュー：職員が決めた「難しさ・しゅるい」で開かれたときは、えらぶ画面を出さずに始める */
@@ -155,9 +159,45 @@ function renderQ() {
   $('instr').innerHTML = R(APP.instr(q, lvOf(q)));
   $('stage').innerHTML = ''; $('stage').className = 'stage';
   const ch = $('choices'); ch.innerHTML = ''; ch.className = 'choices'; ch.removeAttribute('style'); ch.removeAttribute('data-n');
-  S.qt0 = Date.now(); S.wrong = [];
+  S.qt0 = Date.now(); S.wrong = []; S.hinted = false; S.late = false;
   APP.render(q, lvOf(q), API);
+  hintSetup();
+  limitStart();
   window.scrollTo(0, 0);
+}
+/* ヒント：選択肢から 1つ 選ぶ 練習（choiceButtons）だけ。押すと まちがいの 選択肢を 1つ 消す。使った 問題は 正解でも △ */
+function hintSetup() {
+  const old = $('hintBtn'); if (old) old.remove();
+  if (!PER.hint) return;
+  const wrong = () => [...document.querySelectorAll('#choices .ch')].filter(b => b._ok === false && !b.disabled);
+  if (wrong().length < 2) return;
+  const h = document.createElement('button');
+  h.type = 'button'; h.id = 'hintBtn'; h.className = 'hint-btn'; h.innerHTML = '💡 ' + R('ヒント');
+  h.addEventListener('click', () => {
+    if (locked) return;
+    const w = wrong(); if (w.length < 2) { h.disabled = true; return; }
+    const b = w[randInt(w.length)]; b.disabled = true; b.classList.add('hinted');
+    S.hinted = true;
+    if (wrong().length < 2) h.disabled = true;
+  });
+  $('choices').after(h);
+}
+/* 制限時間：時間が 来たら 答えを 見せて ×（記録は「時間切れ」） */
+let limitTimer = 0;
+function limitStart() {
+  clearInterval(limitTimer);
+  const bar = $('limitBar'); if (bar) bar.remove();
+  if (!PER.limit) return;
+  const el = document.createElement('div'); el.id = 'limitBar'; el.className = 'limit-bar'; el.innerHTML = '<i></i><span></span>';
+  document.querySelector('.q-top').after(el);
+  const t0 = Date.now(), L = PER.limit * 1000;
+  const tick = () => {
+    const left = Math.max(0, L - (Date.now() - t0));
+    el.querySelector('i').style.width = (left / L * 100) + '%'; el.querySelector('span').textContent = 'のこり ' + Math.ceil(left / 1000) + '秒';
+    el.classList.toggle('low', left < 5000);
+    if (left <= 0) { clearInterval(limitTimer); if (!locked) { locked = true; S.late = true; try { APP.reveal(S.qs[S.i], lvOf(S.qs[S.i])); } catch (e) {} end(0); } }
+  };
+  tick(); limitTimer = setInterval(tick, 200);
 }
 /* 音の分析のための書き方：「た（2文字目は か）」「こ（順番ちがい・3文字目は こ）」「た（正しくは か）」
    （成績一覧の「音の分析」が読む。書き方を変えるときは parseWrong も直す） */
@@ -190,7 +230,7 @@ const API = {
     }
   },
   /* 問題を最後まで正しく答えた */
-  solve() { if (locked) return; locked = true; end(S.errs ? 0.5 : 1); },
+  solve() { if (locked) return; locked = true; end(S.errs || S.hinted ? 0.5 : 1); },
   /* 点数を直接つけて終わる（1＝〇、0.5＝△、0＝×） */
   score(pt) { if (locked) return; locked = true; end(pt); },
   /* 途中の声かけ（例：あと 2つ） */
@@ -207,9 +247,11 @@ function mark(kind) {
   m.classList.add('show');
 }
 function end(pt) {
+  clearInterval(limitTimer); { const b = $('limitBar'); if (b) b.classList.add('done'); } { const h = $('hintBtn'); if (h) h.disabled = true; }
+  if (S.hinted && pt === 1) pt = 0.5;
   S.res.push(pt);
   try { const q = S.qs[S.i]; fkSave(q, lvOf(q), S.review ? q._fk.type : (APP.types ? S.type : null), pt); } catch (e) {}
-  (S.det = S.det || [])[S.i] = { sec: Math.round((Date.now() - (S.qt0 || Date.now())) / 100) / 10, wrong: (S.wrong || []).slice() };
+  (S.det = S.det || [])[S.i] = { sec: Math.round((Date.now() - (S.qt0 || Date.now())) / 100) / 10, wrong: (S.wrong || []).slice(), hint: !!S.hinted, late: !!S.late };
   document.querySelectorAll('#choices button, #stage button').forEach(b => { b.disabled = true; });
   const custom = APP.fbText ? APP.fbText(S.qs[S.i], pt, lvOf(S.qs[S.i])) : null;
   if (custom) { mark(pt === 1 ? 'ok' : pt === 0.5 ? 'tri' : 'ng'); fb(pt === 1 ? 'ok' : pt === 0.5 ? 'tri' : 'ng', R(custom)); }
@@ -259,7 +301,7 @@ function report(score, n) {
         let l = ''; try { l = APP.itemLabel ? APP.itemLabel(q, S) : ''; } catch (e) {}
         const d = S.det && S.det[i];
         let tg = ''; try { tg = APP.itemTarget ? String(APP.itemTarget(q) || '') : ''; } catch (e) {}
-        const more = d ? '（' + d.sec + '秒' + (tg ? '・ねらい：' + tg : '') + (d.wrong.length ? '・えらんだ：' + d.wrong.join('、') : '') + '）' : '';
+        const more = d ? '（' + d.sec + '秒' + (d.late ? '・時間切れ' : '') + (d.hint ? '・ヒント' : '') + (tg ? '・ねらい：' + tg : '') + (d.wrong.length ? '・えらんだ：' + d.wrong.join('、') : '') + '）' : '';
         return String(l || ('問' + (i + 1))).replace(/[／]/g, '/') + mk(S.res[i]) + more;
       }),
       sec: Math.round((Date.now() - S.t0) / 1000),
@@ -273,7 +315,7 @@ function choiceButtons(opts, html, isRight, onRight) {
   box.dataset.n = opts.length;
   opts.forEach(o => {
     const b = document.createElement('button');
-    b.type = 'button'; b.className = 'ch'; b.innerHTML = '<span class="ch-in">' + html(o) + '</span>'; b._v = o;
+    b.type = 'button'; b.className = 'ch'; b.innerHTML = '<span class="ch-in">' + html(o) + '</span>'; b._v = o; b._ok = !!isRight(o);   // _ok：ヒントで 消して よいか
     b.addEventListener('click', () => {
       if (locked || b.disabled) return;
       if (isRight(o)) { b.classList.add('ok'); if (onRight) onRight(o, b); API.solve(); }
@@ -299,7 +341,7 @@ $('again').addEventListener('click', () => start(S.lv));
 $('home').addEventListener('click', () => { if ((FIX || REVIEW_NOW) && toMenu()) return; renderTitle(); show('title'); });
 $('quit').addEventListener('click', () => { $('quitScrim').hidden = false; $('stay').focus(); });
 $('stay').addEventListener('click', () => { $('quitScrim').hidden = true; });
-$('leave').addEventListener('click', () => { $('quitScrim').hidden = true; S = null; if (APP.onQuit) { try { APP.onQuit(); } catch (e) {} } if ((FIX || REVIEW_NOW) && toMenu()) return; renderTitle(); show('title'); });
+$('leave').addEventListener('click', () => { $('quitScrim').hidden = true; clearInterval(limitTimer); S = null; if (APP.onQuit) { try { APP.onQuit(); } catch (e) {} } if ((FIX || REVIEW_NOW) && toMenu()) return; renderTitle(); show('title'); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('quitScrim').hidden) $('quitScrim').hidden = true; });
 
 /* メニューの「まちがえた 問題の 復習」から 開いたときは、10問を しないで すぐ 復習 */
