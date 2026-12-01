@@ -34,7 +34,7 @@ const hsSay = q => q.t === 'long' ? `「${q.v}」と できるだけ 長[なが]
   : q.t === 'loud' ? `大[おお]きな 声[こえ]で 言[い]いましょう`
   : q.t === 'pitch' ? (q.dir === 'up' ? '「あー」と 低[ひく]い 声[こえ]から 高[たか]い 声[こえ]へ すべらせましょう' : '「あー」と 高[たか]い 声[こえ]から 低[ひく]い 声[こえ]へ すべらせましょう')
   : `「${q.s}」を 5秒[びょう]間[かん] くりかえして 言[い]いましょう`;
-const HS_MAX = { long: 40, loud: 8, pitch: 8, pataka: 5 };
+const HS_MAX = { long: 40, loud: 15, pitch: 15, pataka: 5 };   // 録音できる 長さ（秒）。パタカは 5秒で 数える
 
 /* ---------- 録音を しらべる ---------- */
 /* パタカ：声の 大きさの 山（となりの 谷より 6dB 以上 高く、70ミリ秒 以上 はなれた もの）を 数える */
@@ -196,7 +196,7 @@ const APP = {
       $('recBtn').classList.add('on'); $('recLb').innerHTML = R(q.t === 'pataka' ? '録音中[ろくおんちゅう]' : 'おわったら 押[お]す');
       $('recState').innerHTML = R(q.t === 'pataka' ? 'どうぞ！ くりかえして 言[い]いましょう' : 'どうぞ！');
       hsLiveStart(q, lv);
-      /* のばす声：秒を 大きく 出し、声が 1秒 とぎれたら 自動で 止める。大きな声・高さ：声の あと 1.2秒 だまったら 止める */
+      /* のばす声：秒を 大きく 出し、声が 1秒 とぎれたら 自動で 止める。大きな声・高さ：声の あと 2秒 だまったら 止める */
       t0 = performance.now(); voiced = false; lastVoice = t0;
       const an = (() => { try { const AC = window.AudioContext || window.webkitAudioContext, c = new AC(), s = c.createMediaStreamSource(REC.stream()), a = c.createAnalyser(); a.fftSize = 2048; s.connect(a); return { a, c, buf: new Float32Array(2048), done: false }; } catch (e) { return null; } })();
       const closeAn = () => { if (an && !an.done) { an.done = true; try { an.c.close().catch(() => {}); } catch (e) {} } };
@@ -210,7 +210,7 @@ const APP = {
         if (loud) { if (!voiced) vStart = now; voiced = true; lastVoice = now; }
         if (q.t === 'long' && voiced) big.innerHTML = `<b>${((lastVoice - vStart) / 1000).toFixed(1)}</b><small>${R('秒[びょう]')}</small>`;
         const quiet = now - lastVoice;
-        if (voiced && ((q.t === 'long' && quiet > 1000) || ((q.t === 'loud' || q.t === 'pitch') && quiet > 1200))) { closeAn(); REC.stop(); }
+        if (voiced && ((q.t === 'long' && quiet > 1000) || ((q.t === 'loud' || q.t === 'pitch') && quiet > 2000))) { closeAn(); REC.stop(); }
         if (!REC.busy()) closeAn();
       }, 100);
     });

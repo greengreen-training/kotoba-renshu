@@ -24,6 +24,7 @@ CASES = [
  ("serifu2", {"lv":"hard","topics":["タクシーで"]}, "(() => APP.make('hard').map(q=>P(q.t)))()", ["タクシーで"]),
  ("bun", {"lv":"hard","topics":["家で","けさ"]}, "(() => APP.make('hard','place').map(q=>P(q.k)).sort())()", ["けさ","家で"]),
  ("bun", {"lv":"easy","n":2}, "(() => APP.make('easy','time').length)()", 2),
+ ("bun", {"lv":"normal"}, "(() => APP.make('normal','place').length)()", 1),
 ]
 def main():
     bad = 0

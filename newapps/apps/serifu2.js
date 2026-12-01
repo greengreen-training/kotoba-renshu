@@ -72,7 +72,7 @@ const APP = {
         stopAll();
         recBtn.classList.add('on'); $('recLb').innerHTML = R('とめる'); document.body.dataset.rec = '1';
         const ok = await REC.start({
-          max: 20,
+          max: 45,   // 録音できる 長さ（秒）。ゆっくり 話せるように 長めに（2026-12-01）
           onTick: s => { st.innerHTML = R('録音中[ろくおんちゅう]') + `… <b>${s}</b>` + R('秒[びょう]') + '　' + R('言[い]い おわったら「とめる」'); },
           onDone: t => {
             idle();

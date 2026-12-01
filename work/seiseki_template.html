@@ -1472,7 +1472,7 @@ function detRowHTML(d, i, a) {
     <span class="note">${esc(detSummary(d, a))}</span></div>${d.det ? moreHTML(d, i, a) : ''}`;
 }
 function moreHTML(d, i, a) {
-  const qDef = a.id === 'goso' ? '1つ' : a.id === 'bun' ? '難しさで 3〜5問' : '10問';
+  const qDef = a.id === 'goso' ? '1つ' : a.id === 'bun' ? '1問' : '10問';
   const o = a.opt, oDef = o ? (d.lv && o.def[d.lv] != null ? optText(a, o.def[d.lv]) : '難しさで 決まる数') : '';
   const sel = (f, cur, opts) => `<select data-i="${i}" data-f="${f}">${opts.map(([v, t]) => `<option value="${v}"${String(cur) === String(v) ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
   const parts = [];

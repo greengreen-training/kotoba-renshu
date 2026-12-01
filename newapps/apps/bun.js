@@ -10,9 +10,10 @@
 const ONE_NOTE = '「いつ・どこで・なにを」を 入[い]れて、1つの 文[ぶん]で 話[はな]しましょう';
 const SLOT = { what:'なにを した', when:'いつ', where:'どこで', all:'つなげて' };
 const BUN = {
-  easy:   { n:5, steps:['what'] },
-  normal: { n:3, steps:['what', 'when', 'where', 'all'] },
-  hard:   { n:5, steps:['one'] },
+  /* 1セットは 1問（松本さんの 決め 2026-12-01）。職員が 問題数を 決めたときは その数（PER.n） */
+  easy:   { n:1, steps:['what'] },
+  normal: { n:1, steps:['what', 'when', 'where', 'all'] },
+  hard:   { n:1, steps:['one'] },
 };
 
 function speakJa(text) {
@@ -46,7 +47,7 @@ function frameHTML(lv, cur, done, give) {
 const APP = {
   noReview: true,   // 声で こたえる練習なので、まちがえた問題の復習は 付けない
   id:'gg.bun',
-  levelDesc(lv) { return { easy:'「〇〇を しました」と 言[い]う・5問[もん]', normal:'「いつ？」「どこで？」の 質問[しつもん]に こたえて、つなげて 長[なが]い 文[ぶん]に・3問[もん]', hard:'質問[しつもん]なしで「いつ・どこで・なにを」を 1つの 長[なが]い 文[ぶん]で・5問[もん]' }[lv]; },
+  levelDesc(lv) { return { easy:'「〇〇を しました」と 言[い]う・1問[もん]', normal:'「いつ？」「どこで？」の 質問[しつもん]に こたえて、つなげて 長[なが]い 文[ぶん]に・1問[もん]', hard:'質問[しつもん]なしで「いつ・どこで・なにを」を 1つの 長[なが]い 文[ぶん]で・1問[もん]' }[lv]; },
   typeLabel:'問題[もんだい]の しゅるいを えらぶ',
   types:[ { key:'place', name:'場所[ばしょ]から（家[いえ]で・外[そと]で など）' }, { key:'time', name:'時間[じかん]から（朝[あさ]・夜[よる] など）' },
           { key:'thing', name:'人[ひと]・ことから（家族[かぞく]と・食[た]べた もの など）' }, { key:'mix', name:'まぜる' } ],
@@ -120,7 +121,7 @@ const APP = {
           stopAll();
           recBtn.classList.add('on'); $('recLb').innerHTML = R('とめる'); document.body.dataset.rec = '1';
           const ok = await REC.start({
-            max: st === 'all' || st === 'one' ? 40 : 25,
+            max: st === 'all' || st === 'one' ? 90 : 60,   // 録音できる 長さ（秒）。失語症の方が ゆっくり 話せるように 長めに（2026-12-01）
             onTick: s => { stt.innerHTML = R('録音中[ろくおんちゅう]') + `… <b>${s}</b>` + R('秒[びょう]') + '　' + R('言[い]い おわったら「とめる」'); },
             onDone: t => {
               if (!t) { idle(); stt.innerHTML = R('音[おと]が 録[と]れませんでした。もう一度[いちど] どうぞ'); return; }
