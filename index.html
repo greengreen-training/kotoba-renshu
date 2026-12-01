@@ -422,7 +422,7 @@ h1,h2,h3,p{margin:0}
           <span>
             <span class="app-name"><ruby>文<rt>ぶん</rt></ruby>を つくろう <span class="grade"><ruby>録音<rt>ろくおん</rt></ruby></span></span>
             <span class="app-desc">「<ruby>家<rt>いえ</rt></ruby>で したこと」などを、いつ・どこで・なにを したかの <ruby>文<rt>ぶん</rt></ruby>で <ruby>話<rt>はな</rt></ruby>します。<ruby>録音<rt>ろくおん</rt></ruby>して <ruby>聞<rt>き</rt></ruby>き<ruby>返<rt>かえ</rt></ruby>せます。</span>
-            <span class="chips"><span class="chip">3〜5問</span><span class="chip">31の話題</span><span class="chip">いつ・どこで</span><span class="chip">録音</span></span>
+            <span class="chips"><span class="chip">1問</span><span class="chip">31の話題</span><span class="chip">いつ・どこで</span><span class="chip">録音</span></span>
           </span>
           <span class="go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
         </button>
@@ -477,7 +477,7 @@ h1,h2,h3,p{margin:0}
     </section>
 
     <p class="note">練習の記録（さいこう点・設定など）は、この端末のブラウザに保存されます。職員から受け取った個人用リンク・施設のタブレット用リンクで開いたときは、1回（10問）ごとの成績が職員に自動で送られます。</p>
-    <p class="ver" id="appVer">版 2026-12-01 11:14</p>
+    <p class="ver" id="appVer">版 2026-12-01 11:27</p>
   </div>
 </main>
 
@@ -14437,9 +14437,10 @@ const TOPICS = [
 const ONE_NOTE = '「いつ・どこで・なにを」を 入[い]れて、1つの 文[ぶん]で 話[はな]しましょう';
 const SLOT = { what:'なにを した', when:'いつ', where:'どこで', all:'つなげて' };
 const BUN = {
-  easy:   { n:5, steps:['what'] },
-  normal: { n:3, steps:['what', 'when', 'where', 'all'] },
-  hard:   { n:5, steps:['one'] },
+  /* 1セットは 1問（松本さんの 決め 2026-12-01）。職員が 問題数を 決めたときは その数（PER.n） */
+  easy:   { n:1, steps:['what'] },
+  normal: { n:1, steps:['what', 'when', 'where', 'all'] },
+  hard:   { n:1, steps:['one'] },
 };
 
 function speakJa(text) {
@@ -14473,7 +14474,7 @@ function frameHTML(lv, cur, done, give) {
 const APP = {
   noReview: true,   // 声で こたえる練習なので、まちがえた問題の復習は 付けない
   id:'gg.bun',
-  levelDesc(lv) { return { easy:'「〇〇を しました」と 言[い]う・5問[もん]', normal:'「いつ？」「どこで？」の 質問[しつもん]に こたえて、つなげて 長[なが]い 文[ぶん]に・3問[もん]', hard:'質問[しつもん]なしで「いつ・どこで・なにを」を 1つの 長[なが]い 文[ぶん]で・5問[もん]' }[lv]; },
+  levelDesc(lv) { return { easy:'「〇〇を しました」と 言[い]う・1問[もん]', normal:'「いつ？」「どこで？」の 質問[しつもん]に こたえて、つなげて 長[なが]い 文[ぶん]に・1問[もん]', hard:'質問[しつもん]なしで「いつ・どこで・なにを」を 1つの 長[なが]い 文[ぶん]で・1問[もん]' }[lv]; },
   typeLabel:'問題[もんだい]の しゅるいを えらぶ',
   types:[ { key:'place', name:'場所[ばしょ]から（家[いえ]で・外[そと]で など）' }, { key:'time', name:'時間[じかん]から（朝[あさ]・夜[よる] など）' },
           { key:'thing', name:'人[ひと]・ことから（家族[かぞく]と・食[た]べた もの など）' }, { key:'mix', name:'まぜる' } ],
@@ -14547,7 +14548,7 @@ const APP = {
           stopAll();
           recBtn.classList.add('on'); $('recLb').innerHTML = R('とめる'); document.body.dataset.rec = '1';
           const ok = await REC.start({
-            max: st === 'all' || st === 'one' ? 40 : 25,
+            max: st === 'all' || st === 'one' ? 90 : 60,   // 録音できる 長さ（秒）。失語症の方が ゆっくり 話せるように 長めに（2026-12-01）
             onTick: s => { stt.innerHTML = R('録音中[ろくおんちゅう]') + `… <b>${s}</b>` + R('秒[びょう]') + '　' + R('言[い]い おわったら「とめる」'); },
             onDone: t => {
               if (!t) { idle(); stt.innerHTML = R('音[おと]が 録[と]れませんでした。もう一度[いちど] どうぞ'); return; }
@@ -15463,7 +15464,7 @@ const hsSay = q => q.t === 'long' ? `「${q.v}」と できるだけ 長[なが]
   : q.t === 'loud' ? `大[おお]きな 声[こえ]で 言[い]いましょう`
   : q.t === 'pitch' ? (q.dir === 'up' ? '「あー」と 低[ひく]い 声[こえ]から 高[たか]い 声[こえ]へ すべらせましょう' : '「あー」と 高[たか]い 声[こえ]から 低[ひく]い 声[こえ]へ すべらせましょう')
   : `「${q.s}」を 5秒[びょう]間[かん] くりかえして 言[い]いましょう`;
-const HS_MAX = { long: 40, loud: 8, pitch: 8, pataka: 5 };
+const HS_MAX = { long: 40, loud: 15, pitch: 15, pataka: 5 };   // 録音できる 長さ（秒）。パタカは 5秒で 数える
 
 /* ---------- 録音を しらべる ---------- */
 /* パタカ：声の 大きさの 山（となりの 谷より 6dB 以上 高く、70ミリ秒 以上 はなれた もの）を 数える */
@@ -15625,7 +15626,7 @@ const APP = {
       $('recBtn').classList.add('on'); $('recLb').innerHTML = R(q.t === 'pataka' ? '録音中[ろくおんちゅう]' : 'おわったら 押[お]す');
       $('recState').innerHTML = R(q.t === 'pataka' ? 'どうぞ！ くりかえして 言[い]いましょう' : 'どうぞ！');
       hsLiveStart(q, lv);
-      /* のばす声：秒を 大きく 出し、声が 1秒 とぎれたら 自動で 止める。大きな声・高さ：声の あと 1.2秒 だまったら 止める */
+      /* のばす声：秒を 大きく 出し、声が 1秒 とぎれたら 自動で 止める。大きな声・高さ：声の あと 2秒 だまったら 止める */
       t0 = performance.now(); voiced = false; lastVoice = t0;
       const an = (() => { try { const AC = window.AudioContext || window.webkitAudioContext, c = new AC(), s = c.createMediaStreamSource(REC.stream()), a = c.createAnalyser(); a.fftSize = 2048; s.connect(a); return { a, c, buf: new Float32Array(2048), done: false }; } catch (e) { return null; } })();
       const closeAn = () => { if (an && !an.done) { an.done = true; try { an.c.close().catch(() => {}); } catch (e) {} } };
@@ -15639,7 +15640,7 @@ const APP = {
         if (loud) { if (!voiced) vStart = now; voiced = true; lastVoice = now; }
         if (q.t === 'long' && voiced) big.innerHTML = `<b>${((lastVoice - vStart) / 1000).toFixed(1)}</b><small>${R('秒[びょう]')}</small>`;
         const quiet = now - lastVoice;
-        if (voiced && ((q.t === 'long' && quiet > 1000) || ((q.t === 'loud' || q.t === 'pitch') && quiet > 1200))) { closeAn(); REC.stop(); }
+        if (voiced && ((q.t === 'long' && quiet > 1000) || ((q.t === 'loud' || q.t === 'pitch') && quiet > 2000))) { closeAn(); REC.stop(); }
         if (!REC.busy()) closeAn();
       }, 100);
     });
@@ -17780,7 +17781,7 @@ const APP = {
         stopAll();
         recBtn.classList.add('on'); $('recLb').innerHTML = R('とめる'); document.body.dataset.rec = '1';
         const ok = await REC.start({
-          max: 20,
+          max: 45,   // 録音できる 長さ（秒）。ゆっくり 話せるように 長めに（2026-12-01）
           onTick: s => { st.innerHTML = R('録音中[ろくおんちゅう]') + `… <b>${s}</b>` + R('秒[びょう]') + '　' + R('言[い]い おわったら「とめる」'); },
           onDone: t => {
             idle();
