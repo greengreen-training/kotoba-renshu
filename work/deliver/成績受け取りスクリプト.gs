@@ -8,7 +8,7 @@
  *   利用者のアプリが開いたときに読みに来ます（決めるのはパスワードが必要、読むのは利用者番号だけ）。
  * ・このスクリプトは、この先 アプリや成績一覧ページに新しい設定が増えても、貼り直さなくて よいように 作ってあります
  *   （知らない設定も、決まった形のものなら そのまま保存して返します）。
- * ・宿題：個人別メニューには、お題・回数・期限も付けられます。利用者のアプリが読みに来たとき、
+ * ・宿題：個人別メニューには、お題・回数・期限も付けられます。毎週くり返す人（その他の設定 repeat）は、週の はじまりから 数え直します。利用者のアプリが読みに来たとき、
  *   メニューを決めた日から何回やったかも「記録」シートから数えて返します。
  * ・録音：成績一覧ページで「声も送る」にした人だけ、録音の練習の声が届きます。
  *   この Google アカウントのドライブの「ことばの練習 録音」フォルダ（利用者番号ごと）に保存し、「録音」シートに1行ずつ書きます。
@@ -162,10 +162,20 @@ function saveExtra_(user, extra) {
 }
 /* メニューを決めた日時から、その人が それぞれの練習を何回やったか（「記録」シートの 練習ID で数える）。
    同じ練習を ちがう難しさで2つ出しているときだけ、難しさも見る */
+/* くり返し（毎週）：その他の設定の repeat が 'w1' なら 月曜はじまり（0＝日曜〜6＝土曜）。
+   いまの 週の はじまり（日本時間の 0時）を返す。くり返さない人は 0 */
+function periodStart_(m) {
+  const r = /^w([0-6])$/.exec(String(((m && m.extra) || {}).repeat || ''));
+  if (!r) return 0;
+  const s = Utilities.formatDate(new Date(), 'Asia/Tokyo', 'yyyy-MM-dd').split('-').map(Number);
+  const dow = new Date(Date.UTC(s[0], s[1] - 1, s[2])).getUTCDay(), back = (dow - Number(r[1]) + 7) % 7;
+  return Date.UTC(s[0], s[1] - 1, s[2] - back) - 9 * 3600e3;
+}
 function doneCounts_(user, m) {
   const items = m.items || [];
   if (!items.length) return [];
-  const since = new Date(m.at || 0).getTime() || 0;
+  /* メニューを 決めた 日時から 数える。毎週くり返す 人は、今週の はじまりからも（遅いほう） */
+  const since = Math.max(new Date(m.at || 0).getTime() || 0, periodStart_(m));
   const sh = sheet_(), last = sh.getLastRow();
   const counts = items.map(() => 0);
   if (last < 2) return counts;
@@ -298,9 +308,9 @@ function doGet(e) {
     if (!okUser_(p.menu)) return out_({ ok: false, error: 'user' });
     const user = String(p.menu);
     const m = readMenus_()[user] || { items: [], at: '', voice: false, due: '', extra: {} };
-    const hw = m.items.some(it => it.times) || !!m.due;
+    const ps = periodStart_(m), hw = m.items.some(it => it.times) || !!m.due || !!ps;
     return out_({ ok: true, menu: true, user: user, items: m.items, at: m.at, voice: m.voice, due: m.due || '', extra: m.extra || {},
-      done: hw ? doneCounts_(user, m) : [], v: 4 });
+      done: hw ? doneCounts_(user, m) : [], from: ps ? new Date(ps).toISOString() : '', v: 5 });
   }
   if (!okKey_(p.key)) return out_({ ok: false, error: 'password' });
   const ash = audioSheet_(), alast = ash.getLastRow();

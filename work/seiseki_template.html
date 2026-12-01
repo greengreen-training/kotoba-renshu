@@ -206,6 +206,7 @@ details p{font-size:13px;color:var(--muted);margin-top:4px;word-break:break-all}
 .hw-bar i{display:block;height:100%;background:#2a78d6;border-radius:999px}
 .hw-list li.ok .hw-bar i{background:var(--green)}
 .hw-ok{color:var(--green);font-weight:700}
+.hw-last{margin:4px 0 0;font-size:13.5px;color:#46574b}
 /* ふりかえり（利用者さんへ） */
 .seg{display:flex;gap:6px}
 .seg label{display:flex;align-items:center;gap:6px;border:1.5px solid var(--line);border-radius:999px;padding:4px 14px 4px 10px;cursor:pointer;min-height:40px;background:#fff}
@@ -429,6 +430,7 @@ pre.code{max-height:260px;overflow:auto;background:#f6faf3;border:1.5px solid va
         <div class="m-bulk-row"><label for="mBulkN">問題数を</label><select id="mBulkN"><option value="">えらぶ</option><option value="-">おまかせ（いつもの数）に もどす</option></select>
           <label for="mBulkTimes">宿題の回数を</label><select id="mBulkTimes"><option value="">えらぶ</option><option value="0">決めない</option></select></div>
         <div class="m-bulk-row"><label for="mDue">宿題の期限</label><input type="date" id="mDue"><button class="btn small" type="button" id="mDueClear">期限なし</button><span class="note">決めなくても かまいません。期限は 利用者さんの画面に「〇月〇日までに」と出ます。</span></div>
+        <div class="m-bulk-row"><label for="mRepeat">くり返し</label><select id="mRepeat"><option value="">しない（決めた 期限まで）</option><option value="w1">毎週（月曜はじまり〜日曜まで）</option><option value="w2">毎週（火曜はじまり〜月曜まで）</option><option value="w3">毎週（水曜はじまり〜火曜まで）</option><option value="w4">毎週（木曜はじまり〜水曜まで）</option><option value="w5">毎週（金曜はじまり〜木曜まで）</option><option value="w6">毎週（土曜はじまり〜金曜まで）</option><option value="w0">毎週（日曜はじまり〜土曜まで）</option></select><span class="note">毎週に すると、その曜日に 宿題が 自動で 出し直され、やった回数は 0から 数え直します。期限は その週の 最後の日に なります（職員が 保存し直す 必要は ありません）。</span></div>
         <span class="msg" id="mBulkMsg"></span>
       </div>
       <div id="mList"></div>
@@ -1316,7 +1318,7 @@ async function saveText(b) {
 }
 
 /* ---------- 練習メニュー（個人別） ---------- */
-let mUser = null, draft = [], draftDue = '';
+let mUser = null, draft = [], draftDue = '', draftRepeat = '';
 function knownUsers() {
   const set = new Set();
   rows.forEach(r => set.add(r.user));
@@ -1342,6 +1344,7 @@ function startEdit(u) {
   const m = menus && menus[u], cur = (m && m.items) || [];
   draft = [];
   draftDue = (m && m.due) || '';
+  draftRepeat = (m && m.extra && /^w[0-6]$/.test(m.extra.repeat || '') && m.extra.repeat) || '';
   const extraOf = it => ({ topics: (it.topics || []).slice(), times: it.times || 0, n: it.n != null ? String(it.n) : '', opts: it.opts != null ? String(it.opts) : '', open: false,
     tries: it.tries === 1 ? '1' : '', hint: it.hint ? '1' : '', limit: it.limit ? String(it.limit) : '', big: it.big ? '1' : '', det: false });
   CATALOG.forEach(g => g.apps.forEach(a => {
@@ -1354,12 +1357,20 @@ function startEdit(u) {
 }
 /* ---------- 宿題の進み具合（受け取りスクリプトと同じ数え方：メニューを決めた日時から、その練習を何回やったか） ---------- */
 const LVJ = { easy:'簡単', normal:'普通', hard:'難しい' };
-const hasHW = m => !!m && (!!m.due || (m.items || []).some(it => it.times));
-function hwCounts(u) {
+const hasHW = m => !!m && (!!m.due || !!repOf(m) || (m.items || []).some(it => it.times));
+/* 毎週くり返す 宿題（その他の設定 repeat：w1＝月曜はじまり）。いまの 週の はじまり（0時）。くり返さないときは null */
+const repOf = m => { const r = m && m.extra && /^w([0-6])$/.exec(m.extra.repeat || ''); return r ? Number(r[1]) : null; };
+function periodFrom(m, now) {
+  const w = repOf(m); if (w == null) return null;
+  const d = now ? new Date(now) : new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - (d.getDay() - w + 7) % 7); return d;
+}
+function hwCounts(u, range) {
   const m = menus && menus[u]; if (!m || !m.items.length) return [];
-  const since = new Date(m.at || 0).getTime() || 0, dup = {};
+  /* 決めた 日時から（毎週なら 今週の はじまりからも。遅いほう）。range を 渡すと その間（先週の 結果など） */
+  const pf = periodFrom(m), at = new Date(m.at || 0).getTime() || 0;
+  const since = range ? Math.max(at, range[0]) : Math.max(at, pf ? pf.getTime() : 0), until = range ? range[1] : Infinity, dup = {};
   m.items.forEach(it => { dup[it.app] = (dup[it.app] || 0) + 1; });
-  return m.items.map(it => rows.filter(r => r.user === u && r.at.getTime() >= since
+  return m.items.map(it => rows.filter(r => r.user === u && r.at.getTime() >= since && r.at.getTime() < until
     && (r.appId ? r.appId === it.app : r.app === (APPDEF[it.app] || {}).title)
     && !(dup[it.app] > 1 && it.lv && r.level.indexOf(LVJ[it.lv]) < 0)).length);
 }
@@ -1372,19 +1383,31 @@ const overdue = s => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ''); retu
 function hwSummary(u) {
   const m = menus && menus[u]; if (!hasHW(m)) return null;
   const c = hwCounts(u), goal = m.items.map((it, i) => it.times ? [c[i], it.times] : null).filter(Boolean);
-  return { done: goal.filter(g => g[0] >= g[1]).length, total: goal.length, late: overdue(m.due) && goal.some(g => g[0] < g[1]) };
+  return { done: goal.filter(g => g[0] >= g[1]).length, total: goal.length, late: !repOf(m) && overdue(m.due) && goal.some(g => g[0] < g[1]) };
 }
 function hwHTML(u) {
   const m = menus && menus[u]; if (!hasHW(m)) return '';
   const c = hwCounts(u), sum = hwSummary(u);
-  const due = m.due ? `期限 <b>${fmtDue(m.due)}</b>${sum.late ? ' <span class="pill idle">期限すぎ</span>' : ''}` : '期限なし';
-  return `<div class="hw-box"><p class="hw-top"><b>宿題</b>　${due}　<span class="note">（${m.at ? fmtDT(new Date(m.at)) + ' に出してから' : ''}の回数）</span>${rows.length ? '' : '　<span class="note">「成績」タブで成績を読みこむと、やった回数が出ます。</span>'}</p>
+  const pf = periodFrom(m), ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const end = pf ? new Date(pf.getFullYear(), pf.getMonth(), pf.getDate() + 6) : null;
+  const due = pf ? `<span class="pill">毎週</span> 今週は <b>${fmtDue(ymd(pf))}〜${fmtDue(ymd(end))}</b>`
+    : m.due ? `期限 <b>${fmtDue(m.due)}</b>${sum.late ? ' <span class="pill idle">期限すぎ</span>' : ''}` : '期限なし';
+  /* 毎週：先週の 結果（決めた 日時より 前の 週は 出さない） */
+  let last = '';
+  if (pf) {
+    const lf = new Date(pf.getFullYear(), pf.getMonth(), pf.getDate() - 7);
+    if (!m.at || new Date(m.at).getTime() < pf.getTime()) {
+      const lc = hwCounts(u, [lf.getTime(), pf.getTime()]), goal = m.items.map((it, i) => it.times ? [lc[i], it.times] : null).filter(Boolean), ok = goal.filter(g => g[0] >= g[1]).length;
+      last = `<p class="hw-last">先週（${fmtDue(ymd(lf))}〜）：${goal.length ? `${goal.length}つの うち <b>${ok}つ 達成</b>${ok === goal.length ? ' ✓' : ''}（${m.items.map((it, i) => it.times ? `${esc(shortOf((APPDEF[it.app] || {}).title || it.app))} ${lc[i]}/${it.times}` : '').filter(Boolean).join('・')}）` : m.items.map((it, i) => `${esc(shortOf((APPDEF[it.app] || {}).title || it.app))} ${lc[i]}回`).join('・')}</p>`;
+    }
+  }
+  return `<div class="hw-box"><p class="hw-top"><b>宿題</b>　${due}　<span class="note">（${pf ? '今週の はじまりから' : m.at ? fmtDT(new Date(m.at)) + ' に出してから' : ''}の回数）</span>${rows.length ? '' : '　<span class="note">「成績」タブで成績を読みこむと、やった回数が出ます。</span>'}</p>
     <ul class="hw-list">${m.items.map((it, i) => {
       const name = esc(planText([Object.assign({}, it, { times: 0 })]));
       if (!it.times) return `<li><span class="hw-nm">${name}</span><span class="note">回数は決めていません（${c[i]}回 やりました）</span></li>`;
       const ok = c[i] >= it.times;
       return `<li class="${ok ? 'ok' : ''}"><span class="hw-nm">${name}</span><span class="hw-bar" aria-hidden="true"><i style="width:${Math.min(100, (c[i] / it.times) * 100)}%"></i></span><b>${c[i]} / ${it.times}回</b>${ok ? '<span class="hw-ok">✓ できた</span>' : ''}</li>`;
-    }).join('')}</ul></div>`;
+    }).join('')}</ul>${last}</div>`;
 }
 function renderEditor() {
   const box = $('mEdit');
@@ -1397,6 +1420,8 @@ function renderEditor() {
   $('mVoice').checked = !!(cur && cur.voice);
   $('mVoice').disabled = menus === null;
   $('mDue').value = draftDue || '';
+  $('mRepeat').value = draftRepeat || '';
+  $('mDue').disabled = $('mDueClear').disabled = !!draftRepeat;   // 毎週の ときは 期限は 自動
   $('mNow').innerHTML = cur && cur.items.length
     ? `いまの メニュー：<b>${esc(planText(cur.items))}</b>${cur.at ? `<br>（${fmtDT(new Date(cur.at))} に保存）` : ''}${hwHTML(mUser)}`
     : 'いまは 決めていません（全部の練習が出ます）。';
@@ -1548,6 +1573,7 @@ $('mBulkTimes').addEventListener('change', () => {
 });
 $('mDue').addEventListener('change', () => { draftDue = $('mDue').value || ''; $('mSaveMsg').textContent = ''; });
 $('mDueClear').addEventListener('click', () => { draftDue = ''; $('mDue').value = ''; $('mSaveMsg').textContent = ''; });
+$('mRepeat').addEventListener('change', () => { draftRepeat = $('mRepeat').value || ''; if (draftRepeat) draftDue = ''; $('mSaveMsg').textContent = ''; renderEditor(); });
 $('mVoice').addEventListener('change', async () => {
   const on = $('mVoice').checked, m = $('mVoiceMsg'), url = ls.get(LS.url, ''), key = ls.get(LS.key, '');
   if (!mUser) return;
@@ -1572,13 +1598,14 @@ async function saveMenu(items, due) {
   const url = ls.get(LS.url, ''), key = ls.get(LS.key, ''), m = $('mSaveMsg');
   if (!depIdOf(url) || !key) { m.className = 'msg err'; m.textContent = '先に「設定・はじめての準備」で受け取りURLとパスワードを入れてください。'; return; }
   m.className = 'msg'; m.textContent = '保存中…';
-  const usesNew = !!due || items.some(it => it.topics || it.times || it.n != null || it.opts != null);
+  const usesNew = !!due || !!draftRepeat || items.some(it => it.topics || it.times || it.n != null || it.opts != null);
+  const extra = Object.assign({}, (menus && menus[mUser] && menus[mUser].extra) || {}, { repeat: draftRepeat || '' });
   try {
-    const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'setmenu', key, user: mUser, items, due: due || '' }) });
+    const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'setmenu', key, user: mUser, items, due: draftRepeat ? '' : (due || ''), extra }) });
     const j = await res.json();
     if (j && j.ok && Array.isArray(j.items)) {
       menus = menus || {};
-      menus[mUser] = { items: j.items, at: new Date().toISOString(), voice: !!(menus[mUser] && menus[mUser].voice), due: j.due || '' };
+      menus[mUser] = { items: j.items, at: new Date().toISOString(), voice: !!(menus[mUser] && menus[mUser].voice), due: j.due || '', extra: j.extra || extra };
       startEdit(mUser);
       if (usesNew && !j.homework) { $('mSaveMsg').className = 'msg err'; $('mSaveMsg').textContent = OLD_GAS; }
       else {
@@ -1588,6 +1615,9 @@ async function saveMenu(items, due) {
           : '保存しました。次にアプリを開いたときから、この練習だけが出ます。';
       }
       renderUsers(); renderDetail();
+      /* 毎週の 数え直しは 受け取りスクリプトの 版5 から。前の 版なら 知らせる */
+      if (draftRepeat && j.items.length) { try { const v = await (await fetch(url + (url.includes('?') ? '&' : '?') + 'menu=' + encodeURIComponent(mUser), { cache: 'no-store' })).json();
+        if ((Number(v.v) || 0) < 5) { $('mSaveMsg').className = 'msg err'; $('mSaveMsg').textContent = '保存しました。ただ、受け取りスクリプトが前のままなので、毎週の 数え直しが まだ 効きません。「設定・はじめての準備」の 新しいスクリプトを 貼り直し、「新バージョン」で デプロイしてください。'; } } catch (e) {} }
     } else if (j && j.error === 'password') { m.className = 'msg err'; m.textContent = 'パスワードがちがいます（スクリプトの STAFF_PASSWORD と同じにしてください）。'; }
     else if (j && j.ok) { m.className = 'msg err'; m.textContent = '受け取りスクリプトが前のままなので保存できません。新しいスクリプトを貼り直し、「新バージョン」でデプロイしてください。'; }
     else { m.className = 'msg err'; m.textContent = '保存できませんでした：' + ((j && j.error) || ''); }
@@ -1734,7 +1764,9 @@ function renderFb() {
   if (hasHW(m)) {
     const c = hwCounts(D.u);
     const goal = m.items.filter(it => it.times), done = m.items.filter((it, i) => it.times && c[i] >= it.times);
-    hwH = `<div><h2 class="fb-h">${RB('宿題[しゅくだい]')}${m.due ? `（${RB(fmtDue(m.due))}まで）` : ''}${goal.length ? `<span class="fb-hw-sum">${RB(`${goal.length}つの うち ${done.length}つ 達成[たっせい]`)}</span>` : ''}</h2><ul class="fb-hw">${m.items.map((it, i) => {
+    const fpf = periodFrom(m), fend = fpf ? new Date(fpf.getFullYear(), fpf.getMonth(), fpf.getDate() + 6) : null;
+    const fdue = fend ? `${fend.getFullYear()}-${String(fend.getMonth() + 1).padStart(2, '0')}-${String(fend.getDate()).padStart(2, '0')}` : m.due;
+    hwH = `<div><h2 class="fb-h">${RB(fpf ? '今週[こんしゅう]の 宿題[しゅくだい]' : '宿題[しゅくだい]')}${fdue ? `（${RB(fmtDue(fdue))}まで）` : ''}${goal.length ? `<span class="fb-hw-sum">${RB(`${goal.length}つの うち ${done.length}つ 達成[たっせい]`)}</span>` : ''}</h2><ul class="fb-hw">${m.items.map((it, i) => {
       const a = APPDEF[it.app]; const t = a ? a.title : it.app, ok = it.times && c[i] >= it.times;
       return `<li class="${it.times ? (ok ? 'ok' : 'ng') : ''}"><span class="nm">${fbName(t)}</span><span class="cnt">${it.times ? `${c[i]} / ${it.times}回` : `${c[i]}回`}</span>`
         + (it.times ? (ok ? `<span class="fb-ok">✓ ${RB('達成[たっせい]')}</span>` : `<span class="fb-ng">${RB(`未達成[みたっせい]（あと ${it.times - c[i]}回）`)}</span>`) : '') + '</li>'; }).join('')}</ul></div>`;

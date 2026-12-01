@@ -793,6 +793,7 @@ const PLAN = (() => {
   const key = id => 'gg.plan.' + id;
   const cleanTopics = a => (Array.isArray(a) ? a : []).map(t => String(t == null ? '' : t).slice(0, 40)).filter(Boolean).slice(0, 60);
   const okDue = v => /^\d{4}-\d{2}-\d{2}$/.test(String(v || '')) ? String(v) : '';
+  const okRep = v => /^w[0-6]$/.test(String(v || '')) ? String(v) : '';   // くり返し：w1＝毎週 月曜はじまり（0＝日曜〜6＝土曜）
   /* 宿題：topics＝お題、times＝やる回数、done＝受け取り先が数えた「やった回数」（メニューの順） */
   function clean(a, done) {
     const d = Array.isArray(done) ? done : [];
@@ -820,7 +821,7 @@ const PLAN = (() => {
       const v = JSON.parse(localStorage.getItem(key(id)));
       if (!v || !Array.isArray(v.items)) return null;
       const c = clean(v.items, v.done);
-      return { items: c.items, done: c.done, at: v.at || '', voice: v.voice === true, due: okDue(v.due) };
+      return { items: c.items, done: c.done, at: v.at || '', voice: v.voice === true, due: okDue(v.due), repeat: okRep(v.repeat) };
     } catch (e) { return null; }
   }
   async function load(id) {
@@ -830,7 +831,7 @@ const PLAN = (() => {
       const j = await res.json();
       if (j && j.ok && j.menu) {
         const c = clean(j.items, j.done);
-        const v = { items: c.items, done: c.done, at: String(j.at || ''), voice: j.voice === true, due: okDue(j.due) };
+        const v = { items: c.items, done: c.done, at: String(j.at || ''), voice: j.voice === true, due: okDue(j.due), repeat: okRep(j.extra && j.extra.repeat) };
         try { localStorage.setItem(key(id), JSON.stringify(v)); } catch (e) {}
         return Object.assign({ _net: true }, v);   // _net：受け取り先から いま 読めた（録音を送るかの判断に使う）
       }
@@ -849,17 +850,26 @@ const HW = (() => {
     return { at, n: {} };
   }
   function add(id, p, it) {
-    const v = get(id, p.at), s = sig(it);
+    const v = get(id, hwSince(p)), s = sig(it);
     v.n[s] = (v.n[s] || 0) + 1;
     try { localStorage.setItem(key(id), JSON.stringify(v)); } catch (e) {}
   }
   function count(id, p, i) {
-    const local = get(id, p.at).n[sig(p.items[i])] || 0;
+    const local = get(id, hwSince(p)).n[sig(p.items[i])] || 0;
     return Math.max(local, (p.done && p.done[i]) || 0);
   }
   return { add, count };
 })();
-const hasHW = p => !!p && (!!p.due || p.items.some(it => it.times));
+const hasHW = p => !!p && (!!p.due || !!p.repeat || p.items.some(it => it.times));
+/* 毎週くり返す 宿題：いまの 週の はじまり（この端末の 0時）。くり返さないときは null */
+function periodFrom(p, now) {
+  const m = p && /^w([0-6])$/.exec(p.repeat || ''); if (!m) return null;
+  const d = now ? new Date(now) : new Date(); d.setHours(0, 0, 0, 0);
+  d.setDate(d.getDate() - (d.getDay() - Number(m[1]) + 7) % 7);
+  return d;
+}
+/* 宿題を 数え始める 時：決めた 日時と、毎週なら 今週の はじまりの 遅いほう（端末で 数える 回数の 区切り） */
+function hwSince(p) { const f = periodFrom(p), a = p.at || ''; return f && (!a || f.getTime() > new Date(a).getTime()) ? f.toISOString() : a; }
 /* 職員が「声も送る」にした人か（受け取り先があるときだけ） */
 function voiceOn(id) { const p = id ? PLAN.get(id) : null; return !!(SEND.url && p && p.voice); }
 function activePlan() { const id = SEND.who(); const p = id ? PLAN.get(id) : null; return p && p.items.length ? p : null; }
@@ -916,7 +926,7 @@ function renderPlan() {
   const p = activePlan(), box = $('planBox'), id = SEND.who();
   const hw = hasHW(p);
   const counts = p ? p.items.map((it, i) => HW.count(id, p, i)) : [];
-  const sig = p ? id + '|' + JSON.stringify(p.items) + '|' + (p.due || '') + '|' + counts.join(',') : '';
+  const sig = p ? id + '|' + JSON.stringify(p.items) + '|' + (p.due || '') + '|' + (p.repeat || '') + '|' + hwSince(p) + '|' + counts.join(',') : '';
   document.querySelectorAll('#menu .stage').forEach(st => { st.hidden = !!p; });
   $('menuLead').hidden = !!p;
   box.hidden = !p;
@@ -928,8 +938,9 @@ function renderPlan() {
   const head = document.createElement('div');
   head.className = 'plan-head';
   if (hw) {
-    const due = dueText(p.due);
-    head.innerHTML = '<h2 id="planTitle"><span></span>の <ruby>宿題<rt>しゅくだい</rt></ruby></h2>' + (due ? '<p class="hw-due"><b></b> までに やりましょう</p>' : '')
+    /* 毎週の 宿題は、期限＝今週の 最後の 日 */
+    const pf = periodFrom(p), due = pf ? dueText((d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`)(new Date(pf.getFullYear(), pf.getMonth(), pf.getDate() + 6))) : dueText(p.due);
+    head.innerHTML = '<h2 id="planTitle"><span></span>の ' + (pf ? '<ruby>今週<rt>こんしゅう</rt></ruby>の ' : '') + '<ruby>宿題<rt>しゅくだい</rt></ruby></h2>' + (due ? '<p class="hw-due"><b></b> までに やりましょう</p>' : '')
       + '<small><ruby>職員<rt>しょくいん</rt></ruby>が <ruby>出<rt>だ</rt></ruby>した <ruby>宿題<rt>しゅくだい</rt></ruby>です。<ruby>押<rt>お</rt></ruby>すと すぐ はじまります。</small>';
     head.querySelector('h2 span').textContent = who;
     if (due) head.querySelector('.hw-due b').textContent = due;

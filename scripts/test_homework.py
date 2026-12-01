@@ -230,6 +230,30 @@ try:
         sp.emulate_media(media="print"); sp.evaluate("document.body.classList.add('print-fb')")
         check("ふりかえり：印刷では資料だけ", sp.locator("#fbSheet").is_visible() and not sp.locator(".tabs").is_visible() and not sp.locator("#fbUser").is_visible())
         sp.emulate_media(media="screen"); sp.evaluate("document.body.classList.remove('print-fb')")
+        # ---------- 毎週くり返す 宿題（くり返し：毎週）----------
+        import datetime as _dt
+        dow = (_dt.datetime.now(_dt.timezone(_dt.timedelta(hours=9))).weekday() + 1) % 7   # 0＝日曜
+        sp.click("#t-menu"); sp.wait_for_timeout(300); sp.select_option("#mUser", "3"); sp.wait_for_timeout(400)
+        sp.select_option("#mRepeat", f"w{dow}"); sp.wait_for_timeout(200)
+        check("くり返し：毎週に すると 期限の欄は 使えない", sp.locator("#mDue").is_disabled())
+        sp.click("#mSave"); sp.wait_for_timeout(1200)
+        mm = get("menu=3")
+        check("受け取り：くり返しを保存・版5・今週のはじまり", mm.get("extra", {}).get("repeat") == f"w{dow}" and mm.get("v") == 5 and mm.get("from", "").endswith("15:00:00.000Z") and mm.get("due") == "", {k: mm.get(k) for k in ("extra", "v", "from", "due")})
+        check("くり返し：保存の知らせ（版5なら 注意は 出ない）", "前のまま" not in sp.inner_text("#mSaveMsg"), sp.inner_text("#mSaveMsg"))
+        up.reload(); up.wait_for_timeout(1500)
+        ttl = up.inner_text("#planTitle").replace("こんしゅう", "").replace("しゅくだい", "").replace("\n", "")
+        check("アプリ：今週の宿題・期限は今週の最後の日", "今週の 宿題" in ttl and "までに" in up.inner_text("#planBox"), [ttl, up.inner_text("#planBox")[:120]])
+        # 成績一覧：先週の 結果（3週間前に 決めた 人・先週 2回・今週 1回）
+        W = sp.evaluate(f"""() => {{ const now = new Date(), d = n => new Date(now.getTime() - n * 864e5);
+          const pf = periodFrom({{ extra: {{ repeat: 'w{dow}' }} }});
+          menus.Z8 = {{ items: [{{ app: 'narabe', lv: '', type: '', times: 2 }}], at: d(21).toISOString(), voice: false, due: '', extra: {{ repeat: 'w{dow}' }} }};
+          const add = t => rows.push({{ at: t, user: 'Z8', app: 'ことば並べ替え（初級）', appId: 'narabe', type: '', level: '普通', score: 1, max: 1, marks: '〇', sec: 1, uid: 'w' + t.getTime(), items: '' }});
+          add(new Date(pf.getTime() - 2 * 864e5)); add(new Date(pf.getTime() - 3 * 864e5)); add(new Date(pf.getTime() + 60e3));
+          const r = {{ now: hwCounts('Z8'), html: hwHTML('Z8') }}; delete menus.Z8; rows = rows.filter(x => x.user !== 'Z8'); return r; }}""")
+        check("成績一覧：今週の回数と 先週の結果", W["now"] == [1] and "毎週" in W["html"] and "先週" in W["html"] and "1つの うち <b>1つ 達成</b>" in W["html"], W)
+        # もとに もどす（あとの テストの ため）
+        sp.select_option("#mRepeat", ""); sp.wait_for_timeout(150); sp.fill("#mDue", "2026-12-01"); sp.dispatch_event("#mDue", "change"); sp.click("#mSave"); sp.wait_for_timeout(1000)
+        sp.click("#t-data"); sp.wait_for_timeout(300)
         # ---------- 受け取りスクリプト：録音の文字起こしを「録音」シートに保存（settext）----------
         def post(o): return json.loads(urllib.request.urlopen(urllib.request.Request(GAS, data=json.dumps(o).encode(), method="POST")).read())
         post({"action": "setvoice", "key": "testpass", "user": "T9", "voice": True})
@@ -242,7 +266,7 @@ try:
         row = [r for r in get("key=testpass")["audio"] if r[8] == "tx-test-1"]
         check("受け取り：文字起こしを保存", ra.get("ok") and r1.get("error") == "password" and r2.get("ok") and r2.get("text") is True and r3.get("error") == "notfound"
               and row and len(row[0]) == 10 and row[0][9] == "こんにちは、きょうは =いい てんき", [ra, r1, r2, r3, row[:1]])
-        check("受け取り：版が4", get("menu=T9").get("v") == 4)
+        check("受け取り：版が5", get("menu=T9").get("v") == 5)
         # ---------- ST経過記録へ渡すファイル（名前は入らない）→ st_import.py で「おうちの課題」の形に ----------
         sp.click("#t-data"); sp.wait_for_timeout(300)
         with sp.expect_download() as dl:
