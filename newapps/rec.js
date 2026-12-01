@@ -3,22 +3,25 @@
    ・録音はこの端末の中だけで扱い、どこにも送らない。 */
 const REC = (() => {
   const can = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
-  let stream = null, mr = null, chunks = [], t0 = 0, stopTimer = 0, tick = 0;
+  let stream = null, streamRaw = false, mr = null, chunks = [], t0 = 0, stopTimer = 0, tick = 0;
   const pickMime = () => {
     const c = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/aac'];
     try { for (const m of c) if (MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) return m; } catch (e) {}
     return '';
   };
-  async function getStream() {
-    if (stream && stream.active) return stream;
-    stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+  /* raw：声の 大きさ・高さを 測るときは、マイクの「雑音を消す」「大きさを 自動で そろえる」を 切って 録る */
+  async function getStream(raw) {
+    if (stream && stream.active && streamRaw === !!raw) return stream;
+    if (stream) { try { stream.getTracks().forEach(t => t.stop()); } catch (e) {} }
+    stream = await navigator.mediaDevices.getUserMedia({ audio: raw ? { echoCancellation: false, noiseSuppression: false, autoGainControl: false } : { echoCancellation: true, noiseSuppression: true } });
+    streamRaw = !!raw;
     return stream;
   }
   /* 録音を始める。onTick(秒) は1秒ごと、onDone({blob,url,dur,mime}) は止めたとき */
-  async function start({ max = 30, onTick, onDone, onError } = {}) {
+  async function start({ max = 30, onTick, onDone, onError, raw = false } = {}) {
     if (!can) { if (onError) onError('unsupported'); return false; }
     if (mr && mr.state !== 'inactive') return false;
-    try { await getStream(); }
+    try { await getStream(raw); }
     catch (e) { if (onError) onError(e && e.name === 'NotAllowedError' ? 'denied' : 'nomic'); return false; }
     const mime = pickMime();
     try { mr = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream); }
@@ -43,7 +46,7 @@ const REC = (() => {
   function release() { stop(); if (stream) { try { stream.getTracks().forEach(t => t.stop()); } catch (e) {} stream = null; } }
   const busy = () => !!(mr && mr.state === 'recording');
   document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); });
-  return { can, start, stop, release, busy };
+  return { can, start, stop, release, busy, stream: () => stream };
 })();
 const REC_ERR = {
   denied: 'マイクが 使えません。ブラウザの 設定で マイクを「許可」に して ください。',

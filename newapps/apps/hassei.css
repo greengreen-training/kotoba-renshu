@@ -1,0 +1,42 @@
+/* 声を 出そう（発声の 練習）：録音ボタンは「文を つくろう」と 同じ 見た目 */
+/* ===== 文を つくろう：録音・ヒント・〇△×（セリフを いいましょうと同じ部品） ===== */
+.choices.say{display:grid;grid-template-columns:1fr;gap:12px;max-width:680px;margin-left:auto;margin-right:auto}
+.say-row{display:flex;flex-wrap:wrap;justify-content:center;gap:12px}
+.rec-btn,.play-btn,.cue-btn,.j-btn{min-height:72px;border-radius:999px;padding:0 26px;font-weight:900;font-size:22px;display:inline-flex;align-items:center;justify-content:center;gap:10px;line-height:1.6}
+.rec-btn{background:var(--ng);color:#fff;border:0;box-shadow:0 5px 0 #8f2416;min-width:220px}
+.rec-btn .ic{font-size:26px}
+.say .lb{white-space:nowrap}
+.say .ic,.say .emo{flex:none}
+.rec-btn rt,.play-btn rt,.j-btn rt{color:#fff}
+.rec-btn.on{background:#8f2416;box-shadow:0 0 0 0 rgba(192,57,43,.5);animation:recPulse 1.2s ease-in-out infinite}
+@keyframes recPulse{0%,100%{box-shadow:0 0 0 0 rgba(192,57,43,.5)}50%{box-shadow:0 0 0 16px rgba(192,57,43,0)}}
+.play-btn{background:var(--green);color:#fff;border:0;box-shadow:0 5px 0 #1b3d2d}
+.rec-btn:active:not(:disabled),.play-btn:active:not(:disabled),.j-btn:active:not(:disabled){transform:translateY(3px);box-shadow:none}
+.rec-state{text-align:center;font-weight:700;color:var(--muted);font-size:17px;min-height:1.6em}
+.rec-state b{font-size:22px;color:var(--ng)}
+.cue-btn{background:var(--card);border:3px solid var(--line);color:var(--green);min-height:62px;font-size:20px}
+.cue-btn:disabled{opacity:.45}
+.judge{background:var(--soft);border-radius:18px;padding:14px;display:grid;gap:10px}
+.j-q{text-align:center;font-family:var(--font-display);font-weight:900;font-size:24px;line-height:1.8}
+.j-q small{display:block;font-family:var(--font-body);font-size:15px;font-weight:700;color:var(--muted);line-height:1.8}
+.j-btn{min-width:200px;border:0;color:#fff;font-size:24px}
+.j-btn b{font-size:34px;line-height:1}
+.j-btn.ok{background:var(--ok);box-shadow:0 5px 0 #1d5a37}
+.j-btn.ng{background:#7d6b66;box-shadow:0 5px 0 #4e403c}
+@media (prefers-reduced-motion:reduce){.rec-btn.on{animation:none;outline:6px solid rgba(192,57,43,.4)}}
+/* 問題の カード */
+.hs-card{display:grid;gap:8px;justify-items:center;width:100%;max-width:680px;margin:0 auto}
+.hs-word{font-family:var(--font-display);font-weight:900;font-size:clamp(30px,8vw,44px);line-height:1.7;color:var(--green);text-align:center;margin:0;word-break:keep-all;overflow-wrap:anywhere}
+.hs-word rt{font-size:.42em}
+.hs-goal{margin:0;font-size:18px;font-weight:700;color:var(--muted)}
+.hs-goal b{color:var(--ink,#1d2d25);font-size:22px}
+.hs-big{min-height:64px;font-family:var(--font-display);font-weight:900;color:var(--green);display:flex;align-items:baseline;gap:6px}
+.hs-big b{font-size:56px;line-height:1.1;font-variant-numeric:tabular-nums}
+.hs-big b.cd{color:var(--ng);font-size:64px}
+.hs-big small{font-size:24px}
+.hs-live{width:100%;height:190px;background:#fbfdf9;border:2px solid var(--line);border-radius:16px}
+.hs-leg{margin:0;font-size:14px;color:var(--muted);text-align:center}
+.hs-res{background:#f6fbf3;border:2px solid #cfe3c4;border-radius:16px;padding:12px 16px;text-align:center}
+.hs-msg{margin:0;font-size:21px;font-weight:700;line-height:1.9}
+.hs-msg rt{font-size:.45em}
+@media (max-width:480px){ .hs-live{height:160px} .hs-big b{font-size:46px} .hs-msg{font-size:18px} }

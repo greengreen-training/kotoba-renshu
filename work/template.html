@@ -418,6 +418,15 @@ h1,h2,h3,p{margin:0}
           </span>
           <span class="go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
         </button>
+        <button class="app" type="button" data-app="hassei">
+          <span class="leaf" style="--i:15" aria-hidden="true"><svg viewBox="0 0 40 40"><rect x="14" y="4" width="12" height="20" rx="6" fill="currentColor"/><path d="M8 19a12 12 0 0 0 24 0" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M20 31v5M13 36h14" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></span>
+          <span>
+            <span class="app-name"><ruby>声<rt>こえ</rt></ruby>を <ruby>出<rt>だ</rt></ruby>そう <span class="grade"><ruby>発声<rt>はっせい</rt></ruby></span></span>
+            <span class="app-desc"><ruby>録音<rt>ろくおん</rt></ruby>して、<ruby>声<rt>こえ</rt></ruby>の <ruby>長<rt>なが</rt></ruby>さ・<ruby>大<rt>おお</rt></ruby>きさ・<ruby>高<rt>たか</rt></ruby>さ・<ruby>速<rt>はや</rt></ruby>さを その<ruby>場<rt>ば</rt></ruby>で しらべます。</span>
+            <span class="chips"><span class="chip">6問</span><span class="chip">のばす・大きく・高低・パタカ</span><span class="chip">録音</span></span>
+          </span>
+          <span class="go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        </button>
       </div>
     </section>
 
@@ -523,6 +532,7 @@ const APPS = {
   serifu2:  { title:'セリフをいいましょう', busy: QUIZ },
   goso:     { title:'語想起タイムアタック', busy: d => { const p = d.getElementById('play'); return !!p && !p.hidden; } },
   bun:      { title:'文をつくろう', busy: QUIZ },
+  hassei:   { title:'声を出そう（発声）', busy: d => QUIZ(d) || !!(d.querySelector('.rec-btn.on')) },
   aisatsu:  { title:'挨拶語のトレーニング', busy: d => { const g = d.getElementById('game-screen'); return !!g && !g.classList.contains('hidden'); } },
   onin:     { title:'音を選ぶ練習', busy: QUIZ },
   gojuon:   { title:'50音ならべ', busy: QUIZ },
@@ -770,7 +780,7 @@ function cardOf(id) { return document.querySelector('.app[data-app="' + id + '"]
    職員が成績一覧ページで決めた「その人がやる練習と難しさ」。受け取りスクリプトから読み、この端末にも覚えておく
    （電波がないときも前に読んだ分を使う）。決められているときは、その練習だけを出し、押すと決めた難しさですぐ始まる。 */
 const LVNAME = { easy:'簡単', normal:'普通', hard:'難しい' };
-const TYPENAME = { doushi2:{ use:'使い分け', form:'かたち', mix:'まぜる' }, eawase:{ word:'ことばと絵', pic:'同じ絵', shape:'形', color:'色', mix:'まぜる' }, onin:{ single:'一文字を埋める', all:'全部の文字を埋める' }, bun:{ place:'場所から', time:'時間から', thing:'人・ことから', mix:'まぜる' }, goso:{ cat:'カテゴリ', onset:'語頭音' } };
+const TYPENAME = { hassei:{ long:'のばす声', loud:'大きな声', pitch:'高い声・低い声', pataka:'パタカ', mix:'まぜる' }, doushi2:{ use:'使い分け', form:'かたち', mix:'まぜる' }, eawase:{ word:'ことばと絵', pic:'同じ絵', shape:'形', color:'色', mix:'まぜる' }, onin:{ single:'一文字を埋める', all:'全部の文字を埋める' }, bun:{ place:'場所から', time:'時間から', thing:'人・ことから', mix:'まぜる' }, goso:{ cat:'カテゴリ', onset:'語頭音' } };
 /* 宿題のお題の名前（練習の中の問題の名前。成績一覧ページと同じ一覧） */
 const TOPICDEF = /*@@TOPICS@@*/{};
 function topicName(app, k) {
@@ -1139,7 +1149,7 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
     問題は各アプリの最初のほう（DATA／DIFFS／EASY・NORMAL・HARD／MS など）にあります。
   data-app：eawase＝絵合わせ／onin＝音を選ぶ練習／gojuon＝50音ならべ／narabe＝ことば並べ替え（初級）／narabe2＝ことば並べ替え（上級）／nakama＝仲間えらび／
             fusen＝風船ことば／setsumei＝説明ことば／meishi＝名詞の練習／joshi＝助詞の練習／doushi＝動詞の練習／doushi2＝動詞の練習（上級）／serifu＝セリフをえらびましょう／
-            bun＝文をつくろう（録音）／goso＝語想起タイムアタック（録音）／oto2＝音を選ぶ練習（上級）／gojuonrec＝五十音れんしゅう（録音）／serifu2＝セリフをいいましょう（録音）／aisatsu＝挨拶語のトレーニング（録音。絵は images フォルダ）
+            bun＝文をつくろう（録音）／hassei＝声を出そう（発声・録音）／goso＝語想起タイムアタック（録音）／oto2＝音を選ぶ練習（上級）／gojuonrec＝五十音れんしゅう（録音）／serifu2＝セリフをいいましょう（録音）／aisatsu＝挨拶語のトレーニング（録音。絵は images フォルダ）
 ====================================================================== -->
 @@APP_SOURCES@@
 </body>

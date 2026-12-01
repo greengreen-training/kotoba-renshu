@@ -23,6 +23,7 @@ serifu_js = rd(f"{N}/apps/serifu.js")
 serifu_data = serifu_js[:serifu_js.index("const SL =")]
 assert "const SCENES" in serifu_data and "function sceneHTML" in serifu_data and "function speakJa" in serifu_data
 rec_js = rd(f"{N}/rec.js")
+voice_js = rd(f"{N}/voice_analysis.js")   # 声を しらべる 計算（成績一覧と 同じ もの）
 SPEECH_GLYPH = '<svg viewBox="0 0 40 40"><path d="M5 7h22a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4H15l-7 6v-6H5a4 4 0 0 1-4-4V11a4 4 0 0 1 4-4z" fill="currentColor"/><rect x="31" y="14" width="6" height="11" rx="3" fill="currentColor"/><path d="M28.5 22a5.5 5.5 0 0 0 11 0M34 28v5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>'
 
 APPS = {
@@ -52,6 +53,10 @@ APPS = {
    glyph='<svg viewBox="0 0 40 40"><rect x="2" y="13" width="10" height="14" rx="3" fill="currentColor"/><rect x="15" y="13" width="10" height="14" rx="3" fill="currentColor" opacity=".75"/><rect x="28" y="13" width="10" height="14" rx="3" fill="currentColor" opacity=".5"/></svg>',
    lead=R("「家[いえ]で したこと」などの 質問[しつもん]に、「わたしは いつ どこで なにを しました」の 形[かたち]で 声[こえ]で こたえる 練習[れんしゅう]です。録音[ろくおん]して 聞[き]き返[かえ]せます。普通[ふつう]では「いつ？」「どこで？」と 1つずつ 聞[き]かれ、さいごに つなげて 長[なが]い 文[ぶん]に します。問題[もんだい]は「場所[ばしょ]から（家[いえ]で など）」「時間[じかん]から（朝[あさ]・夜[よる] など）」「人[ひと]・ことから（家族[かぞく]と など）」から えらべます。"),
    fill={"/*@@REC@@*/": rec_js, "/*@@BUN_TOPICS@@*/": rd(f"{N}/apps/bun_topics.js")}),
+ "hassei": dict(js=f"{N}/apps/hassei.js", css=f"{N}/apps/hassei.css", plain="声を出そう（発声）", title=R("声[こえ]を 出[だ]そう") + '<span class="t-grade">' + R("発声[はっせい]") + '</span>',
+   glyph='<svg viewBox="0 0 40 40"><rect x="14" y="4" width="12" height="20" rx="6" fill="currentColor"/><path d="M8 19a12 12 0 0 0 24 0" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M20 31v5M13 36h14" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>',
+   lead=R("録音[ろくおん]して、声[こえ]の 長[なが]さ・大[おお]きさ・高[たか]さ・速[はや]さを その場[ば]で しらべる 練習[れんしゅう]です。「のばす 声[こえ]」「大[おお]きな 声[こえ]」「高[たか]い 声[こえ]・低[ひく]い 声[こえ]」「パ・タ・カ」から えらべます。録音中[ろくおんちゅう]は 声[こえ]の 大[おお]きさと 高[たか]さが 画面[がめん]に 出[で]ます。"),
+   fill={"/*@@REC@@*/": rec_js, "/*@@VOICE@@*/": voice_js}),
  "oto2": dict(js=f"{N}/ports/oto2.js", css=f"{N}/ports/oto2.css", plain="音を選ぶ練習（上級）", title=R("音[おと]を 選[えら]ぶ 練習[れんしゅう]") + '<span class="t-grade">' + R("上級[じょうきゅう]") + '</span>', glyph="あ？",
    lead=R("絵[え]と 漢字[かんじ]を 見[み]て、ことばの 中[なか]の 2つの 空白[くうはく]に 入[はい]る 音[おと]を えらぶ 練習[れんしゅう]です。どちらの 空白[くうはく]から 埋[う]めても かまいません。"),
    fill={"/*@@ONIN_DATA@@*/": onin_data}),

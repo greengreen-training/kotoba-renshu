@@ -15,6 +15,10 @@ tpl=tpl.replace("/*@@TOPICS@@*/{}",topics.replace("</","<\\/"))
 readings=subprocess.run(["node",f"{ROOT}/scripts/extract_readings.js"],check=True,capture_output=True,text=True).stdout
 assert len(json.loads(readings))>100
 assert tpl.count("/*@@READINGS@@*/{}")==1
+# 声を しらべる 計算（newapps/voice_analysis.js。「声を 出す 練習」と 同じ もの）
+va=open(f"{ROOT}/newapps/voice_analysis.js",encoding="utf-8").read()
+assert "</script" not in va.lower() and tpl.count("/*@@VOICE_ANALYSIS@@*/")==1
+tpl=tpl.replace("/*@@VOICE_ANALYSIS@@*/",va)
 tpl=tpl.replace("/*@@READINGS@@*/{}",readings.replace("</","<\\/"))
 # 版：組み立てた日時（日本時間）。アプリと成績一覧で同じにする（KR_VERSION があればそれを使う）
 import datetime as _dt

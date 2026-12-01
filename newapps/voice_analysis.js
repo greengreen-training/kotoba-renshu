@@ -1,0 +1,64 @@
+/* ===== 声を しらべる 計算（成績一覧と「声を 出す 練習」で 同じものを 使う。組み立てのとき 入る） ===== */
+/* 話している区間・黙っている区間：10ミリ秒ごとの 声の大きさから 決める
+   （まわりの音の 大きさを 下から1割の ところで はかり、それより はっきり 大きい所を 話している所とする） */
+function analyzeVoice(data, sr) {
+  const hop = Math.max(1, Math.round(sr * 0.01)), win = hop * 2, n = Math.max(0, Math.floor((data.length - win) / hop) + 1), db = new Float32Array(n);
+  for (let f = 0; f < n; f++) { let s = 0; const o = f * hop; for (let i = 0; i < win; i++) { const v = data[o + i]; s += v * v; } db[f] = 10 * Math.log10(s / win + 1e-12); }
+  const sorted = Array.from(db).sort((a, b) => a - b), q = p => sorted.length ? sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * p))] : -120;
+  const floor = q(0.1), peak = q(0.98), thr = Math.max(floor + 8, floor + (peak - floor) * 0.3, -55);
+  let segs = [], st = -1;
+  for (let f = 0; f <= n; f++) { const on = f < n && db[f] > thr; if (on && st < 0) st = f; if (!on && st >= 0) { segs.push([st * hop / sr, (f * hop + win) / sr]); st = -1; } }
+  const merged = [];
+  segs.forEach(s => { const l = merged[merged.length - 1]; if (l && s[0] - l[1] < 0.2) l[1] = s[1]; else merged.push(s.slice()); });
+  segs = merged.filter(s => s[1] - s[0] >= 0.08);
+  const dur = data.length / sr, pauses = [];
+  for (let i = 1; i < segs.length; i++) { const g = segs[i][0] - segs[i - 1][1]; if (g >= 0.25) pauses.push(g); }
+  const speech = segs.reduce((a, s) => a + (s[1] - s[0]), 0);
+  return { dur, segs, pauses, speech, onset: segs.length ? segs[0][0] : null, end: segs.length ? segs[segs.length - 1][1] : null, thr, floor, peak };
+}
+/* ---------- 声の大きさ・高さ（選んだ録音だけ。発声の練習のため） ----------
+   大きさ：10ミリ秒ごとの 大きさ（dB。マイクの いちばん大きい音を 0 とした 目安）。
+   高さ：YIN という やり方で 基本周波数（F0）を 60〜500Hz の 間で 求める。声の ない所・はっきりしない所は 出さない */
+function voiceDetail(data, sr, segs) {
+  const hop = Math.round(sr * 0.01), W = Math.round(sr * 0.04), n = Math.max(0, Math.floor((data.length - W) / hop) + 1);
+  const inSeg = t => segs.some(s => t >= s[0] && t <= s[1]);
+  const db = new Float32Array(n), f0 = new Float32Array(n);
+  const tMin = Math.floor(sr / 500), tMax = Math.ceil(sr / 60), d = new Float32Array(tMax + 1);
+  for (let f = 0; f < n; f++) {
+    const o = f * hop; let s = 0;
+    for (let i = 0; i < W; i++) { const v = data[o + i]; s += v * v; }
+    db[f] = 10 * Math.log10(s / W + 1e-12);
+    f0[f] = NaN;
+    if (!inSeg((o + W / 2) / sr)) continue;
+    /* YIN：ずらして くらべた 差 → 平均で ならす → しきい値より 小さい 最初の 谷 */
+    const L = W - tMax; if (L < 32) continue;
+    for (let tau = 1; tau <= tMax; tau++) { let acc = 0; for (let i = 0; i < L; i++) { const x = data[o + i] - data[o + i + tau]; acc += x * x; } d[tau] = acc; }
+    let run = 0, best = -1;
+    for (let tau = 1; tau <= tMax; tau++) { run += d[tau]; d[tau] = run ? d[tau] * tau / run : 1; }
+    for (let tau = tMin; tau <= tMax; tau++) { if (d[tau] < 0.15) { while (tau + 1 <= tMax && d[tau + 1] < d[tau]) tau++; best = tau; break; } }
+    if (best > tMin && best < tMax - 1) {   // 範囲の 端に 張りついた 値は 信用しない
+      const a = d[best - 1], b = d[best], c = d[Math.min(tMax, best + 1)], den = a - 2 * b + c;
+      const t = den ? best + (a - c) / (2 * den) : best;
+      f0[f] = sr / t;
+    }
+  }
+  /* 小さい音の所（いちばん大きい所から 30dB 以上 小さい）は 高さを 出さない。
+     となり同士で 中央の値を とって 平らにし、全体の 真ん中から 1オクターブ 以上 はなれた 値（倍・半分の 読みちがい）は 除く */
+  let top = -200; for (let f = 0; f < n; f++) if (inSeg((f * hop + W / 2) / sr) && db[f] > top) top = db[f];
+  for (let f = 0; f < n; f++) if (!isNaN(f0[f]) && db[f] < top - 30) f0[f] = NaN;
+  const sm = Float32Array.from(f0);
+  for (let f = 0; f < n; f++) { if (isNaN(f0[f])) continue; const w = []; for (let k = -2; k <= 2; k++) { const v = f0[f + k]; if (v != null && !isNaN(v)) w.push(v); } w.sort((x, y) => x - y); sm[f] = w[Math.floor(w.length / 2)]; }
+  const all = Array.from(sm).filter(v => !isNaN(v)).sort((x, y) => x - y), med = all.length ? all[Math.floor(all.length / 2)] : 0;
+  for (let f = 0; f < n; f++) { f0[f] = sm[f]; if (!isNaN(f0[f]) && (f0[f] > med * 2 || f0[f] < med / 2)) f0[f] = NaN; }
+  const sp = [], vf = [];
+  for (let f = 0; f < n; f++) { if (inSeg((f * hop + W / 2) / sr)) sp.push(db[f]); if (!isNaN(f0[f])) vf.push(f0[f]); }
+  const mean = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
+  const sd = a => { const m = mean(a); return a.length > 1 ? Math.sqrt(a.reduce((x, y) => x + (y - m) * (y - m), 0) / (a.length - 1)) : null; };
+  const pct = (a, p) => { if (!a.length) return null; const s = a.slice().sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.floor(s.length * p))]; };
+  const st = vf.map(h => 12 * Math.log2(h / 100));   // 半音（100Hz を 0）
+  const lo = pct(vf, 0.1), hi = pct(vf, 0.9);
+  return { hop: hop / sr, db, f0, dur: data.length / sr,
+    loud: { mean: mean(sp), max: sp.length ? Math.max(...sp) : null, sd: sd(sp) },
+    pitch: { n: vf.length, voiced: sp.length ? vf.length / sp.length : 0, mean: vf.length ? 100 * Math.pow(2, mean(st) / 12) : null, lo, hi,
+      range: lo && hi ? 12 * Math.log2(hi / lo) : null, sd: sd(st) } };
+}
