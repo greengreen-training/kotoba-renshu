@@ -22,7 +22,8 @@ CASES = [
  ("doushi", {"lv":"hard","opts":2,"n":6}, "(() => { const qs = APP.make('hard'); return [qs.length, [...new Set(qs.map(q=>q.opts.length))]]; })()", [6,[2]]),
  ("serifu", {"lv":"easy","opts":2,"topics":["タクシーで","スーパーで"]}, "(() => { const qs = APP.make('easy'); return [qs.map(q=>P(q.t)).sort(), [...new Set(qs.map(q=>q.opts.length))]]; })()", [["スーパーで","タクシーで"],[2]]),
  ("serifu2", {"lv":"hard","topics":["タクシーで"]}, "(() => APP.make('hard').map(q=>P(q.t)))()", ["タクシーで"]),
- ("bun", {"lv":"hard","topics":["家で","けさ"]}, "(() => APP.make('hard','place').map(q=>P(q.k)).sort())()", ["けさ","家で"]),
+ ("bun", {"lv":"hard","topics":["家で","けさ"],"n":2}, "(() => APP.make('hard','place').map(q=>P(q.k)).sort())()", ["けさ","家で"]),   # 問題数2なら 両方
+ ("bun", {"lv":"hard","topics":["家で","けさ"]}, "(() => { const a = APP.make('hard','place').map(q=>P(q.k)); return a.length === 1 && ['家で','けさ'].includes(a[0]); })()", True),   # ふだんは 1問（選んだ お題の 中から 1つ）
  ("bun", {"lv":"easy","n":2}, "(() => APP.make('easy','time').length)()", 2),
  ("bun", {"lv":"normal"}, "(() => APP.make('normal','place').length)()", 1),
 ]
