@@ -204,3 +204,5 @@ h1,h2,p{margin:0}
 .limit-bar.done i{background:#b9c2bc}
 .limit-bar span{position:relative;display:block;text-align:center;font-weight:700;font-size:14px;line-height:26px;color:#1d2d25}
 html.gg-big #instr,html.gg-big #stage,html.gg-big #choices,html.gg-big #fb{zoom:1.22}
+.fk-btn.fk-wait{opacity:.75;border-style:dashed;background:#fffdf8;cursor:default}
+.fk-btn.fk-wait .fk-n{background:#c9a26b}

@@ -206,6 +206,10 @@ details p{font-size:13px;color:var(--muted);margin-top:4px;word-break:break-all}
 .hw-bar i{display:block;height:100%;background:#2a78d6;border-radius:999px}
 .hw-list li.ok .hw-bar i{background:var(--green)}
 .hw-ok{color:var(--green);font-weight:700}
+.user .tasks{display:flex;flex-wrap:wrap;gap:3px 6px;align-items:center;font-size:12.5px;margin-top:2px}
+.user .tasks b{color:var(--green)}
+.user .tk{background:#eef3ec;border-radius:999px;padding:0 8px;line-height:1.7}
+.user .tk.ok{background:#e1f0e6;color:#2b7a4b;font-weight:700}
 .hw-last{margin:4px 0 0;font-size:13.5px;color:#46574b}
 /* ふりかえり（利用者さんへ） */
 .seg{display:flex;gap:6px}
@@ -702,8 +706,17 @@ function renderUsers() {
       <span class="meta">さいごの練習　${fmtDT(x.last.at)}</span>
       <span class="meta">この期間 ${x.n} 回・この7日 ${x.week} 回 ${idle ? '<span class="pill idle">7日以上 練習なし</span>' : '<span class="pill">練習中</span>'}${(() => { const h = hwSummary(x.u); if (h) return ` <span class="pill ${h.total && h.done === h.total ? 'fix' : h.late ? 'idle' : 'hw'}">宿題 ${h.total ? h.done + '/' + h.total : ''}${h.total && h.done === h.total ? ' ✓' : ''}${h.late ? '・期限すぎ' : ''}</span>`;
         return menus && menus[x.u] && menus[x.u].items.length ? ' <span class="pill fix">メニュー決定</span>' : ''; })()}${menus && menus[x.u] && menus[x.u].voice ? ' <span class="pill voice">🎙 声も送る</span>' : ''}</span>
+      ${taskLine(x.u)}
     </button>`; }).join('')}</div>`;
   box.querySelectorAll('.user').forEach(b => b.addEventListener('click', () => { selected = b.dataset.u; renderUsers(); renderDetail(); $('detail').scrollIntoView({ behavior: 'smooth', block: 'start' }); }));
+}
+
+/* いま 出ている 課題（利用者の 一覧に 出す）：「並べ替え 初 2/3・助詞 3/3 ✓・語想起」 */
+function taskLine(u) {
+  const m = menus && menus[u]; if (!m || !m.items || !m.items.length) return '';
+  const c = hwCounts(u);
+  return `<span class="tasks"><b>課題${repOf(m) != null ? '（毎週）' : ''}</b>${m.items.map((it, i) => { const nm = esc(shortOf((APPDEF[it.app] || {}).title || it.app));
+    return it.times ? `<span class="tk${c[i] >= it.times ? ' ok' : ''}">${nm} ${c[i]}/${it.times}${c[i] >= it.times ? ' ✓' : ''}</span>` : `<span class="tk">${nm}</span>`; }).join('')}</span>`;
 }
 
 /* ---------- 1人の詳しい記録 ---------- */

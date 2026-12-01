@@ -95,16 +95,22 @@ def main():
         check("メニュー：ためる前は 復習の欄なし", not pg.locator("#fkBox").is_visible())
         pg.click('.app[data-app="narabe"]'); pg.wait_for_timeout(800)
         fr = pg.frames[1]
-        fr.evaluate("() => { const qs = APP.make('easy'); S = { lv:'easy', qs, i:0 }; qs.slice(0, 3).forEach(q => fkSave(q, 'easy', null, 0)); }")
+        fr.evaluate("() => { const qs = APP.make('easy'); S = { lv:'easy', qs, i:0 }; qs.slice(0, 3).forEach(q => fkSave(q, 'easy', null, 0)); renderTitle(); }")
+        wait = fr.evaluate("() => { const b = document.getElementById('fkTitle'); return { vis: !b.hidden, dis: b.disabled, txt: b.innerText }; }")
+        check("3問では まだ 復習できない（あと 2問）", wait["vis"] and wait["dis"] and "あと 2" in wait["txt"].replace("もん", "").replace("\n", " "), wait)
+        fr.evaluate("toMenu()"); pg.wait_for_timeout(500)
+        check("メニュー：3問では 復習の欄なし", not pg.locator("#fkBox").is_visible())
+        pg.click('.app[data-app="narabe"]'); pg.wait_for_timeout(800); fr = pg.frames[1]
+        fr.evaluate("() => { const qs = APP.make('normal'); S = { lv:'normal', qs, i:0 }; qs.slice(0, 2).forEach(q => fkSave(q, 'normal', null, 0)); }")
         fr.evaluate("toMenu()"); pg.wait_for_timeout(500)
         btns = pg.locator("#fkBox .fk-go")
-        check("メニュー：復習の欄に 並べ替えだけ 3問", pg.locator("#fkBox").is_visible() and btns.count() == 1 and btns.first.get_attribute("data-fk") == "narabe" and "3" in btns.first.inner_text(), [btns.count(), pg.inner_text("#fkBox")[:120] if pg.locator("#fkBox").count() else ""])
+        check("メニュー：5問 たまると 並べ替えの 復習", pg.locator("#fkBox").is_visible() and btns.count() == 1 and btns.first.get_attribute("data-fk") == "narabe" and "5" in btns.first.inner_text(), [btns.count(), pg.inner_text("#fkBox")[:120] if pg.locator("#fkBox").count() else ""])
         pg.locator("#fkBox").screenshot(path=f"{SHOTS}/menu_review.png")
         btns.first.click(); pg.wait_for_timeout(900)
         fr = pg.frames[1]
         st = fr.evaluate("() => ({ review: !!(S && S.review), n: S ? S.qs.length : 0, qno: document.getElementById('qno').textContent, quiz: !document.getElementById('quiz').hidden })")
-        check("メニュー：押すと すぐ 復習", st["review"] and st["n"] == 3 and st["quiz"] and st["qno"].startswith("復習"), st)
-        for k in range(3):
+        check("メニュー：押すと すぐ 復習", st["review"] and st["n"] == 5 and st["quiz"] and st["qno"].startswith("復習"), st)
+        for k in range(5):
             fr.evaluate("API.score(1)"); fr.wait_for_timeout(60); fr.click("#next"); fr.wait_for_timeout(120)
         check("メニュー：復習のあと メニューへ もどる", "メニューへ" in fr.inner_text("#home") and not fr.locator("#again").is_visible())
         fr.click("#home"); pg.wait_for_timeout(500)

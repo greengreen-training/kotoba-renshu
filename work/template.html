@@ -62,6 +62,14 @@ h1,h2,h3,p{margin:0}
 .fk-go:active{transform:translateY(3px);box-shadow:0 1px 0 #e9c49a}
 .fk-go .n{display:inline-block;border-radius:999px;background:#e08a1e;color:#fff;font-size:17px;padding:0 10px;line-height:1.8}
 .fk-go rt{color:inherit}
+.plan-sum{list-style:none;margin:0;padding:10px 14px;display:grid;gap:4px;background:#fff;border:2px solid var(--line,#d3e3d0);border-radius:16px}
+.plan-sum li{display:flex;align-items:center;gap:10px;font-size:18px;font-weight:700;line-height:1.8}
+.plan-sum li .mk{width:1.4em;text-align:center;color:var(--muted)}
+.plan-sum li.ok .mk{color:#3f8f5a}
+.plan-sum li .nm{flex:1;min-width:0}
+.plan-sum li .nm .grade{font-size:.7em}
+.plan-sum li .st{font-size:16px;color:#8a4500;white-space:nowrap}
+.plan-sum li.ok .st{color:#3f8f5a}
 .plan-head{display:grid;gap:2px}
 .plan-head h2{margin:0;font-family:var(--font-display);font-weight:900;font-size:26px;line-height:1.6;color:var(--leaf-dark)}
 .plan-head small{font-size:15px;color:var(--muted);line-height:1.8}
@@ -897,16 +905,17 @@ let planSig = '';
    押すと 10問を しないで すぐ 復習が 始まる（GG_REVIEW）。個人別メニューの人は 決められた練習だけ */
 const FK_APPS = { eawase:'gg.eawase', onin:'gg.oto', oto2:'gg.oto2', gojuon:'gg.gojuon', narabe:'gg.narabe', narabe2:'gg.narabe2', nakama:'gg.nakama',
   meishi:'gg.meishi', joshi:'gg.joshi', doushi:'gg.doushi', doushi2:'gg.doushi2', serifu:'gg.serifu' };
+const FK_MIN = 5;   // まちがえた 問題が 5問 たまったら 復習できる（練習の中の common.js と 同じ 数）
 function fkCount(app) {
   const who = SEND.who() || '', w = /^[A-Za-z0-9_-]{1,20}$/.test(who) ? '.' + who : '';
-  try { const a = JSON.parse(localStorage.getItem(FK_APPS[app] + w + '.fukushu') || '[]'); return Array.isArray(a) ? Math.min(a.filter(e => e && e.q && e.lv).length, 10) : 0; } catch (e) { return 0; }
+  try { const a = JSON.parse(localStorage.getItem(FK_APPS[app] + w + '.fukushu') || '[]'); return Array.isArray(a) ? a.filter(e => e && e.q && e.lv).length : 0; } catch (e) { return 0; }
 }
 function renderFk() {
   const box = $('fkBox'); if (!box) return;
   const p = activePlan();
   if (SEND.shared && !SEND.who()) { box.hidden = true; return; }
   const list = (p ? p.items.filter((it, i, a) => a.findIndex(x => x.app === it.app) === i).map(it => it.app) : Object.keys(FK_APPS))
-    .filter(a => FK_APPS[a] && APPS[a]).map(a => ({ a, n: fkCount(a) })).filter(x => x.n > 0);
+    .filter(a => FK_APPS[a] && APPS[a]).map(a => ({ a, n: Math.min(fkCount(a), 10) })).filter(x => x.n >= FK_MIN);
   box.hidden = !list.length;
   if (!list.length) { box.innerHTML = ''; return; }
   box.innerHTML = '<h2 id="fkTitle">まちがえた <ruby>問題<rt>もんだい</rt></ruby>の <ruby>復習<rt>ふくしゅう</rt></ruby></h2>'
@@ -949,6 +958,16 @@ function renderPlan() {
     head.querySelector('h2').textContent = who + 'の 練習';
   }
   box.appendChild(head);
+  /* いま 出ている 課題の まとめ（できた ものに ✓、回数が あるものは あと○回） */
+  const sum = document.createElement('ul');
+  sum.className = 'plan-sum'; sum.setAttribute('aria-label', 'いま 出ている 課題');
+  p.items.forEach((it, i) => { const src = cardOf(it.app); if (!src) return;
+    const li = document.createElement('li'), ok = it.times && counts[i] >= it.times;
+    li.className = ok ? 'ok' : '';
+    li.innerHTML = `<span class="mk" aria-hidden="true">${ok ? '✓' : '・'}</span><span class="nm"></span><span class="st">${it.times ? (ok ? 'できた' : 'あと ' + (it.times - counts[i]) + '<ruby>回<rt>かい</rt></ruby>') : ''}</span>`;
+    li.querySelector('.nm').innerHTML = src.querySelector('.app-name').innerHTML;
+    sum.appendChild(li); });
+  box.appendChild(sum);
   const goal = p.items.map((it, i) => it.times ? { need: it.times, did: counts[i] } : null).filter(Boolean);
   if (goal.length && goal.every(g => g.did >= g.need)) {
     const all = document.createElement('p');
