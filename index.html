@@ -62,6 +62,14 @@ h1,h2,h3,p{margin:0}
 .fk-go:active{transform:translateY(3px);box-shadow:0 1px 0 #e9c49a}
 .fk-go .n{display:inline-block;border-radius:999px;background:#e08a1e;color:#fff;font-size:17px;padding:0 10px;line-height:1.8}
 .fk-go rt{color:inherit}
+.plan-sum{list-style:none;margin:0;padding:10px 14px;display:grid;gap:4px;background:#fff;border:2px solid var(--line,#d3e3d0);border-radius:16px}
+.plan-sum li{display:flex;align-items:center;gap:10px;font-size:18px;font-weight:700;line-height:1.8}
+.plan-sum li .mk{width:1.4em;text-align:center;color:var(--muted)}
+.plan-sum li.ok .mk{color:#3f8f5a}
+.plan-sum li .nm{flex:1;min-width:0}
+.plan-sum li .nm .grade{font-size:.7em}
+.plan-sum li .st{font-size:16px;color:#8a4500;white-space:nowrap}
+.plan-sum li.ok .st{color:#3f8f5a}
 .plan-head{display:grid;gap:2px}
 .plan-head h2{margin:0;font-family:var(--font-display);font-weight:900;font-size:26px;line-height:1.6;color:var(--leaf-dark)}
 .plan-head small{font-size:15px;color:var(--muted);line-height:1.8}
@@ -469,7 +477,7 @@ h1,h2,h3,p{margin:0}
     </section>
 
     <p class="note">練習の記録（さいこう点・設定など）は、この端末のブラウザに保存されます。職員から受け取った個人用リンク・施設のタブレット用リンクで開いたときは、1回（10問）ごとの成績が職員に自動で送られます。</p>
-    <p class="ver" id="appVer">版 2026-12-01 09:32</p>
+    <p class="ver" id="appVer">版 2026-12-01 11:14</p>
   </div>
 </main>
 
@@ -793,6 +801,7 @@ const PLAN = (() => {
   const key = id => 'gg.plan.' + id;
   const cleanTopics = a => (Array.isArray(a) ? a : []).map(t => String(t == null ? '' : t).slice(0, 40)).filter(Boolean).slice(0, 60);
   const okDue = v => /^\d{4}-\d{2}-\d{2}$/.test(String(v || '')) ? String(v) : '';
+  const okRep = v => /^w[0-6]$/.test(String(v || '')) ? String(v) : '';   // くり返し：w1＝毎週 月曜はじまり（0＝日曜〜6＝土曜）
   /* 宿題：topics＝お題、times＝やる回数、done＝受け取り先が数えた「やった回数」（メニューの順） */
   function clean(a, done) {
     const d = Array.isArray(done) ? done : [];
@@ -820,7 +829,7 @@ const PLAN = (() => {
       const v = JSON.parse(localStorage.getItem(key(id)));
       if (!v || !Array.isArray(v.items)) return null;
       const c = clean(v.items, v.done);
-      return { items: c.items, done: c.done, at: v.at || '', voice: v.voice === true, due: okDue(v.due) };
+      return { items: c.items, done: c.done, at: v.at || '', voice: v.voice === true, due: okDue(v.due), repeat: okRep(v.repeat) };
     } catch (e) { return null; }
   }
   async function load(id) {
@@ -830,7 +839,7 @@ const PLAN = (() => {
       const j = await res.json();
       if (j && j.ok && j.menu) {
         const c = clean(j.items, j.done);
-        const v = { items: c.items, done: c.done, at: String(j.at || ''), voice: j.voice === true, due: okDue(j.due) };
+        const v = { items: c.items, done: c.done, at: String(j.at || ''), voice: j.voice === true, due: okDue(j.due), repeat: okRep(j.extra && j.extra.repeat) };
         try { localStorage.setItem(key(id), JSON.stringify(v)); } catch (e) {}
         return Object.assign({ _net: true }, v);   // _net：受け取り先から いま 読めた（録音を送るかの判断に使う）
       }
@@ -849,17 +858,26 @@ const HW = (() => {
     return { at, n: {} };
   }
   function add(id, p, it) {
-    const v = get(id, p.at), s = sig(it);
+    const v = get(id, hwSince(p)), s = sig(it);
     v.n[s] = (v.n[s] || 0) + 1;
     try { localStorage.setItem(key(id), JSON.stringify(v)); } catch (e) {}
   }
   function count(id, p, i) {
-    const local = get(id, p.at).n[sig(p.items[i])] || 0;
+    const local = get(id, hwSince(p)).n[sig(p.items[i])] || 0;
     return Math.max(local, (p.done && p.done[i]) || 0);
   }
   return { add, count };
 })();
-const hasHW = p => !!p && (!!p.due || p.items.some(it => it.times));
+const hasHW = p => !!p && (!!p.due || !!p.repeat || p.items.some(it => it.times));
+/* 毎週くり返す 宿題：いまの 週の はじまり（この端末の 0時）。くり返さないときは null */
+function periodFrom(p, now) {
+  const m = p && /^w([0-6])$/.exec(p.repeat || ''); if (!m) return null;
+  const d = now ? new Date(now) : new Date(); d.setHours(0, 0, 0, 0);
+  d.setDate(d.getDate() - (d.getDay() - Number(m[1]) + 7) % 7);
+  return d;
+}
+/* 宿題を 数え始める 時：決めた 日時と、毎週なら 今週の はじまりの 遅いほう（端末で 数える 回数の 区切り） */
+function hwSince(p) { const f = periodFrom(p), a = p.at || ''; return f && (!a || f.getTime() > new Date(a).getTime()) ? f.toISOString() : a; }
 /* 職員が「声も送る」にした人か（受け取り先があるときだけ） */
 function voiceOn(id) { const p = id ? PLAN.get(id) : null; return !!(SEND.url && p && p.voice); }
 function activePlan() { const id = SEND.who(); const p = id ? PLAN.get(id) : null; return p && p.items.length ? p : null; }
@@ -887,16 +905,17 @@ let planSig = '';
    押すと 10問を しないで すぐ 復習が 始まる（GG_REVIEW）。個人別メニューの人は 決められた練習だけ */
 const FK_APPS = { eawase:'gg.eawase', onin:'gg.oto', oto2:'gg.oto2', gojuon:'gg.gojuon', narabe:'gg.narabe', narabe2:'gg.narabe2', nakama:'gg.nakama',
   meishi:'gg.meishi', joshi:'gg.joshi', doushi:'gg.doushi', doushi2:'gg.doushi2', serifu:'gg.serifu' };
+const FK_MIN = 5;   // まちがえた 問題が 5問 たまったら 復習できる（練習の中の common.js と 同じ 数）
 function fkCount(app) {
   const who = SEND.who() || '', w = /^[A-Za-z0-9_-]{1,20}$/.test(who) ? '.' + who : '';
-  try { const a = JSON.parse(localStorage.getItem(FK_APPS[app] + w + '.fukushu') || '[]'); return Array.isArray(a) ? Math.min(a.filter(e => e && e.q && e.lv).length, 10) : 0; } catch (e) { return 0; }
+  try { const a = JSON.parse(localStorage.getItem(FK_APPS[app] + w + '.fukushu') || '[]'); return Array.isArray(a) ? a.filter(e => e && e.q && e.lv).length : 0; } catch (e) { return 0; }
 }
 function renderFk() {
   const box = $('fkBox'); if (!box) return;
   const p = activePlan();
   if (SEND.shared && !SEND.who()) { box.hidden = true; return; }
   const list = (p ? p.items.filter((it, i, a) => a.findIndex(x => x.app === it.app) === i).map(it => it.app) : Object.keys(FK_APPS))
-    .filter(a => FK_APPS[a] && APPS[a]).map(a => ({ a, n: fkCount(a) })).filter(x => x.n > 0);
+    .filter(a => FK_APPS[a] && APPS[a]).map(a => ({ a, n: Math.min(fkCount(a), 10) })).filter(x => x.n >= FK_MIN);
   box.hidden = !list.length;
   if (!list.length) { box.innerHTML = ''; return; }
   box.innerHTML = '<h2 id="fkTitle">まちがえた <ruby>問題<rt>もんだい</rt></ruby>の <ruby>復習<rt>ふくしゅう</rt></ruby></h2>'
@@ -916,7 +935,7 @@ function renderPlan() {
   const p = activePlan(), box = $('planBox'), id = SEND.who();
   const hw = hasHW(p);
   const counts = p ? p.items.map((it, i) => HW.count(id, p, i)) : [];
-  const sig = p ? id + '|' + JSON.stringify(p.items) + '|' + (p.due || '') + '|' + counts.join(',') : '';
+  const sig = p ? id + '|' + JSON.stringify(p.items) + '|' + (p.due || '') + '|' + (p.repeat || '') + '|' + hwSince(p) + '|' + counts.join(',') : '';
   document.querySelectorAll('#menu .stage').forEach(st => { st.hidden = !!p; });
   $('menuLead').hidden = !!p;
   box.hidden = !p;
@@ -928,8 +947,9 @@ function renderPlan() {
   const head = document.createElement('div');
   head.className = 'plan-head';
   if (hw) {
-    const due = dueText(p.due);
-    head.innerHTML = '<h2 id="planTitle"><span></span>の <ruby>宿題<rt>しゅくだい</rt></ruby></h2>' + (due ? '<p class="hw-due"><b></b> までに やりましょう</p>' : '')
+    /* 毎週の 宿題は、期限＝今週の 最後の 日 */
+    const pf = periodFrom(p), due = pf ? dueText((d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`)(new Date(pf.getFullYear(), pf.getMonth(), pf.getDate() + 6))) : dueText(p.due);
+    head.innerHTML = '<h2 id="planTitle"><span></span>の ' + (pf ? '<ruby>今週<rt>こんしゅう</rt></ruby>の ' : '') + '<ruby>宿題<rt>しゅくだい</rt></ruby></h2>' + (due ? '<p class="hw-due"><b></b> までに やりましょう</p>' : '')
       + '<small><ruby>職員<rt>しょくいん</rt></ruby>が <ruby>出<rt>だ</rt></ruby>した <ruby>宿題<rt>しゅくだい</rt></ruby>です。<ruby>押<rt>お</rt></ruby>すと すぐ はじまります。</small>';
     head.querySelector('h2 span').textContent = who;
     if (due) head.querySelector('.hw-due b').textContent = due;
@@ -938,6 +958,16 @@ function renderPlan() {
     head.querySelector('h2').textContent = who + 'の 練習';
   }
   box.appendChild(head);
+  /* いま 出ている 課題の まとめ（できた ものに ✓、回数が あるものは あと○回） */
+  const sum = document.createElement('ul');
+  sum.className = 'plan-sum'; sum.setAttribute('aria-label', 'いま 出ている 課題');
+  p.items.forEach((it, i) => { const src = cardOf(it.app); if (!src) return;
+    const li = document.createElement('li'), ok = it.times && counts[i] >= it.times;
+    li.className = ok ? 'ok' : '';
+    li.innerHTML = `<span class="mk" aria-hidden="true">${ok ? '✓' : '・'}</span><span class="nm"></span><span class="st">${it.times ? (ok ? 'できた' : 'あと ' + (it.times - counts[i]) + '<ruby>回<rt>かい</rt></ruby>') : ''}</span>`;
+    li.querySelector('.nm').innerHTML = src.querySelector('.app-name').innerHTML;
+    sum.appendChild(li); });
+  box.appendChild(sum);
   const goal = p.items.map((it, i) => it.times ? { need: it.times, did: counts[i] } : null).filter(Boolean);
   if (goal.length && goal.every(g => g.did >= g.need)) {
     const all = document.createElement('p');
@@ -1375,6 +1405,8 @@ h1,h2,p{margin:0}
 .limit-bar.done i{background:#b9c2bc}
 .limit-bar span{position:relative;display:block;text-align:center;font-weight:700;font-size:14px;line-height:26px;color:#1d2d25}
 html.gg-big #instr,html.gg-big #stage,html.gg-big #choices,html.gg-big #fb{zoom:1.22}
+.fk-btn.fk-wait{opacity:.75;border-style:dashed;background:#fffdf8;cursor:default}
+.fk-btn.fk-wait .fk-n{background:#c9a26b}
 
 /* ===== この練習だけの見た目 ===== */
 .model-label{display:inline-block;font-size:16px;font-weight:700;color:var(--muted);background:var(--paper);border-radius:999px;padding:0 14px;line-height:2.2;margin-bottom:8px}
@@ -1698,7 +1730,7 @@ const bestKey = (lv, type) => APP.id + (WHO ? '.' + WHO : '') + '.best.' + (type
 /* ===== まちがえた問題の復習 =====
    1回目で まちがえた問題（×・△）を、この端末に 練習ごと・人ごとに ためる（名前は使わない。送らない）。
    復習や ふだんの練習で 1回で 正解（〇）したら、一覧から 消す。声で こたえる練習（APP.noReview）には 付けない */
-const FK_MAX = 30, FK_SET = 10;
+const FK_MAX = 30, FK_SET = 10, FK_MIN = 5;   // 5問 たまったら 復習できる（それまでは「あと○問」と 出す）
 const fkKey = () => APP.id + (WHO ? '.' + WHO : '') + '.fukushu';
 const fkOn = () => !APP.noReview;
 const fkList = () => { const a = store.get(fkKey(), []); return Array.isArray(a) ? a.filter(e => e && e.q && e.lv) : []; };
@@ -1716,8 +1748,11 @@ function fkQs() {
 }
 const fkBtnHTML = (n, left) => `<span>${R('まちがえた 問題[もんだい]の 復習[ふくしゅう]')}</span><span class="fk-n">${left ? R('のこり ') : ''}${n}${R('問[もん]')}</span>`;
 function renderFkBtns() {
-  const n = fkOn() ? Math.min(fkList().length, FK_SET) : 0;
-  [$('fkTitle'), $('fkResult')].forEach(b => { if (!b) return; b.hidden = !n; if (n) b.innerHTML = fkBtnHTML(n, b.id === 'fkResult' && S && S.review); });
+  const all = fkOn() ? fkList().length : 0, n = all >= FK_MIN || (S && S.review && all) ? Math.min(all, FK_SET) : 0;
+  [$('fkTitle'), $('fkResult')].forEach(b => { if (!b) return;
+    if (n) { b.hidden = false; b.disabled = false; b.classList.remove('fk-wait'); b.innerHTML = fkBtnHTML(n, b.id === 'fkResult' && S && S.review); }
+    else if (all) { b.hidden = false; b.disabled = true; b.classList.add('fk-wait'); b.innerHTML = `<span>${R(`まちがえた 問題[もんだい] ${all}問[もん]`)}</span><span class="fk-n">${R(`あと ${FK_MIN - all}問[もん] で 復習[ふくしゅう]`)}</span>`; }
+    else b.hidden = true; });
   /* 復習のあとは「もう一度」を出さない（復習のボタンだけ） */
   if ($('again')) $('again').hidden = !!(S && S.review);
 }
@@ -2207,6 +2242,8 @@ h1,h2,p{margin:0}
 .limit-bar.done i{background:#b9c2bc}
 .limit-bar span{position:relative;display:block;text-align:center;font-weight:700;font-size:14px;line-height:26px;color:#1d2d25}
 html.gg-big #instr,html.gg-big #stage,html.gg-big #choices,html.gg-big #fb{zoom:1.22}
+.fk-btn.fk-wait{opacity:.75;border-style:dashed;background:#fffdf8;cursor:default}
+.fk-btn.fk-wait .fk-n{background:#c9a26b}
 
 /* ===== この練習だけの見た目 ===== */
 .stim{display:flex;justify-content:center;align-items:center;gap:22px;flex-wrap:wrap}
@@ -2591,7 +2628,7 @@ const bestKey = (lv, type) => APP.id + (WHO ? '.' + WHO : '') + '.best.' + (type
 /* ===== まちがえた問題の復習 =====
    1回目で まちがえた問題（×・△）を、この端末に 練習ごと・人ごとに ためる（名前は使わない。送らない）。
    復習や ふだんの練習で 1回で 正解（〇）したら、一覧から 消す。声で こたえる練習（APP.noReview）には 付けない */
-const FK_MAX = 30, FK_SET = 10;
+const FK_MAX = 30, FK_SET = 10, FK_MIN = 5;   // 5問 たまったら 復習できる（それまでは「あと○問」と 出す）
 const fkKey = () => APP.id + (WHO ? '.' + WHO : '') + '.fukushu';
 const fkOn = () => !APP.noReview;
 const fkList = () => { const a = store.get(fkKey(), []); return Array.isArray(a) ? a.filter(e => e && e.q && e.lv) : []; };
@@ -2609,8 +2646,11 @@ function fkQs() {
 }
 const fkBtnHTML = (n, left) => `<span>${R('まちがえた 問題[もんだい]の 復習[ふくしゅう]')}</span><span class="fk-n">${left ? R('のこり ') : ''}${n}${R('問[もん]')}</span>`;
 function renderFkBtns() {
-  const n = fkOn() ? Math.min(fkList().length, FK_SET) : 0;
-  [$('fkTitle'), $('fkResult')].forEach(b => { if (!b) return; b.hidden = !n; if (n) b.innerHTML = fkBtnHTML(n, b.id === 'fkResult' && S && S.review); });
+  const all = fkOn() ? fkList().length : 0, n = all >= FK_MIN || (S && S.review && all) ? Math.min(all, FK_SET) : 0;
+  [$('fkTitle'), $('fkResult')].forEach(b => { if (!b) return;
+    if (n) { b.hidden = false; b.disabled = false; b.classList.remove('fk-wait'); b.innerHTML = fkBtnHTML(n, b.id === 'fkResult' && S && S.review); }
+    else if (all) { b.hidden = false; b.disabled = true; b.classList.add('fk-wait'); b.innerHTML = `<span>${R(`まちがえた 問題[もんだい] ${all}問[もん]`)}</span><span class="fk-n">${R(`あと ${FK_MIN - all}問[もん] で 復習[ふくしゅう]`)}</span>`; }
+    else b.hidden = true; });
   /* 復習のあとは「もう一度」を出さない（復習のボタンだけ） */
   if ($('again')) $('again').hidden = !!(S && S.review);
 }
@@ -3100,6 +3140,8 @@ h1,h2,p{margin:0}
 .limit-bar.done i{background:#b9c2bc}
 .limit-bar span{position:relative;display:block;text-align:center;font-weight:700;font-size:14px;line-height:26px;color:#1d2d25}
 html.gg-big #instr,html.gg-big #stage,html.gg-big #choices,html.gg-big #fb{zoom:1.22}
+.fk-btn.fk-wait{opacity:.75;border-style:dashed;background:#fffdf8;cursor:default}
+.fk-btn.fk-wait .fk-n{background:#c9a26b}
 
 /* ===== この練習だけの見た目 ===== */
 .stim{display:flex;justify-content:center;align-items:center;gap:22px;flex-wrap:wrap}
@@ -3512,7 +3554,7 @@ const bestKey = (lv, type) => APP.id + (WHO ? '.' + WHO : '') + '.best.' + (type
 /* ===== まちがえた問題の復習 =====
    1回目で まちがえた問題（×・△）を、この端末に 練習ごと・人ごとに ためる（名前は使わない。送らない）。
    復習や ふだんの練習で 1回で 正解（〇）したら、一覧から 消す。声で こたえる練習（APP.noReview）には 付けない */
-const FK_MAX = 30, FK_SET = 10;
+const FK_MAX = 30, FK_SET = 10, FK_MIN = 5;   // 5問 たまったら 復習できる（それまでは「あと○問」と 出す）
 const fkKey = () => APP.id + (WHO ? '.' + WHO : '') + '.fukushu';
 const fkOn = () => !APP.noReview;
 const fkList = () => { const a = store.get(fkKey(), []); return Array.isArray(a) ? a.filter(e => e && e.q && e.lv) : []; };
@@ -3530,8 +3572,11 @@ function fkQs() {
 }
 const fkBtnHTML = (n, left) => `<span>${R('まちがえた 問題[もんだい]の 復習[ふくしゅう]')}</span><span class="fk-n">${left ? R('のこり ') : ''}${n}${R('問[もん]')}</span>`;
 function renderFkBtns() {
-  const n = fkOn() ? Math.min(fkList().length, FK_SET) : 0;
-  [$('fkTitle'), $('fkResult')].forEach(b => { if (!b) return; b.hidden = !n; if (n) b.innerHTML = fkBtnHTML(n, b.id === 'fkResult' && S && S.review); });
+  const all = fkOn() ? fkList().length : 0, n = all >= FK_MIN || (S && S.review && all) ? Math.min(all, FK_SET) : 0;
+  [$('fkTitle'), $('fkResult')].forEach(b => { if (!b) return;
+    if (n) { b.hidden = false; b.disabled = false; b.classList.remove('fk-wait'); b.innerHTML = fkBtnHTML(n, b.id === 'fkResult' && S && S.review); }
+    else if (all) { b.hidden = false; b.disabled = true; b.classList.add('fk-wait'); b.innerHTML = `<span>${R(`まちがえた 問題[もんだい] ${all}問[もん]`)}</span><span class="fk-n">${R(`あと ${FK_MIN - all}問[もん] で 復習[ふくしゅう]`)}</span>`; }
+    else b.hidden = true; });
   /* 復習のあとは「もう一度」を出さない（復習のボタンだけ） */
   if ($('again')) $('again').hidden = !!(S && S.review);
 }
@@ -4021,6 +4066,8 @@ h1,h2,p{margin:0}
 .limit-bar.done i{background:#b9c2bc}
 .limit-bar span{position:relative;display:block;text-align:center;font-weight:700;font-size:14px;line-height:26px;color:#1d2d25}
 html.gg-big #instr,html.gg-big #stage,html.gg-big #choices,html.gg-big #fb{zoom:1.22}
+.fk-btn.fk-wait{opacity:.75;border-style:dashed;background:#fffdf8;cursor:default}
+.fk-btn.fk-wait .fk-n{background:#c9a26b}
 
 /* ===== この練習だけの見た目 ===== */
 .gj{display:inline-grid;grid-template-rows:repeat(5,auto);grid-auto-flow:column;gap:8px;padding:6px}
@@ -4288,7 +4335,7 @@ const bestKey = (lv, type) => APP.id + (WHO ? '.' + WHO : '') + '.best.' + (type
 /* ===== まちがえた問題の復習 =====
    1回目で まちがえた問題（×・△）を、この端末に 練習ごと・人ごとに ためる（名前は使わない。送らない）。
    復習や ふだんの練習で 1回で 正解（〇）したら、一覧から 消す。声で こたえる練習（APP.noReview）には 付けない */
-const FK_MAX = 30, FK_SET = 10;
+const FK_MAX = 30, FK_SET = 10, FK_MIN = 5;   // 5問 たまったら 復習できる（それまでは「あと○問」と 出す）
 const fkKey = () => APP.id + (WHO ? '.' + WHO : '') + '.fukushu';
 const fkOn = () => !APP.noReview;
 const fkList = () => { const a = store.get(fkKey(), []); return Array.isArray(a) ? a.filter(e => e && e.q && e.lv) : []; };
@@ -4306,8 +4353,11 @@ function fkQs() {
 }
 const fkBtnHTML = (n, left) => `<span>${R('まちがえた 問題[もんだい]の 復習[ふくしゅう]')}</span><span class="fk-n">${left ? R('のこり ') : ''}${n}${R('問[もん]')}</span>`;
 function renderFkBtns() {
-  const n = fkOn() ? Math.min(fkList().length, FK_SET) : 0;
-  [$('fkTitle'), $('fkResult')].forEach(b => { if (!b) return; b.hidden = !n; if (n) b.innerHTML = fkBtnHTML(n, b.id === 'fkResult' && S && S.review); });
+  const all = fkOn() ? fkList().length : 0, n = all >= FK_MIN || (S && S.review && all) ? Math.min(all, FK_SET) : 0;
+  [$('fkTitle'), $('fkResult')].forEach(b => { if (!b) return;
+    if (n) { b.hidden = false; b.disabled = false; b.classList.remove('fk-wait'); b.innerHTML = fkBtnHTML(n, b.id === 'fkResult' && S && S.review); }
+    else if (all) { b.hidden = false; b.disabled = true; b.classList.add('fk-wait'); b.innerHTML = `<span>${R(`まちがえた 問題[もんだい] ${all}問[もん]`)}</span><span class="fk-n">${R(`あと ${FK_MIN - all}問[もん] で 復習[ふくしゅう]`)}</span>`; }
+    else b.hidden = true; });
   /* 復習のあとは「もう一度」を出さない（復習のボタンだけ） */
   if ($('again')) $('again').hidden = !!(S && S.review);
 }
@@ -4797,6 +4847,8 @@ h1,h2,p{margin:0}
 .limit-bar.done i{background:#b9c2bc}
 .limit-bar span{position:relative;display:block;text-align:center;font-weight:700;font-size:14px;line-height:26px;color:#1d2d25}
 html.gg-big #instr,html.gg-big #stage,html.gg-big #choices,html.gg-big #fb{zoom:1.22}
+.fk-btn.fk-wait{opacity:.75;border-style:dashed;background:#fffdf8;cursor:default}
+.fk-btn.fk-wait .fk-n{background:#c9a26b}
 
 /* ===== 五十音れんしゅう（録音） ===== */
 .rows{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
@@ -5368,6 +5420,8 @@ h1,h2,p{margin:0}
 .limit-bar.done i{background:#b9c2bc}
 .limit-bar span{position:relative;display:block;text-align:center;font-weight:700;font-size:14px;line-height:26px;color:#1d2d25}
 html.gg-big #instr,html.gg-big #stage,html.gg-big #choices,html.gg-big #fb{zoom:1.22}
+.fk-btn.fk-wait{opacity:.75;border-style:dashed;background:#fffdf8;cursor:default}
+.fk-btn.fk-wait .fk-n{background:#c9a26b}
 
 /* ===== この練習だけの見た目 ===== */
 .choices.tiles{grid-template-columns:repeat(auto-fill,minmax(84px,100px));justify-content:center}
@@ -5603,7 +5657,7 @@ const bestKey = (lv, type) => APP.id + (WHO ? '.' + WHO : '') + '.best.' + (type
 /* ===== まちがえた問題の復習 =====
    1回目で まちがえた問題（×・△）を、この端末に 練習ごと・人ごとに ためる（名前は使わない。送らない）。
    復習や ふだんの練習で 1回で 正解（〇）したら、一覧から 消す。声で こたえる練習（APP.noReview）には 付けない */
-const FK_MAX = 30, FK_SET = 10;
+const FK_MAX = 30, FK_SET = 10, FK_MIN = 5;   // 5問 たまったら 復習できる（それまでは「あと○問」と 出す）
 const fkKey = () => APP.id + (WHO ? '.' + WHO : '') + '.fukushu';
 const fkOn = () => !APP.noReview;
 const fkList = () => { const a = store.get(fkKey(), []); return Array.isArray(a) ? a.filter(e => e && e.q && e.lv) : []; };
@@ -5621,8 +5675,11 @@ function fkQs() {
 }
 const fkBtnHTML = (n, left) => `<span>${R('まちがえた 問題[もんだい]の 復習[ふくしゅう]')}</span><span class="fk-n">${left ? R('のこり ') : ''}${n}${R('問[もん]')}</span>`;
 function renderFkBtns() {
-  const n = fkOn() ? Math.min(fkList().length, FK_SET) : 0;
-  [$('fkTitle'), $('fkResult')].forEach(b => { if (!b) return; b.hidden = !n; if (n) b.innerHTML = fkBtnHTML(n, b.id === 'fkResult' && S && S.review); });
+  const all = fkOn() ? fkList().length : 0, n = all >= FK_MIN || (S && S.review && all) ? Math.min(all, FK_SET) : 0;
+  [$('fkTitle'), $('fkResult')].forEach(b => { if (!b) return;
+    if (n) { b.hidden = false; b.disabled = false; b.classList.remove('fk-wait'); b.innerHTML = fkBtnHTML(n, b.id === 'fkResult' && S && S.review); }
+    else if (all) { b.hidden = false; b.disabled = true; b.classList.add('fk-wait'); b.innerHTML = `<span>${R(`まちがえた 問題[もんだい] ${all}問[もん]`)}</span><span class="fk-n">${R(`あと ${FK_MIN - all}問[もん] で 復習[ふくしゅう]`)}</span>`; }
+    else b.hidden = true; });
   /* 復習のあとは「もう一度」を出さない（復習のボタンだけ） */
   if ($('again')) $('again').hidden = !!(S && S.review);
 }
@@ -6112,6 +6169,8 @@ h1,h2,p{margin:0}
 .limit-bar.done i{background:#b9c2bc}
 .limit-bar span{position:relative;display:block;text-align:center;font-weight:700;font-size:14px;line-height:26px;color:#1d2d25}
 html.gg-big #instr,html.gg-big #stage,html.gg-big #choices,html.gg-big #fb{zoom:1.22}
+.fk-btn.fk-wait{opacity:.75;border-style:dashed;background:#fffdf8;cursor:default}
+.fk-btn.fk-wait .fk-n{background:#c9a26b}
 
 /* ===== この練習だけの見た目 ===== */
 .choices.tiles{grid-template-columns:repeat(auto-fill,minmax(84px,100px));justify-content:center}
@@ -6364,7 +6423,7 @@ const bestKey = (lv, type) => APP.id + (WHO ? '.' + WHO : '') + '.best.' + (type
 /* ===== まちがえた問題の復習 =====
    1回目で まちがえた問題（×・△）を、この端末に 練習ごと・人ごとに ためる（名前は使わない。送らない）。
    復習や ふだんの練習で 1回で 正解（〇）したら、一覧から 消す。声で こたえる練習（APP.noReview）には 付けない */
-const FK_MAX = 30, FK_SET = 10;
+const FK_MAX = 30, FK_SET = 10, FK_MIN = 5;   // 5問 たまったら 復習できる（それまでは「あと○問」と 出す）
 const fkKey = () => APP.id + (WHO ? '.' + WHO : '') + '.fukushu';
 const fkOn = () => !APP.noReview;
 const fkList = () => { const a = store.get(fkKey(), []); return Array.isArray(a) ? a.filter(e => e && e.q && e.lv) : []; };
@@ -6382,8 +6441,11 @@ function fkQs() {
 }
 const fkBtnHTML = (n, left) => `<span>${R('まちがえた 問題[もんだい]の 復習[ふくしゅう]')}</span><span class="fk-n">${left ? R('のこり ') : ''}${n}${R('問[もん]')}</span>`;
 function renderFkBtns() {
-  const n = fkOn() ? Math.min(fkList().length, FK_SET) : 0;
-  [$('fkTitle'), $('fkResult')].forEach(b => { if (!b) return; b.hidden = !n; if (n) b.innerHTML = fkBtnHTML(n, b.id === 'fkResult' && S && S.review); });
+  const all = fkOn() ? fkList().length : 0, n = all >= FK_MIN || (S && S.review && all) ? Math.min(all, FK_SET) : 0;
+  [$('fkTitle'), $('fkResult')].forEach(b => { if (!b) return;
+    if (n) { b.hidden = false; b.disabled = false; b.classList.remove('fk-wait'); b.innerHTML = fkBtnHTML(n, b.id === 'fkResult' && S && S.review); }
+    else if (all) { b.hidden = false; b.disabled = true; b.classList.add('fk-wait'); b.innerHTML = `<span>${R(`まちがえた 問題[もんだい] ${all}問[もん]`)}</span><span class="fk-n">${R(`あと ${FK_MIN - all}問[もん] で 復習[ふくしゅう]`)}</span>`; }
+    else b.hidden = true; });
   /* 復習のあとは「もう一度」を出さない（復習のボタンだけ） */
   if ($('again')) $('again').hidden = !!(S && S.review);
 }
@@ -6873,6 +6935,8 @@ h1,h2,p{margin:0}
 .limit-bar.done i{background:#b9c2bc}
 .limit-bar span{position:relative;display:block;text-align:center;font-weight:700;font-size:14px;line-height:26px;color:#1d2d25}
 html.gg-big #instr,html.gg-big #stage,html.gg-big #choices,html.gg-big #fb{zoom:1.22}
+.fk-btn.fk-wait{opacity:.75;border-style:dashed;background:#fffdf8;cursor:default}
+.fk-btn.fk-wait .fk-n{background:#c9a26b}
 
 /* ===== この練習だけの見た目 ===== */
 .cat-ask{font-size:24px;font-weight:700;line-height:2.2}
@@ -7118,7 +7182,7 @@ const bestKey = (lv, type) => APP.id + (WHO ? '.' + WHO : '') + '.best.' + (type
 /* ===== まちがえた問題の復習 =====
    1回目で まちがえた問題（×・△）を、この端末に 練習ごと・人ごとに ためる（名前は使わない。送らない）。
    復習や ふだんの練習で 1回で 正解（〇）したら、一覧から 消す。声で こたえる練習（APP.noReview）には 付けない */
-const FK_MAX = 30, FK_SET = 10;
+const FK_MAX = 30, FK_SET = 10, FK_MIN = 5;   // 5問 たまったら 復習できる（それまでは「あと○問」と 出す）
 const fkKey = () => APP.id + (WHO ? '.' + WHO : '') + '.fukushu';
 const fkOn = () => !APP.noReview;
 const fkList = () => { const a = store.get(fkKey(), []); return Array.isArray(a) ? a.filter(e => e && e.q && e.lv) : []; };
@@ -7136,8 +7200,11 @@ function fkQs() {
 }
 const fkBtnHTML = (n, left) => `<span>${R('まちがえた 問題[もんだい]の 復習[ふくしゅう]')}</span><span class="fk-n">${left ? R('のこり ') : ''}${n}${R('問[もん]')}</span>`;
 function renderFkBtns() {
-  const n = fkOn() ? Math.min(fkList().length, FK_SET) : 0;
-  [$('fkTitle'), $('fkResult')].forEach(b => { if (!b) return; b.hidden = !n; if (n) b.innerHTML = fkBtnHTML(n, b.id === 'fkResult' && S && S.review); });
+  const all = fkOn() ? fkList().length : 0, n = all >= FK_MIN || (S && S.review && all) ? Math.min(all, FK_SET) : 0;
+  [$('fkTitle'), $('fkResult')].forEach(b => { if (!b) return;
+    if (n) { b.hidden = false; b.disabled = false; b.classList.remove('fk-wait'); b.innerHTML = fkBtnHTML(n, b.id === 'fkResult' && S && S.review); }
+    else if (all) { b.hidden = false; b.disabled = true; b.classList.add('fk-wait'); b.innerHTML = `<span>${R(`まちがえた 問題[もんだい] ${all}問[もん]`)}</span><span class="fk-n">${R(`あと ${FK_MIN - all}問[もん] で 復習[ふくしゅう]`)}</span>`; }
+    else b.hidden = true; });
   /* 復習のあとは「もう一度」を出さない（復習のボタンだけ） */
   if ($('again')) $('again').hidden = !!(S && S.review);
 }
@@ -10370,6 +10437,8 @@ h1,h2,p{margin:0}
 .limit-bar.done i{background:#b9c2bc}
 .limit-bar span{position:relative;display:block;text-align:center;font-weight:700;font-size:14px;line-height:26px;color:#1d2d25}
 html.gg-big #instr,html.gg-big #stage,html.gg-big #choices,html.gg-big #fb{zoom:1.22}
+.fk-btn.fk-wait{opacity:.75;border-style:dashed;background:#fffdf8;cursor:default}
+.fk-btn.fk-wait .fk-n{background:#c9a26b}
 
 /* ===== 語想起タイムアタック ===== */
 .odai{display:grid;justify-items:center;gap:6px;padding:16px 12px 18px}
@@ -10982,6 +11051,8 @@ h1,h2,p{margin:0}
 .limit-bar.done i{background:#b9c2bc}
 .limit-bar span{position:relative;display:block;text-align:center;font-weight:700;font-size:14px;line-height:26px;color:#1d2d25}
 html.gg-big #instr,html.gg-big #stage,html.gg-big #choices,html.gg-big #fb{zoom:1.22}
+.fk-btn.fk-wait{opacity:.75;border-style:dashed;background:#fffdf8;cursor:default}
+.fk-btn.fk-wait .fk-n{background:#c9a26b}
 
 /* ===== この練習だけの見た目 ===== */
 
@@ -11228,7 +11299,7 @@ const bestKey = (lv, type) => APP.id + (WHO ? '.' + WHO : '') + '.best.' + (type
 /* ===== まちがえた問題の復習 =====
    1回目で まちがえた問題（×・△）を、この端末に 練習ごと・人ごとに ためる（名前は使わない。送らない）。
    復習や ふだんの練習で 1回で 正解（〇）したら、一覧から 消す。声で こたえる練習（APP.noReview）には 付けない */
-const FK_MAX = 30, FK_SET = 10;
+const FK_MAX = 30, FK_SET = 10, FK_MIN = 5;   // 5問 たまったら 復習できる（それまでは「あと○問」と 出す）
 const fkKey = () => APP.id + (WHO ? '.' + WHO : '') + '.fukushu';
 const fkOn = () => !APP.noReview;
 const fkList = () => { const a = store.get(fkKey(), []); return Array.isArray(a) ? a.filter(e => e && e.q && e.lv) : []; };
@@ -11246,8 +11317,11 @@ function fkQs() {
 }
 const fkBtnHTML = (n, left) => `<span>${R('まちがえた 問題[もんだい]の 復習[ふくしゅう]')}</span><span class="fk-n">${left ? R('のこり ') : ''}${n}${R('問[もん]')}</span>`;
 function renderFkBtns() {
-  const n = fkOn() ? Math.min(fkList().length, FK_SET) : 0;
-  [$('fkTitle'), $('fkResult')].forEach(b => { if (!b) return; b.hidden = !n; if (n) b.innerHTML = fkBtnHTML(n, b.id === 'fkResult' && S && S.review); });
+  const all = fkOn() ? fkList().length : 0, n = all >= FK_MIN || (S && S.review && all) ? Math.min(all, FK_SET) : 0;
+  [$('fkTitle'), $('fkResult')].forEach(b => { if (!b) return;
+    if (n) { b.hidden = false; b.disabled = false; b.classList.remove('fk-wait'); b.innerHTML = fkBtnHTML(n, b.id === 'fkResult' && S && S.review); }
+    else if (all) { b.hidden = false; b.disabled = true; b.classList.add('fk-wait'); b.innerHTML = `<span>${R(`まちがえた 問題[もんだい] ${all}問[もん]`)}</span><span class="fk-n">${R(`あと ${FK_MIN - all}問[もん] で 復習[ふくしゅう]`)}</span>`; }
+    else b.hidden = true; });
   /* 復習のあとは「もう一度」を出さない（復習のボタンだけ） */
   if ($('again')) $('again').hidden = !!(S && S.review);
 }
@@ -11737,6 +11811,8 @@ h1,h2,p{margin:0}
 .limit-bar.done i{background:#b9c2bc}
 .limit-bar span{position:relative;display:block;text-align:center;font-weight:700;font-size:14px;line-height:26px;color:#1d2d25}
 html.gg-big #instr,html.gg-big #stage,html.gg-big #choices,html.gg-big #fb{zoom:1.22}
+.fk-btn.fk-wait{opacity:.75;border-style:dashed;background:#fffdf8;cursor:default}
+.fk-btn.fk-wait .fk-n{background:#c9a26b}
 
 /* ===== この練習だけの見た目 ===== */
 .sentence .blank{min-width:1.9em}
@@ -11908,7 +11984,7 @@ const bestKey = (lv, type) => APP.id + (WHO ? '.' + WHO : '') + '.best.' + (type
 /* ===== まちがえた問題の復習 =====
    1回目で まちがえた問題（×・△）を、この端末に 練習ごと・人ごとに ためる（名前は使わない。送らない）。
    復習や ふだんの練習で 1回で 正解（〇）したら、一覧から 消す。声で こたえる練習（APP.noReview）には 付けない */
-const FK_MAX = 30, FK_SET = 10;
+const FK_MAX = 30, FK_SET = 10, FK_MIN = 5;   // 5問 たまったら 復習できる（それまでは「あと○問」と 出す）
 const fkKey = () => APP.id + (WHO ? '.' + WHO : '') + '.fukushu';
 const fkOn = () => !APP.noReview;
 const fkList = () => { const a = store.get(fkKey(), []); return Array.isArray(a) ? a.filter(e => e && e.q && e.lv) : []; };
@@ -11926,8 +12002,11 @@ function fkQs() {
 }
 const fkBtnHTML = (n, left) => `<span>${R('まちがえた 問題[もんだい]の 復習[ふくしゅう]')}</span><span class="fk-n">${left ? R('のこり ') : ''}${n}${R('問[もん]')}</span>`;
 function renderFkBtns() {
-  const n = fkOn() ? Math.min(fkList().length, FK_SET) : 0;
-  [$('fkTitle'), $('fkResult')].forEach(b => { if (!b) return; b.hidden = !n; if (n) b.innerHTML = fkBtnHTML(n, b.id === 'fkResult' && S && S.review); });
+  const all = fkOn() ? fkList().length : 0, n = all >= FK_MIN || (S && S.review && all) ? Math.min(all, FK_SET) : 0;
+  [$('fkTitle'), $('fkResult')].forEach(b => { if (!b) return;
+    if (n) { b.hidden = false; b.disabled = false; b.classList.remove('fk-wait'); b.innerHTML = fkBtnHTML(n, b.id === 'fkResult' && S && S.review); }
+    else if (all) { b.hidden = false; b.disabled = true; b.classList.add('fk-wait'); b.innerHTML = `<span>${R(`まちがえた 問題[もんだい] ${all}問[もん]`)}</span><span class="fk-n">${R(`あと ${FK_MIN - all}問[もん] で 復習[ふくしゅう]`)}</span>`; }
+    else b.hidden = true; });
   /* 復習のあとは「もう一度」を出さない（復習のボタンだけ） */
   if ($('again')) $('again').hidden = !!(S && S.review);
 }
@@ -12417,6 +12496,8 @@ h1,h2,p{margin:0}
 .limit-bar.done i{background:#b9c2bc}
 .limit-bar span{position:relative;display:block;text-align:center;font-weight:700;font-size:14px;line-height:26px;color:#1d2d25}
 html.gg-big #instr,html.gg-big #stage,html.gg-big #choices,html.gg-big #fb{zoom:1.22}
+.fk-btn.fk-wait{opacity:.75;border-style:dashed;background:#fffdf8;cursor:default}
+.fk-btn.fk-wait .fk-n{background:#c9a26b}
 
 /* ===== この練習だけの見た目 ===== */
 .ch{font-size:32px;min-height:78px}
@@ -12712,7 +12793,7 @@ const bestKey = (lv, type) => APP.id + (WHO ? '.' + WHO : '') + '.best.' + (type
 /* ===== まちがえた問題の復習 =====
    1回目で まちがえた問題（×・△）を、この端末に 練習ごと・人ごとに ためる（名前は使わない。送らない）。
    復習や ふだんの練習で 1回で 正解（〇）したら、一覧から 消す。声で こたえる練習（APP.noReview）には 付けない */
-const FK_MAX = 30, FK_SET = 10;
+const FK_MAX = 30, FK_SET = 10, FK_MIN = 5;   // 5問 たまったら 復習できる（それまでは「あと○問」と 出す）
 const fkKey = () => APP.id + (WHO ? '.' + WHO : '') + '.fukushu';
 const fkOn = () => !APP.noReview;
 const fkList = () => { const a = store.get(fkKey(), []); return Array.isArray(a) ? a.filter(e => e && e.q && e.lv) : []; };
@@ -12730,8 +12811,11 @@ function fkQs() {
 }
 const fkBtnHTML = (n, left) => `<span>${R('まちがえた 問題[もんだい]の 復習[ふくしゅう]')}</span><span class="fk-n">${left ? R('のこり ') : ''}${n}${R('問[もん]')}</span>`;
 function renderFkBtns() {
-  const n = fkOn() ? Math.min(fkList().length, FK_SET) : 0;
-  [$('fkTitle'), $('fkResult')].forEach(b => { if (!b) return; b.hidden = !n; if (n) b.innerHTML = fkBtnHTML(n, b.id === 'fkResult' && S && S.review); });
+  const all = fkOn() ? fkList().length : 0, n = all >= FK_MIN || (S && S.review && all) ? Math.min(all, FK_SET) : 0;
+  [$('fkTitle'), $('fkResult')].forEach(b => { if (!b) return;
+    if (n) { b.hidden = false; b.disabled = false; b.classList.remove('fk-wait'); b.innerHTML = fkBtnHTML(n, b.id === 'fkResult' && S && S.review); }
+    else if (all) { b.hidden = false; b.disabled = true; b.classList.add('fk-wait'); b.innerHTML = `<span>${R(`まちがえた 問題[もんだい] ${all}問[もん]`)}</span><span class="fk-n">${R(`あと ${FK_MIN - all}問[もん] で 復習[ふくしゅう]`)}</span>`; }
+    else b.hidden = true; });
   /* 復習のあとは「もう一度」を出さない（復習のボタンだけ） */
   if ($('again')) $('again').hidden = !!(S && S.review);
 }
@@ -13221,6 +13305,8 @@ h1,h2,p{margin:0}
 .limit-bar.done i{background:#b9c2bc}
 .limit-bar span{position:relative;display:block;text-align:center;font-weight:700;font-size:14px;line-height:26px;color:#1d2d25}
 html.gg-big #instr,html.gg-big #stage,html.gg-big #choices,html.gg-big #fb{zoom:1.22}
+.fk-btn.fk-wait{opacity:.75;border-style:dashed;background:#fffdf8;cursor:default}
+.fk-btn.fk-wait .fk-n{background:#c9a26b}
 
 /* ===== この練習だけの見た目 ===== */
 
@@ -13513,7 +13599,7 @@ const bestKey = (lv, type) => APP.id + (WHO ? '.' + WHO : '') + '.best.' + (type
 /* ===== まちがえた問題の復習 =====
    1回目で まちがえた問題（×・△）を、この端末に 練習ごと・人ごとに ためる（名前は使わない。送らない）。
    復習や ふだんの練習で 1回で 正解（〇）したら、一覧から 消す。声で こたえる練習（APP.noReview）には 付けない */
-const FK_MAX = 30, FK_SET = 10;
+const FK_MAX = 30, FK_SET = 10, FK_MIN = 5;   // 5問 たまったら 復習できる（それまでは「あと○問」と 出す）
 const fkKey = () => APP.id + (WHO ? '.' + WHO : '') + '.fukushu';
 const fkOn = () => !APP.noReview;
 const fkList = () => { const a = store.get(fkKey(), []); return Array.isArray(a) ? a.filter(e => e && e.q && e.lv) : []; };
@@ -13531,8 +13617,11 @@ function fkQs() {
 }
 const fkBtnHTML = (n, left) => `<span>${R('まちがえた 問題[もんだい]の 復習[ふくしゅう]')}</span><span class="fk-n">${left ? R('のこり ') : ''}${n}${R('問[もん]')}</span>`;
 function renderFkBtns() {
-  const n = fkOn() ? Math.min(fkList().length, FK_SET) : 0;
-  [$('fkTitle'), $('fkResult')].forEach(b => { if (!b) return; b.hidden = !n; if (n) b.innerHTML = fkBtnHTML(n, b.id === 'fkResult' && S && S.review); });
+  const all = fkOn() ? fkList().length : 0, n = all >= FK_MIN || (S && S.review && all) ? Math.min(all, FK_SET) : 0;
+  [$('fkTitle'), $('fkResult')].forEach(b => { if (!b) return;
+    if (n) { b.hidden = false; b.disabled = false; b.classList.remove('fk-wait'); b.innerHTML = fkBtnHTML(n, b.id === 'fkResult' && S && S.review); }
+    else if (all) { b.hidden = false; b.disabled = true; b.classList.add('fk-wait'); b.innerHTML = `<span>${R(`まちがえた 問題[もんだい] ${all}問[もん]`)}</span><span class="fk-n">${R(`あと ${FK_MIN - all}問[もん] で 復習[ふくしゅう]`)}</span>`; }
+    else b.hidden = true; });
   /* 復習のあとは「もう一度」を出さない（復習のボタンだけ） */
   if ($('again')) $('again').hidden = !!(S && S.review);
 }
@@ -14022,6 +14111,8 @@ h1,h2,p{margin:0}
 .limit-bar.done i{background:#b9c2bc}
 .limit-bar span{position:relative;display:block;text-align:center;font-weight:700;font-size:14px;line-height:26px;color:#1d2d25}
 html.gg-big #instr,html.gg-big #stage,html.gg-big #choices,html.gg-big #fb{zoom:1.22}
+.fk-btn.fk-wait{opacity:.75;border-style:dashed;background:#fffdf8;cursor:default}
+.fk-btn.fk-wait .fk-n{background:#c9a26b}
 
 /* ===== この練習だけの見た目 ===== */
 /* ===== 文を つくろう：録音・ヒント・〇△×（セリフを いいましょうと同じ部品） ===== */
@@ -14588,7 +14679,7 @@ const bestKey = (lv, type) => APP.id + (WHO ? '.' + WHO : '') + '.best.' + (type
 /* ===== まちがえた問題の復習 =====
    1回目で まちがえた問題（×・△）を、この端末に 練習ごと・人ごとに ためる（名前は使わない。送らない）。
    復習や ふだんの練習で 1回で 正解（〇）したら、一覧から 消す。声で こたえる練習（APP.noReview）には 付けない */
-const FK_MAX = 30, FK_SET = 10;
+const FK_MAX = 30, FK_SET = 10, FK_MIN = 5;   // 5問 たまったら 復習できる（それまでは「あと○問」と 出す）
 const fkKey = () => APP.id + (WHO ? '.' + WHO : '') + '.fukushu';
 const fkOn = () => !APP.noReview;
 const fkList = () => { const a = store.get(fkKey(), []); return Array.isArray(a) ? a.filter(e => e && e.q && e.lv) : []; };
@@ -14606,8 +14697,11 @@ function fkQs() {
 }
 const fkBtnHTML = (n, left) => `<span>${R('まちがえた 問題[もんだい]の 復習[ふくしゅう]')}</span><span class="fk-n">${left ? R('のこり ') : ''}${n}${R('問[もん]')}</span>`;
 function renderFkBtns() {
-  const n = fkOn() ? Math.min(fkList().length, FK_SET) : 0;
-  [$('fkTitle'), $('fkResult')].forEach(b => { if (!b) return; b.hidden = !n; if (n) b.innerHTML = fkBtnHTML(n, b.id === 'fkResult' && S && S.review); });
+  const all = fkOn() ? fkList().length : 0, n = all >= FK_MIN || (S && S.review && all) ? Math.min(all, FK_SET) : 0;
+  [$('fkTitle'), $('fkResult')].forEach(b => { if (!b) return;
+    if (n) { b.hidden = false; b.disabled = false; b.classList.remove('fk-wait'); b.innerHTML = fkBtnHTML(n, b.id === 'fkResult' && S && S.review); }
+    else if (all) { b.hidden = false; b.disabled = true; b.classList.add('fk-wait'); b.innerHTML = `<span>${R(`まちがえた 問題[もんだい] ${all}問[もん]`)}</span><span class="fk-n">${R(`あと ${FK_MIN - all}問[もん] で 復習[ふくしゅう]`)}</span>`; }
+    else b.hidden = true; });
   /* 復習のあとは「もう一度」を出さない（復習のボタンだけ） */
   if ($('again')) $('again').hidden = !!(S && S.review);
 }
@@ -15097,6 +15191,8 @@ h1,h2,p{margin:0}
 .limit-bar.done i{background:#b9c2bc}
 .limit-bar span{position:relative;display:block;text-align:center;font-weight:700;font-size:14px;line-height:26px;color:#1d2d25}
 html.gg-big #instr,html.gg-big #stage,html.gg-big #choices,html.gg-big #fb{zoom:1.22}
+.fk-btn.fk-wait{opacity:.75;border-style:dashed;background:#fffdf8;cursor:default}
+.fk-btn.fk-wait .fk-n{background:#c9a26b}
 
 /* ===== この練習だけの見た目 ===== */
 /* 声を 出そう（発声の 練習）：録音ボタンは「文を つくろう」と 同じ 見た目 */
@@ -15643,7 +15739,7 @@ const bestKey = (lv, type) => APP.id + (WHO ? '.' + WHO : '') + '.best.' + (type
 /* ===== まちがえた問題の復習 =====
    1回目で まちがえた問題（×・△）を、この端末に 練習ごと・人ごとに ためる（名前は使わない。送らない）。
    復習や ふだんの練習で 1回で 正解（〇）したら、一覧から 消す。声で こたえる練習（APP.noReview）には 付けない */
-const FK_MAX = 30, FK_SET = 10;
+const FK_MAX = 30, FK_SET = 10, FK_MIN = 5;   // 5問 たまったら 復習できる（それまでは「あと○問」と 出す）
 const fkKey = () => APP.id + (WHO ? '.' + WHO : '') + '.fukushu';
 const fkOn = () => !APP.noReview;
 const fkList = () => { const a = store.get(fkKey(), []); return Array.isArray(a) ? a.filter(e => e && e.q && e.lv) : []; };
@@ -15661,8 +15757,11 @@ function fkQs() {
 }
 const fkBtnHTML = (n, left) => `<span>${R('まちがえた 問題[もんだい]の 復習[ふくしゅう]')}</span><span class="fk-n">${left ? R('のこり ') : ''}${n}${R('問[もん]')}</span>`;
 function renderFkBtns() {
-  const n = fkOn() ? Math.min(fkList().length, FK_SET) : 0;
-  [$('fkTitle'), $('fkResult')].forEach(b => { if (!b) return; b.hidden = !n; if (n) b.innerHTML = fkBtnHTML(n, b.id === 'fkResult' && S && S.review); });
+  const all = fkOn() ? fkList().length : 0, n = all >= FK_MIN || (S && S.review && all) ? Math.min(all, FK_SET) : 0;
+  [$('fkTitle'), $('fkResult')].forEach(b => { if (!b) return;
+    if (n) { b.hidden = false; b.disabled = false; b.classList.remove('fk-wait'); b.innerHTML = fkBtnHTML(n, b.id === 'fkResult' && S && S.review); }
+    else if (all) { b.hidden = false; b.disabled = true; b.classList.add('fk-wait'); b.innerHTML = `<span>${R(`まちがえた 問題[もんだい] ${all}問[もん]`)}</span><span class="fk-n">${R(`あと ${FK_MIN - all}問[もん] で 復習[ふくしゅう]`)}</span>`; }
+    else b.hidden = true; });
   /* 復習のあとは「もう一度」を出さない（復習のボタンだけ） */
   if ($('again')) $('again').hidden = !!(S && S.review);
 }
@@ -16152,6 +16251,8 @@ h1,h2,p{margin:0}
 .limit-bar.done i{background:#b9c2bc}
 .limit-bar span{position:relative;display:block;text-align:center;font-weight:700;font-size:14px;line-height:26px;color:#1d2d25}
 html.gg-big #instr,html.gg-big #stage,html.gg-big #choices,html.gg-big #fb{zoom:1.22}
+.fk-btn.fk-wait{opacity:.75;border-style:dashed;background:#fffdf8;cursor:default}
+.fk-btn.fk-wait .fk-n{background:#c9a26b}
 
 /* ===== この練習だけの見た目 ===== */
 .sc-head{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;justify-content:center}
@@ -16625,7 +16726,7 @@ const bestKey = (lv, type) => APP.id + (WHO ? '.' + WHO : '') + '.best.' + (type
 /* ===== まちがえた問題の復習 =====
    1回目で まちがえた問題（×・△）を、この端末に 練習ごと・人ごとに ためる（名前は使わない。送らない）。
    復習や ふだんの練習で 1回で 正解（〇）したら、一覧から 消す。声で こたえる練習（APP.noReview）には 付けない */
-const FK_MAX = 30, FK_SET = 10;
+const FK_MAX = 30, FK_SET = 10, FK_MIN = 5;   // 5問 たまったら 復習できる（それまでは「あと○問」と 出す）
 const fkKey = () => APP.id + (WHO ? '.' + WHO : '') + '.fukushu';
 const fkOn = () => !APP.noReview;
 const fkList = () => { const a = store.get(fkKey(), []); return Array.isArray(a) ? a.filter(e => e && e.q && e.lv) : []; };
@@ -16643,8 +16744,11 @@ function fkQs() {
 }
 const fkBtnHTML = (n, left) => `<span>${R('まちがえた 問題[もんだい]の 復習[ふくしゅう]')}</span><span class="fk-n">${left ? R('のこり ') : ''}${n}${R('問[もん]')}</span>`;
 function renderFkBtns() {
-  const n = fkOn() ? Math.min(fkList().length, FK_SET) : 0;
-  [$('fkTitle'), $('fkResult')].forEach(b => { if (!b) return; b.hidden = !n; if (n) b.innerHTML = fkBtnHTML(n, b.id === 'fkResult' && S && S.review); });
+  const all = fkOn() ? fkList().length : 0, n = all >= FK_MIN || (S && S.review && all) ? Math.min(all, FK_SET) : 0;
+  [$('fkTitle'), $('fkResult')].forEach(b => { if (!b) return;
+    if (n) { b.hidden = false; b.disabled = false; b.classList.remove('fk-wait'); b.innerHTML = fkBtnHTML(n, b.id === 'fkResult' && S && S.review); }
+    else if (all) { b.hidden = false; b.disabled = true; b.classList.add('fk-wait'); b.innerHTML = `<span>${R(`まちがえた 問題[もんだい] ${all}問[もん]`)}</span><span class="fk-n">${R(`あと ${FK_MIN - all}問[もん] で 復習[ふくしゅう]`)}</span>`; }
+    else b.hidden = true; });
   /* 復習のあとは「もう一度」を出さない（復習のボタンだけ） */
   if ($('again')) $('again').hidden = !!(S && S.review);
 }
@@ -17134,6 +17238,8 @@ h1,h2,p{margin:0}
 .limit-bar.done i{background:#b9c2bc}
 .limit-bar span{position:relative;display:block;text-align:center;font-weight:700;font-size:14px;line-height:26px;color:#1d2d25}
 html.gg-big #instr,html.gg-big #stage,html.gg-big #choices,html.gg-big #fb{zoom:1.22}
+.fk-btn.fk-wait{opacity:.75;border-style:dashed;background:#fffdf8;cursor:default}
+.fk-btn.fk-wait .fk-n{background:#c9a26b}
 
 /* ===== この練習だけの見た目 ===== */
 .sc-head{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;justify-content:center}
@@ -17815,7 +17921,7 @@ const bestKey = (lv, type) => APP.id + (WHO ? '.' + WHO : '') + '.best.' + (type
 /* ===== まちがえた問題の復習 =====
    1回目で まちがえた問題（×・△）を、この端末に 練習ごと・人ごとに ためる（名前は使わない。送らない）。
    復習や ふだんの練習で 1回で 正解（〇）したら、一覧から 消す。声で こたえる練習（APP.noReview）には 付けない */
-const FK_MAX = 30, FK_SET = 10;
+const FK_MAX = 30, FK_SET = 10, FK_MIN = 5;   // 5問 たまったら 復習できる（それまでは「あと○問」と 出す）
 const fkKey = () => APP.id + (WHO ? '.' + WHO : '') + '.fukushu';
 const fkOn = () => !APP.noReview;
 const fkList = () => { const a = store.get(fkKey(), []); return Array.isArray(a) ? a.filter(e => e && e.q && e.lv) : []; };
@@ -17833,8 +17939,11 @@ function fkQs() {
 }
 const fkBtnHTML = (n, left) => `<span>${R('まちがえた 問題[もんだい]の 復習[ふくしゅう]')}</span><span class="fk-n">${left ? R('のこり ') : ''}${n}${R('問[もん]')}</span>`;
 function renderFkBtns() {
-  const n = fkOn() ? Math.min(fkList().length, FK_SET) : 0;
-  [$('fkTitle'), $('fkResult')].forEach(b => { if (!b) return; b.hidden = !n; if (n) b.innerHTML = fkBtnHTML(n, b.id === 'fkResult' && S && S.review); });
+  const all = fkOn() ? fkList().length : 0, n = all >= FK_MIN || (S && S.review && all) ? Math.min(all, FK_SET) : 0;
+  [$('fkTitle'), $('fkResult')].forEach(b => { if (!b) return;
+    if (n) { b.hidden = false; b.disabled = false; b.classList.remove('fk-wait'); b.innerHTML = fkBtnHTML(n, b.id === 'fkResult' && S && S.review); }
+    else if (all) { b.hidden = false; b.disabled = true; b.classList.add('fk-wait'); b.innerHTML = `<span>${R(`まちがえた 問題[もんだい] ${all}問[もん]`)}</span><span class="fk-n">${R(`あと ${FK_MIN - all}問[もん] で 復習[ふくしゅう]`)}</span>`; }
+    else b.hidden = true; });
   /* 復習のあとは「もう一度」を出さない（復習のボタンだけ） */
   if ($('again')) $('again').hidden = !!(S && S.review);
 }
