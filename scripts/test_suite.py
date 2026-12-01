@@ -27,7 +27,7 @@ async def main():
             if k in ("fusen","setsumei"): await fr.click("#startBtn")
             else:
                 if k=="eawase": await fr.click('.type[data-type="shape"]')
-                await fr.click('.level[data-lv="hard"]' if k in ("gojuon","eawase","narabe") else '.level[data-lv="normal"]')
+                await fr.click('.level[data-type="long"]' if k == "hassei" else '.level[data-lv="hard"]' if k in ("gojuon","eawase","narabe") else '.level[data-lv="normal"]')
             await page.wait_for_timeout(900)
             if k in ("eawase","gojuon","narabe","nakama","fusen","doushi"):
                 await page.screenshot(path=f"{SHOTS}/s_{k}.png")
