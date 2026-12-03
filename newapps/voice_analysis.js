@@ -88,3 +88,105 @@ function spectrogram(data, sr, fmaxWant) {
   }
   return { hop: hop / sr, dur: data.length / sr, n, bins, fmax: bins * sr / N, mag, top };
 }
+/* ---------- 声の 質（声を 出そう の「声の モニター」と 成績一覧） ----------
+   voiceDetail の 高さ（f0、10ミリ秒ごと）を 手がかりに、声の 出ている 所だけで はかる。のばした「あー」で いちばん 正確。
+   ・続いた 声：高さが とれた フレームが 0.1秒より 長く とぎれずに 続いた 長さ（いちばん 長いもの＝最長発声持続時間の 目安）
+   ・ジッター（%）：1周期ずつの 長さの となり同士の ちがいの 平均 ÷ 周期の 平均（波形を ずらして 重ねて 周期を 決める）
+   ・シマー（% と dB）：1周期ずつの 振幅（山から 谷）の となり同士の ちがい
+   ・HNR（dB）：周期の ずれ での 自己相関 r（窓の 形で 割って 直す。Boersma の やり方）から 10・log10(r ÷ (1−r))
+   ・CPP（dB）：ケプストラムの 山が、まわりの 回帰直線より どれだけ 高いか（高いほど 周期が はっきりした 声）
+   数字は 端末・マイク・まわりの 音で 変わる 目安。 */
+function voiceQuality(data, sr, det) {
+  const hop = det.hop, f0 = det.f0, n = f0.length, hs = Math.round(hop * sr);
+  /* 続いた 声（0.1秒 以下の すき間は つなぐ） */
+  const runs = []; let st = -1, gap = 0;
+  for (let f = 0; f <= n; f++) {
+    const v = f < n && !isNaN(f0[f]);
+    if (v) { if (st < 0) st = f; gap = 0; }
+    else if (st >= 0) { gap++; if (gap > 10 || f === n) { const e = f - gap + 1; if (e - st >= 5) runs.push([st, e]); st = -1; gap = 0; } }
+  }
+  const runSec = runs.map(r => (r[1] - r[0]) * hop), longest = runSec.length ? Math.max(...runSec) : 0;
+  const f0At = s => { const f = Math.min(n - 1, Math.max(0, Math.round(s / hs - 2))); for (let k = 0; k < 4; k++) { const v = f0[f + k] || f0[f - k]; if (v && !isNaN(v)) return v; } return NaN; };
+  /* 周期を 1つずつ 取る：今の 周期の 波形と いちばん よく 重なる 次の 位置を さがす */
+  const T = [], A = [];
+  let budget = Math.round(sr * 30);   // 長すぎる 録音は 声の 30秒ぶん まで
+  runs.forEach(([a, b]) => {
+    let i = a * hs + Math.round(0.02 * sr); const end = b * hs;
+    let f = f0At(i); if (isNaN(f)) return;
+    let P = sr / f;
+    /* 最初の 周期の いちばん 高い 山から はじめる */
+    let best = i, bv = -1e9; for (let k = 0; k < P; k++) if (data[i + k] > bv) { bv = data[i + k]; best = i + k; } i = best;
+    let prevT = 0;
+    while (i + 2.6 * P < end && budget > 0) {
+      const L = Math.round(P), lo = Math.round(0.8 * P), hi = Math.round(1.25 * P);
+      let bk = -1, bc = -2; const cs = [];
+      let ea = 0; for (let k = 0; k < L; k++) ea += data[i + k] * data[i + k];
+      for (let k = lo; k <= hi; k++) {
+        let c = 0, eb = 0; for (let m = 0; m < L; m++) { const x = data[i + k + m]; c += data[i + m] * x; eb += x * x; }
+        const r = c / Math.sqrt(ea * eb + 1e-20); cs.push(r); if (r > bc) { bc = r; bk = k; }
+      }
+      if (bc < 0.6) { i += L; prevT = 0; f = f0At(i); if (isNaN(f)) break; P = sr / f; continue; }
+      const j = bk - lo, y0 = cs[j - 1], y1 = cs[j], y2 = cs[j + 1];
+      const off = y0 != null && y2 != null && (y0 - 2 * y1 + y2) ? (y0 - y2) / (2 * (y0 - 2 * y1 + y2)) : 0;
+      const per = bk + Math.max(-0.5, Math.min(0.5, off));
+      let mx = -1e9, mn = 1e9; for (let m = 0; m < L; m++) { const x = data[i + m]; if (x > mx) mx = x; if (x < mn) mn = x; }
+      if (prevT && (per / prevT > 1.3 || prevT / per > 1.3)) { T.push(null); A.push(null); }   // 周期が 急に 変わった 所では 区切る
+      T.push(per / sr); A.push(mx - mn); prevT = per;
+      i += bk; P = per; budget -= bk;
+    }
+    T.push(null); A.push(null);
+  });
+  const pairs = (arr, fn) => { const o = []; for (let k = 1; k < arr.length; k++) if (arr[k] != null && arr[k - 1] != null) o.push(fn(arr[k - 1], arr[k])); return o; };
+  const mean = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
+  const Tv = T.filter(x => x != null), Av = A.filter(x => x != null);
+  const dT = pairs(T, (x, y) => Math.abs(x - y)), dA = pairs(A, (x, y) => Math.abs(x - y)), dAdb = pairs(A, (x, y) => Math.abs(20 * Math.log10(y / x)));
+  const jitter = dT.length >= 10 ? mean(dT) / mean(Tv) * 100 : null;
+  const shimmer = dA.length >= 10 ? mean(dA) / mean(Av) * 100 : null, shimmerDb = dAdb.length >= 10 ? mean(dAdb) : null;
+  /* HNR：周期の 4.5倍の 窓（ハン窓）で 自己相関、窓の 自己相関で 割る */
+  const hnrs = [];
+  for (let f = 0; f < n; f += 2) {
+    const fr = f0[f]; if (isNaN(fr)) continue;
+    const P = sr / fr, W = Math.round(Math.max(4.5 * P, 0.03 * sr)), o = f * hs + Math.round(hs / 2) - Math.round(W / 2);
+    if (o < 0 || o + W + Math.round(1.1 * P) >= data.length) continue;
+    const x = new Float32Array(W); let s = 0; for (let k = 0; k < W; k++) s += data[o + k]; const mu = s / W;
+    for (let k = 0; k < W; k++) x[k] = (data[o + k] - mu) * (0.5 - 0.5 * Math.cos(2 * Math.PI * k / (W - 1)));
+    let r0 = 0; for (let k = 0; k < W; k++) r0 += x[k] * x[k];
+    if (r0 <= 0) continue;
+    let br = -1;
+    for (let lag = Math.round(0.95 * P); lag <= Math.round(1.05 * P); lag++) {
+      let c = 0, w = 0; for (let k = 0; k + lag < W; k++) c += x[k] * x[k + lag];
+      for (let k = 0; k + lag < W; k++) { const a = 0.5 - 0.5 * Math.cos(2 * Math.PI * k / (W - 1)), b = 0.5 - 0.5 * Math.cos(2 * Math.PI * (k + lag) / (W - 1)); w += a * b; }
+      let w0 = 0; for (let k = 0; k < W; k++) { const a = 0.5 - 0.5 * Math.cos(2 * Math.PI * k / (W - 1)); w0 += a * a; }
+      const r = (c / r0) / (w / w0); if (r > br) br = r;
+    }
+    br = Math.min(0.9999, br); if (br > 0) hnrs.push(10 * Math.log10(br / (1 - br)));
+  }
+  /* CPP：約40ミリ秒の 窓ごとに、dB の スペクトルを もう一度 FFT して（ケプストラム）、60〜500Hz に あたる 山の 高さ − 回帰直線 */
+  let N = 1; while (N < sr * 0.04) N *= 2;
+  const win = new Float32Array(N); for (let k = 0; k < N; k++) win[k] = 0.5 - 0.5 * Math.cos(2 * Math.PI * k / (N - 1));
+  const fft = (re, im) => {
+    for (let a = 0, j = 0; a < N; a++) { if (a < j) { [re[a], re[j]] = [re[j], re[a]]; [im[a], im[j]] = [im[j], im[a]]; } let bit = N >> 1; while (j & bit) { j ^= bit; bit >>= 1; } j |= bit; }
+    for (let size = 2; size <= N; size *= 2) { const half = size / 2, step = -2 * Math.PI / size;
+      for (let s0 = 0; s0 < N; s0 += size) for (let k = 0; k < half; k++) { const c = Math.cos(step * k), si = Math.sin(step * k), a = s0 + k, b = a + half, tr = re[b] * c - im[b] * si, ti = re[b] * si + im[b] * c; re[b] = re[a] - tr; im[b] = im[a] - ti; re[a] += tr; im[a] += ti; } }
+  };
+  const cpps = [], qLo = Math.floor(sr / 500), qHi = Math.min(N / 2 - 1, Math.ceil(sr / 60)), q1 = Math.round(0.001 * sr);
+  const re = new Float32Array(N), im = new Float32Array(N);
+  for (let f = 0; f < n; f += 2) {
+    if (isNaN(f0[f])) continue;
+    const o = f * hs + Math.round(hs / 2) - N / 2; if (o < 0 || o + N > data.length) continue;
+    for (let k = 0; k < N; k++) { re[k] = data[o + k] * win[k]; im[k] = 0; }
+    fft(re, im);
+    for (let k = 0; k < N; k++) { re[k] = 10 * Math.log10(re[k] * re[k] + im[k] * im[k] + 1e-20); im[k] = 0; }
+    fft(re, im);
+    const cep = new Float32Array(N / 2); for (let k = 0; k < N / 2; k++) cep[k] = 10 * Math.log10((re[k] * re[k] + im[k] * im[k]) / (N * N) + 1e-20);
+    let pk = qLo; for (let k = qLo; k <= qHi; k++) if (cep[k] > cep[pk]) pk = k;
+    /* 回帰直線（1ミリ秒〜 窓の 半分） */
+    let sx = 0, sy = 0, sxx = 0, sxy = 0, m = 0;
+    for (let k = q1; k < N / 2; k++) { sx += k; sy += cep[k]; sxx += k * k; sxy += k * cep[k]; m++; }
+    const slope = (m * sxy - sx * sy) / (m * sxx - sx * sx), icpt = (sy - slope * sx) / m;
+    cpps.push(cep[pk] - (slope * pk + icpt));
+  }
+  const med = a => { if (!a.length) return null; const s = a.slice().sort((x, y) => x - y); return s[Math.floor(s.length / 2)]; };
+  return { longest, runs: runSec, voicedSec: runSec.reduce((a, b) => a + b, 0), periods: Tv.length,
+    jitter, shimmer, shimmerDb, hnr: hnrs.length >= 5 ? mean(hnrs) : null, cpp: cpps.length >= 5 ? mean(cpps) : null, cppMed: med(cpps) };
+}

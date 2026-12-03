@@ -137,19 +137,22 @@ async function hsDecode(blob) {
     return { data: out, sr: buf.sampleRate };
   } finally { try { ctx.close(); } catch (e) {} }
 }
+/* 職員が 宿題で「声の モニター」に したとき：共通の しくみには 課題を 知らせず（題名の 画面で 止まる）、開いたら すぐ モニターへ */
+const HS_FREE_FIX = (() => { try { const f = window.GG_FIX; if (f && f.type === 'free') { f.type = ''; return true; } } catch (e) {} return false; })();
 const HS_LABEL = { long: 'のばす声', loud: '大きな声', pitch: '高さの幅', pataka: 'パタカ' };
 
 const APP = {
   noReview: true,   // 声の 練習なので、まちがえた問題の復習は 付けない
   nolv: true,       // 難しさは 分けない。課題（しゅるい）を えらぶと すぐ 始まる
   id: 'gg.hassei',
-  types: Object.entries(HS_TYPES).map(([key, name]) => ({ key, name })).concat([{ key: 'mix', name: 'まぜる' }]),
+  types: [{ key: 'free', name: '声[こえ]の モニター（自由[じゆう]に）' }].concat(Object.entries(HS_TYPES).map(([key, name]) => ({ key, name })), [{ key: 'mix', name: 'まぜる' }]),
   levelDesc(lv, type) {
+    if (type === 'free') return '声[こえ]を 出[だ]すと 大[おお]きさ・高[たか]さ・声[こえ]の 質[しつ]が すぐ 出[で]ます（課題[かだい]なし）';
     const t = type && type !== 'mix' ? type : null;
     if (!t) return '4つの 課題[かだい]を まぜて';
     return { long: '「あー」と 長[なが]く', loud: 'ことばを 大[おお]きな 声[こえ]で', pitch: '低[ひく]い 声[こえ]から 高[たか]い 声[こえ]へ', pataka: '「パ」「タ」「カ」「パタカ」を くりかえす' }[t] + `　目標[もくひょう]：${hsGoalTxt(t)}`;
   },
-  make(lv, type) { return hsMake(type || 'long'); },
+  make(lv, type) { return hsMake(type && type !== 'free' ? type : 'long'); },
   instr(q) { return hsSay(q); },
   render(q, lv, api) {
     hsTake = null; hsStopPlay();
@@ -237,3 +240,4 @@ function hsFeedback(q, lv, m, pt) {
   if (q.t === 'long' && m.f0Sd != null) lines.push(m.f0Sd < 1 ? R('声[こえ]の 高[たか]さも そろって いました') : R('声[こえ]の 高[たか]さが ゆれて いました'));
   return `<p class="hs-msg">${lines.join('<br>')}</p><p class="hs-goal">${R('目標[もくひょう]')}：${hsGoalTxt(q.t)}</p>`;
 }
+/*@@VOICEMON@@*/

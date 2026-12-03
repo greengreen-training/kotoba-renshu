@@ -499,8 +499,8 @@ h1,h2,h3,p{margin:0}
           <span class="leaf" style="--i:15" aria-hidden="true"><svg viewBox="0 0 40 40"><rect x="14" y="4" width="12" height="20" rx="6" fill="currentColor"/><path d="M8 19a12 12 0 0 0 24 0" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M20 31v5M13 36h14" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></span>
           <span>
             <span class="app-name"><ruby>声<rt>こえ</rt></ruby>を <ruby>出<rt>だ</rt></ruby>そう <span class="grade"><ruby>発声<rt>はっせい</rt></ruby></span></span>
-            <span class="app-desc"><ruby>録音<rt>ろくおん</rt></ruby>して、<ruby>声<rt>こえ</rt></ruby>の <ruby>長<rt>なが</rt></ruby>さ・<ruby>大<rt>おお</rt></ruby>きさ・<ruby>高<rt>たか</rt></ruby>さ・<ruby>速<rt>はや</rt></ruby>さを その<ruby>場<rt>ば</rt></ruby>で しらべます。</span>
-            <span class="chips"><span class="chip">6問</span><span class="chip">のばす・大きく・高低・パタカ</span><span class="chip">録音</span></span>
+            <span class="app-desc"><ruby>声<rt>こえ</rt></ruby>を <ruby>出<rt>だ</rt></ruby>すと、<ruby>大<rt>おお</rt></ruby>きさ・<ruby>高<rt>たか</rt></ruby>さ・<ruby>声<rt>こえ</rt></ruby>の <ruby>質<rt>しつ</rt></ruby>が すぐ <ruby>出<rt>で</rt></ruby>ます。<ruby>課題<rt>かだい</rt></ruby>（のばす<ruby>声<rt>こえ</rt></ruby>・パタカ など）も あります。</span>
+            <span class="chips"><span class="chip">声のモニター</span><span class="chip">声の質</span><span class="chip">録音</span></span>
           </span>
           <span class="go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
         </button>
@@ -878,7 +878,7 @@ function cardOf(id) { return document.querySelector('.app[data-app="' + id + '"]
    職員が成績一覧ページで決めた「その人がやる練習と難しさ」。受け取りスクリプトから読み、この端末にも覚えておく
    （電波がないときも前に読んだ分を使う）。決められているときは、その練習だけを出し、押すと決めた難しさですぐ始まる。 */
 const LVNAME = { easy:'簡単', normal:'普通', hard:'難しい' };
-const TYPENAME = { hassei:{ long:'のばす声', loud:'大きな声', pitch:'高い声・低い声', pataka:'パタカ', mix:'まぜる' }, doushi2:{ use:'使い分け', form:'かたち', mix:'まぜる' }, eawase:{ word:'ことばと絵', pic:'同じ絵', shape:'形', color:'色', mix:'まぜる' }, onin:{ single:'一文字を埋める', all:'全部の文字を埋める' }, bun:{ place:'場所から', time:'時間から', thing:'人・ことから', mix:'まぜる' }, goso:{ cat:'カテゴリ', onset:'語頭音' } };
+const TYPENAME = { hassei:{ free:'声のモニター', long:'のばす声', loud:'大きな声', pitch:'高い声・低い声', pataka:'パタカ', mix:'まぜる' }, doushi2:{ use:'使い分け', form:'かたち', mix:'まぜる' }, eawase:{ word:'ことばと絵', pic:'同じ絵', shape:'形', color:'色', mix:'まぜる' }, onin:{ single:'一文字を埋める', all:'全部の文字を埋める' }, bun:{ place:'場所から', time:'時間から', thing:'人・ことから', mix:'まぜる' }, goso:{ cat:'カテゴリ', onset:'語頭音' } };
 /* 宿題のお題の名前（練習の中の問題の名前。成績一覧ページと同じ一覧） */
 const TOPICDEF = /*@@TOPICS@@*/{};
 function topicName(app, k) {

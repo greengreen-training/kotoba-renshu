@@ -642,7 +642,7 @@ const CATALOG = [
   { stage:'⑤ 会話', apps:[ { id:'serifu', lang:true, hint:true, name:'セリフをえらびましょう', title:'セリフをえらびましょう', qn:QN, topics:true, opt:{ vals:[2,3,4,5], def:{ easy:3, normal:3, hard:4 } } },
       { id:'serifu2', name:'セリフをいいましょう（録音）', title:'セリフをいいましょう', qn:QN, topics:true },
       { id:'aisatsu', name:'挨拶語のトレーニング（録音）', title:'挨拶語のトレーニング', nolv:true, topics:true, timesNote:'1つの場面を終えるごとに1回' } ] },
-  { stage:'⑥ 声（発声）', apps:[ { id:'hassei', name:'声を出そう（発声・録音）', title:'声を出そう（発声）', nolv:true, types:[['long','のばす声'], ['loud','大きな声'], ['pitch','高い声・低い声'], ['pataka','パタカ'], ['mix','まぜる']], qn:[2, 3, 4, 6, 8, 10] },
+  { stage:'⑥ 声（発声）', apps:[ { id:'hassei', name:'声を出そう（発声・録音）', title:'声を出そう（発声）', nolv:true, types:[['free','声のモニター（課題なし）'], ['long','のばす声'], ['loud','大きな声'], ['pitch','高い声・低い声'], ['pataka','パタカ'], ['mix','まぜる']], qn:[2, 3, 4, 6, 8, 10] },
       { id:'aos', name:'音ごとの発声（録音・AOS）', title:'音ごとの発声（録音）', nolv:true, topics:true, types:[['rep','① 1つの音のくり返し'], ['comb','② 音の組み合わせ'], ['head','③ ことば（はじめの音）'], ['mid','④ ことば（なかの音）'], ['phrase','⑤ 短い句・文'], ['mix','まぜる（①〜⑤）']], qn:QN } ] },
 ];
 /* お題の一覧（ことばの練習アプリの各練習のデータから取り出したもの） */
@@ -1480,6 +1480,7 @@ async function showDetail(b, parts) {
   let V = detCache.get(id);
   if (!V) { V = voiceDetail(r.data, r.sr, r.A.segs); detCache.set(id, V); }
   if (P.has('spec') && !V.spec) V.spec = spectrogram(r.data, r.sr, 5000);
+  if (P.has('pitch') && !V.q) { try { V.q = voiceQuality(r.data, r.sr, V); } catch (e) { V.q = {}; } }
   const f1 = v => v == null ? '—' : (Math.round(v * 10) / 10).toFixed(1), f0 = v => v == null ? '—' : String(Math.round(v));
   box.innerHTML = (P.has('loud') ? `<div class="det-h">声の 大きさ <span class="note">（マイクの いちばん大きい音を 0dB とした 目安。同じ 端末の 録音どうしで くらべてください）</span></div>
     <canvas class="det-cv" data-curve="db"></canvas>
@@ -1487,6 +1488,8 @@ async function showDetail(b, parts) {
     <div class="det-h">声の 高さ（ピッチ・基本周波数 F0）</div>
     <canvas class="det-cv" data-curve="f0"></canvas>
     <div class="ana-k"><span>平均 <b>${f0(V.pitch.mean)}Hz</b></span><span>低い〜高い <b>${f0(V.pitch.lo)}〜${f0(V.pitch.hi)}Hz</b></span><span>抑揚の 幅 <b>${f1(V.pitch.range)}半音</b></span><span>ばらつき <b>${f1(V.pitch.sd)}半音</b></span><span>高さが わかった 割合 <b>${Math.round(V.pitch.voiced * 100)}%</b></span></div>
+    <div class="ana-k"><span>続いた 声（最長） <b>${f1(V.q && V.q.longest)}秒</b></span><span>ジッター <b>${V.q && V.q.jitter != null ? V.q.jitter.toFixed(2) : '—'}%</b></span><span>シマー <b>${V.q && V.q.shimmer != null ? V.q.shimmer.toFixed(2) : '—'}%</b></span><span>HNR <b>${f1(V.q && V.q.hnr)}dB</b></span><span>CPP <b>${f1(V.q && V.q.cpp)}dB</b></span></div>
+    <p class="note">声の 質（のばした「あー」で 正確。目安：ジッター 1.04% 未満・シマー 3.81% 未満・HNR 20dB 以上。CPP は 同じ 人・同じ 端末で くらべる）。話し声では 参考程度です。</p>
     <p class="note">高さは 話している 区間の うち、声の 高さが はっきり わかる 所だけ です（低い〜高いは 下から1割〜上から1割）。かすれ声・ささやき声・まわりの 音が 大きい 録音では 出にくく なります。</p>` : '') + (P.has('spec') ? `
     <div class="det-h">スペクトログラム <span class="note">（0〜5000Hz。黒いほど 強い 音。横の しま模様が 声の 倍音です）</span></div>
     <canvas class="det-cv spec-cv" data-curve="spec" aria-label="スペクトログラム"></canvas>

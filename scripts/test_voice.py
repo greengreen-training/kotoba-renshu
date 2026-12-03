@@ -240,6 +240,8 @@ async def main():
         sid = await sp.evaluate("() => audios.find(a => a.user === 'A01' && a.app === 'セリフをいいましょう').id")
         await sp.locator(f'[data-aud="{sid}"]').click(); await sp.wait_for_timeout(1500)
         check("設定どおり：再生すると ピッチだけ 開く（大きさ・スペクトログラムは 出さない）", await sp.locator(f'[data-detbox="{sid}"]:not([hidden])').count() == 1 and await sp.locator(f'[data-detbox="{sid}"] canvas').count() == 1 and await sp.locator(f'[data-detbox="{sid}"] [data-curve="f0"]').count() == 1)
+        dtx = await sp.inner_text(f'[data-detbox="{sid}"]')
+        check("ピッチの 所に 声の 質（ジッター・シマー・HNR・CPP）", all(k in dtx for k in ["ジッター", "シマー", "HNR", "CPP"]), dtx[:200])
         LG = await sp.evaluate("() => { const keep = menus._staff; menus._staff = { extra: { rhassei: ['wave', 'detail'], rserifu2: ['wave', 'detail', 'tx'] } }; const r = { hs: [...recCfg('声を出そう（発声）')].sort(), sf: [...recCfg('セリフをいいましょう')].sort() }; menus._staff = keep; return r; }")
         check("前の版の 設定（detail）も 読める", LG == {"hs": ["loud", "pitch", "spec", "wave"], "sf": ["loud", "pitch", "tx", "wave"]}, LG)
         await sp.locator(f'[data-aud="{sid}"]').click()
