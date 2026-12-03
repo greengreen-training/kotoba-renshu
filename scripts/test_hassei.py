@@ -42,9 +42,9 @@ with sync_playwright() as p:
     check("記録の書き方（のばす声：8.0秒）", m["label"] == "のばす声：8.0秒", m["label"])
     # しゅるいと 難しさの 画面
     types = pg.evaluate("() => APP.types.map(t => t.key)")
-    check("しゅるい：のばす・大きな・高低・パタカ・まぜる", types == ["long", "loud", "pitch", "pataka", "mix"], types)
+    check("しゅるい：声のモニター・のばす・大きな・高低・パタカ・まぜる", types == ["free", "long", "loud", "pitch", "pataka", "mix"], types)
     # 難しさは 出さない。課題の ボタンを 押すと すぐ 始まる
-    check("はじめの画面：難しさなし・課題が5つ", pg.locator(".level[data-lv]").count() == 0 and pg.locator(".level[data-type]").count() == 5 and not pg.locator("#typeBox").is_visible(), pg.locator(".level").count())
+    check("はじめの画面：難しさなし・モニターと課題で6つ", pg.locator(".level[data-lv]").count() == 0 and pg.locator(".level[data-type]").count() == 6 and not pg.locator("#typeBox").is_visible(), pg.locator(".level").count())
     pg.click('.level[data-type="pataka"]'); pg.wait_for_timeout(300)
     st = pg.evaluate("() => ({ quiz: !document.getElementById('quiz').hidden, type: S.type, words: S.qs.map(q => q.s) })")
     check("課題を押すと すぐ始まる（パタカ：パ・タ・カ・パタカ）", st["quiz"] and st["type"] == "pataka" and st["words"][:4] == ["パ", "タ", "カ", "パタカ"], st)
