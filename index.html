@@ -54,6 +54,18 @@ h1,h2,h3,p{margin:0}
 .lead{display:grid;gap:2px}
 /* 個人別メニュー（職員が決めた練習だけを出す） */
 .plan{display:grid;gap:12px}
+.fb-box{display:grid;gap:10px;padding:14px 16px;border-radius:18px;background:#eef6ff;border:2px solid #2a78d6}
+.fb-box h2{margin:0;font-family:var(--font-display);font-weight:900;font-size:22px;line-height:1.7;color:#1d4f86;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.fb-box h2 .new{font-size:15px;background:#c0392b;color:#fff;border-radius:999px;padding:0 10px}
+.fb-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.fb-item{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;align-items:center;background:#fff;border-radius:14px;padding:10px 12px;border:2px solid #cfe0f5}
+.fb-item.new{border-color:#c0392b}
+.fb-item .mk{grid-row:1/span 3;font-size:40px;font-weight:900;line-height:1;width:1.2em;text-align:center}
+.fb-item .mk.o{color:#2b7a4b}.fb-item .mk.t{color:#c98a00}.fb-item .mk.x{color:#c0392b}
+.fb-item .what{font-size:15px;color:var(--muted);line-height:1.6}
+.fb-item .cm{font-size:20px;font-weight:700;line-height:1.7}
+.fb-item .play{justify-self:start;min-height:48px;padding:0 16px;border-radius:999px;border:0;background:#2a78d6;color:#fff;font-weight:700;font-size:17px}
+.fb-seen{justify-self:start;min-height:52px;padding:0 22px;border-radius:999px;border:2px solid #1d4f86;background:#fff;color:#1d4f86;font-weight:900;font-size:18px}
 .fk-box{display:grid;gap:10px;padding:14px 16px;border-radius:18px;background:#fff8ee;border:2px solid #e08a1e}
 .fk-box h2{margin:0;font-family:var(--font-display);font-weight:900;font-size:22px;line-height:1.7;color:#8a4500}
 .fk-box small{font-size:15px;color:#6b4a24;line-height:1.8}
@@ -233,6 +245,7 @@ h1,h2,h3,p{margin:0}
       <span class="me-state" id="meState"></span>
     </div>
 
+    <section class="fb-box" id="fbBox" hidden aria-labelledby="fbTitle"></section>
     <section class="fk-box" id="fkBox" hidden aria-labelledby="fkTitle"></section>
     <section class="plan" id="planBox" hidden aria-labelledby="planTitle"></section>
 
@@ -477,7 +490,7 @@ h1,h2,h3,p{margin:0}
     </section>
 
     <p class="note">練習の記録（さいこう点・設定など）は、この端末のブラウザに保存されます。職員から受け取った個人用リンク・施設のタブレット用リンクで開いたときは、1回（10問）ごとの成績が職員に自動で送られます。</p>
-    <p class="ver" id="appVer">版 2026-12-01 11:27</p>
+    <p class="ver" id="appVer">版 2026-12-03 20:14</p>
   </div>
 </main>
 
@@ -801,7 +814,10 @@ const PLAN = (() => {
   const key = id => 'gg.plan.' + id;
   const cleanTopics = a => (Array.isArray(a) ? a : []).map(t => String(t == null ? '' : t).slice(0, 40)).filter(Boolean).slice(0, 60);
   const okDue = v => /^\d{4}-\d{2}-\d{2}$/.test(String(v || '')) ? String(v) : '';
-  const okRep = v => /^w[0-6]$/.test(String(v || '')) ? String(v) : '';   // くり返し：w1＝毎週 月曜はじまり（0＝日曜〜6＝土曜）
+  const okRep = v => /^w[0-6]$/.test(String(v || '')) ? String(v) : '';
+  /* 職員からの ひとこと（録音の 評価）：新しい 20こ まで */
+  const okFb = a => (Array.isArray(a) ? a : []).slice(0, 20).map(x => ({ id: String(x.id || ''), at: String(x.at || ''), app: String(x.app || '').slice(0, 40), label: String(x.label || '').slice(0, 80),
+    mark: ['〇', '△', '×'].includes(x.mark) ? x.mark : '', comment: String(x.comment || '').replace(/^'/, '').slice(0, 300), fat: String(x.fat || '') })).filter(x => x.id && (x.mark || x.comment));   // くり返し：w1＝毎週 月曜はじまり（0＝日曜〜6＝土曜）
   /* 宿題：topics＝お題、times＝やる回数、done＝受け取り先が数えた「やった回数」（メニューの順） */
   function clean(a, done) {
     const d = Array.isArray(done) ? done : [];
@@ -829,7 +845,7 @@ const PLAN = (() => {
       const v = JSON.parse(localStorage.getItem(key(id)));
       if (!v || !Array.isArray(v.items)) return null;
       const c = clean(v.items, v.done);
-      return { items: c.items, done: c.done, at: v.at || '', voice: v.voice === true, due: okDue(v.due), repeat: okRep(v.repeat) };
+      return { items: c.items, done: c.done, at: v.at || '', voice: v.voice === true, due: okDue(v.due), repeat: okRep(v.repeat), fb: okFb(v.fb) };
     } catch (e) { return null; }
   }
   async function load(id) {
@@ -839,7 +855,7 @@ const PLAN = (() => {
       const j = await res.json();
       if (j && j.ok && j.menu) {
         const c = clean(j.items, j.done);
-        const v = { items: c.items, done: c.done, at: String(j.at || ''), voice: j.voice === true, due: okDue(j.due), repeat: okRep(j.extra && j.extra.repeat) };
+        const v = { items: c.items, done: c.done, at: String(j.at || ''), voice: j.voice === true, due: okDue(j.due), repeat: okRep(j.extra && j.extra.repeat), fb: okFb(j.fb) };
         try { localStorage.setItem(key(id), JSON.stringify(v)); } catch (e) {}
         return Object.assign({ _net: true }, v);   // _net：受け取り先から いま 読めた（録音を送るかの判断に使う）
       }
@@ -930,8 +946,41 @@ function renderFk() {
     wrap.appendChild(b);
   });
 }
+/* ---------- 職員からの ひとこと（録音の 評価）。［見ました］で 新しい 印を 消す（この端末に 覚える） ---------- */
+let fbPlayer = null;
+function renderFbBox() {
+  const box = $('fbBox'); if (!box) return;
+  const id = SEND.who(), p = id ? PLAN.get(id) : null, list = (p && p.fb) || [];
+  if (!list.length) { box.hidden = true; box.innerHTML = ''; return; }
+  let seen = []; try { seen = JSON.parse(localStorage.getItem('gg.fbseen.' + id) || '[]'); } catch (e) {}
+  const nNew = list.filter(x => !seen.includes(x.id + x.fat)).length;
+  box.hidden = false;
+  box.innerHTML = `<h2 id="fbTitle"><ruby>職員<rt>しょくいん</rt></ruby>からの ひとこと${nNew ? `<span class="new">あたらしい ${nNew}</span>` : ''}</h2><ul class="fb-list"></ul>`
+    + (nNew ? '<button class="fb-seen" type="button" id="fbSeen"><ruby>見<rt>み</rt></ruby>ました</button>' : '');
+  const ul = box.querySelector('.fb-list');
+  list.slice(0, 3).forEach(x => {
+    const li = document.createElement('li'), d = x.at ? new Date(x.at) : null;
+    li.className = 'fb-item' + (seen.includes(x.id + x.fat) ? '' : ' new');
+    li.innerHTML = `<span class="mk ${x.mark === '〇' ? 'o' : x.mark === '△' ? 't' : 'x'}">${x.mark || '💬'}</span><span class="what"></span><span class="cm"></span>
+      <button class="play" type="button">▶ <ruby>自分<rt>じぶん</rt></ruby>の <ruby>声<rt>こえ</rt></ruby>を <ruby>聞<rt>き</rt></ruby>く</button>`;
+    li.querySelector('.what').textContent = (d && !isNaN(d) ? (d.getMonth() + 1) + '月' + d.getDate() + '日　' : '') + x.app + (x.label ? '・' + x.label : '');
+    li.querySelector('.cm').textContent = x.comment || '';
+    li.querySelector('.play').addEventListener('click', async e => {
+      const b = e.currentTarget; if (fbPlayer) { try { fbPlayer.pause(); } catch (er) {} fbPlayer = null; }
+      b.disabled = true; const t = b.innerHTML; b.textContent = 'よみこみ中…';
+      try { const j = await (await fetch(SEND.url + '?menu=' + encodeURIComponent(id) + '&audio=' + encodeURIComponent(x.id), { cache: 'no-store' })).json();
+        if (!j.ok) throw 0; const bin = atob(j.data), arr = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+        fbPlayer = new Audio(URL.createObjectURL(new Blob([arr], { type: j.mime || 'audio/webm' }))); await fbPlayer.play(); b.innerHTML = t; }
+      catch (er) { b.textContent = 'きけませんでした'; setTimeout(() => { b.innerHTML = t; }, 2500); }
+      b.disabled = false;
+    });
+    ul.appendChild(li);
+  });
+  const sb = $('fbSeen'); if (sb) sb.addEventListener('click', () => { try { localStorage.setItem('gg.fbseen.' + id, JSON.stringify(list.map(x => x.id + x.fat))); } catch (e) {} renderFbBox(); });
+}
 function renderPlan() {
   renderFk();
+  renderFbBox();
   const p = activePlan(), box = $('planBox'), id = SEND.who();
   const hw = hasHW(p);
   const counts = p ? p.items.map((it, i) => HW.count(id, p, i)) : [];
