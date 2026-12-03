@@ -23,6 +23,11 @@
 .r-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
 .r-name{font-family:var(--font-display);font-weight:900;font-size:34px;color:var(--green);line-height:1.4}
 .kana{display:flex;justify-content:center;gap:clamp(6px,2vw,16px);margin:6px 0 22px}
+.kana.two{flex-direction:column;align-items:stretch;gap:12px}
+.kana-line{display:flex;justify-content:center;gap:clamp(6px,2vw,16px)}
+.kana.two span{font-size:clamp(40px,9vw,84px)}
+.nav #nextBtn[data-rnd="1"],.nav #nextBtn[data-rnd="2"]{grid-column:1 / -1;flex:1 1 100%;width:100%;max-width:none}
+.rowbtn.rnd{background:#fff6dc;border-color:#e3a325;box-shadow:0 4px 0 #e3c48a}
 .kana span{flex:1 1 0;max-width:150px;aspect-ratio:1/1.08;display:grid;place-items:center;background:var(--card);border:3px solid var(--green);border-radius:20px;font-size:clamp(48px,11vw,104px);font-weight:700;line-height:1}
 .ctrl{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:24px}
 .big{width:190px;height:190px;border-radius:50%;border:0;color:#fff;font-weight:900;font-size:26px;display:grid;place-items:center;line-height:1.35;text-align:center;font-family:var(--font-display)}
@@ -77,8 +82,10 @@ label.big{cursor:pointer;position:relative}
       <h1 class="t-name"><ruby>五十音<rt>ごじゅうおん</rt></ruby>れんしゅう<span class="t-grade"><ruby>録音<rt>ろくおん</rt></ruby></span></h1>
     </header>
     <p class="t-lead"><ruby>行<rt>ぎょう</rt></ruby>を えらんで、<ruby>声<rt>こえ</rt></ruby>に <ruby>出<rt>だ</rt></ruby>して <ruby>読<rt>よ</rt></ruby>みます。<ruby>録音<rt>ろくおん</rt></ruby>して、<ruby>自分<rt>じぶん</rt></ruby>の <ruby>声<rt>こえ</rt></ruby>を <ruby>聞<rt>き</rt></ruby>き<ruby>返<rt>かえ</rt></ruby>せます。</p>
-    <p class="sec"><ruby>行<rt>ぎょう</rt></ruby>を えらんで ください</p>
+    <div id="rndBox" hidden><p class="sec">ランダム</p><div class="rows" id="rndRows"></div></div>
+    <p class="sec" id="rowsSec"><ruby>行<rt>ぎょう</rt></ruby>を えらんで ください</p>
     <div class="rows" id="rows"></div>
+    <div id="danBox" hidden><p class="sec">あかさたな・はまやらわ</p><div class="rows" id="rowsDan"></div></div>
     <div id="dakuBox" hidden><p class="sec"><ruby>濁音<rt>だくおん</rt></ruby>・<ruby>半濁音<rt>はんだくおん</rt></ruby></p><div class="rows" id="rowsD"></div></div>
     <p class="toggle"><button class="small-btn" id="dakuBtn" type="button"></button></p>
     <p class="note" id="storeNote"></p>
@@ -113,7 +120,11 @@ const ROWS = [
   { id:'ga', name:'が行', k:['が','ぎ','ぐ','げ','ご'], daku:true }, { id:'za', name:'ざ行', k:['ざ','じ','ず','ぜ','ぞ'], daku:true },
   { id:'da', name:'だ行', k:['だ','ぢ','づ','で','ど'], daku:true }, { id:'ba', name:'ば行', k:['ば','び','ぶ','べ','ぼ'], daku:true },
   { id:'pa', name:'ぱ行', k:['ぱ','ぴ','ぷ','ぺ','ぽ'], daku:true },
+  /* 段（各行の はじめの 字）。2026-12-03 足した */
+  { id:'dan1', name:'あかさたな', k:['あ','か','さ','た','な'], dan:true }, { id:'dan2', name:'はまやらわ', k:['は','ま','や','ら','わ'], dan:true },
 ];
+/* ランダム：行が ランダムに 出る（1行・2行。2行は となりで なくても よい）。お題の 名前は rnd1・rnd2 */
+const RND = [{ id:'rnd1', name:'ランダム（1行）', n:1 }, { id:'rnd2', name:'ランダム（2行）', n:2 }];
 const KEEP = 30, MAX_SEC = 60, MAX_BYTES = 14 * 1024 * 1024;
 /* 職員が「声も送る」にした人は、録った声をメニューに渡す（メニューが職員へ送る） */
 /* 録った声はメニューに渡す（職員へ送るかは、メニューが「声も送る」の設定で決める） */
@@ -164,12 +175,27 @@ const DB = (() => {
 
 /* ---------- 状態 ---------- */
 const S = { recs: [], rowId: 'a', daku: !!lsGet(DAKU_KEY, false), busy: false, playing: '', armed: '' };
-const row = id => ROWS.find(r => r.id === id);
-/* 職員が決めた行（宿題のお題）だけを出す */
-const MYROWS = (f => (f && Array.isArray(f.topics) ? ROWS.filter(r => f.topics.map(String).includes(r.id)) : []))(window.GG_FIX);
-const visible = () => MYROWS.length ? MYROWS : ROWS.filter(r => S.daku || !r.daku);
+const VROWS = new Map();   // ランダムで 作った 行（その場だけ）
+const row = id => ROWS.find(r => r.id === id) || VROWS.get(id);
+/* 職員が決めた行（宿題のお題）だけを出す。ランダム（rnd1・rnd2）も えらべる */
+const FIXT = (f => (f && Array.isArray(f.topics) ? f.topics.map(String) : []))(window.GG_FIX);
+const MYROWS = ROWS.filter(r => FIXT.includes(r.id));
+const MYRND = RND.filter(x => FIXT.includes(x.id));
+const visible = () => { const cur = row(S.rowId), dan = !!(cur && cur.dan), base = MYROWS.length ? MYROWS : ROWS.filter(r => S.daku || !r.daku || r.dan); return base.filter(r => !!r.dan === dan); };
+/* ランダムの 元に する 行：決められた 行が あれば その中、なければ 清音（濁音を 出して いれば 濁音も）の 行 */
+const rndPool = () => (MYROWS.filter(r => !r.dan).length >= 2 ? MYROWS.filter(r => !r.dan) : ROWS.filter(r => !r.dan && (S.daku || !r.daku)));
+function makeRandom(n, avoid) {
+  const pool = rndPool().slice();
+  for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+  let pick = pool.slice(0, n);
+  if (avoid && pool.length > n && pick.map(r => r.id).join('+') === avoid) pick = pool.slice(n, n * 2).length === n ? pool.slice(n, n * 2) : pool.slice(1, n + 1);
+  const id = 'r' + n + ':' + pick.map(r => r.id).join('+');
+  const v = { id, name: (n === 1 ? 'ランダム：' : 'ランダム 2行：') + pick.map(r => r.name).join('・'), k: [].concat(...pick.map(r => r.k)), rows: pick, rnd: n };
+  VROWS.set(id, v);
+  return v;
+}
 const recsOf = rid => S.recs.filter(r => r.row === rid).sort((a, b) => b.at - a.at);
-async function reload() { S.recs = (await DB.list()).filter(r => (r.user || '') === WHO && row(r.row)); }
+async function reload() { S.recs = (await DB.list()).filter(r => (r.user || '') === WHO && (row(r.row) || /^r[12]:/.test(r.row))); }
 
 /* ---------- 再生 ---------- */
 let audio = null, audioUrl = '';
@@ -201,8 +227,9 @@ async function save(blob, dur, mime) {
     if (old.length) { await DB.del(old); await reload(); }
     setStatus('ok', '保存[ほぞん]しました ✓　「聞[き]く」で 聞[き]けます');
     /* 職員へは「練習した」記録だけ（声は送らない） */
-    try { window.parent.postMessage({ gg: 'result', typeName: r.name, levelName: '録音', score: 1, max: 0, marks: '', items: [r.k.join('')], sec: Math.round(dur || 0) }, '*'); } catch (e) {}
-    { try { window.parent.postMessage({ gg: 'audio', blob, mime: meta.mime, dur: dur || 0, label: r.name + '（' + r.k.join('') + '）' }, '*'); } catch (e) {} }
+    const tName = r.rnd ? 'ランダム（' + r.rnd + '行）' : r.name, kk = r.rows ? r.rows.map(x => x.k.join('')).join('／') : r.k.join('');
+    try { window.parent.postMessage({ gg: 'result', typeName: tName, levelName: '録音', score: 1, max: 0, marks: '', items: [r.rows ? r.rows.map(x => x.name).join('・') + '（' + kk + '）' : kk], sec: Math.round(dur || 0) }, '*'); } catch (e) {}
+    { try { window.parent.postMessage({ gg: 'audio', blob, mime: meta.mime, dur: dur || 0, label: (r.rows ? r.rows.map(x => x.name).join('・') : r.name) + '（' + kk + '）' }, '*'); } catch (e) {} }
   } catch (e) {
     setStatus('err', '保存[ほぞん]できませんでした（端末[たんまつ]の 空[あ]きが 少[すく]ない かも しれません）。');
   }
@@ -239,8 +266,14 @@ function rowBtn(r) {
   return `<button class="rowbtn" type="button" data-row="${r.id}"><span class="nm">${r.name}</span><span class="ks">${r.k.join('')}</span>${today ? '<span class="done">今日 ✓</span>' : ''}</button>`;
 }
 function renderHome() {
-  const base = MYROWS.length ? MYROWS : ROWS;
-  $('rows').innerHTML = base.filter(r => !r.daku).map(rowBtn).join('');
+  const base = MYROWS.length ? MYROWS : (MYRND.length ? [] : ROWS);
+  const rnd = MYROWS.length || MYRND.length ? MYRND : RND;
+  $('rndBox').hidden = !rnd.length;
+  $('rndRows').innerHTML = rnd.map(x => `<button class="rowbtn rnd" type="button" data-rnd="${x.n}"><span class="nm">🎲 ${x.name}</span><span class="ks">${R(x.n === 1 ? '行[ぎょう]が ランダムに 出[で]ます' : '2つの 行[ぎょう]が ランダムに 出[で]ます')}</span></button>`).join('');
+  $('danBox').hidden = !base.some(r => r.dan);
+  $('rowsDan').innerHTML = base.filter(r => r.dan).map(rowBtn).join('');
+  $('rows').innerHTML = base.filter(r => !r.daku && !r.dan).map(rowBtn).join('');
+  $('rowsSec').hidden = !base.some(r => !r.daku && !r.dan);
   $('rowsD').innerHTML = base.filter(r => r.daku).map(rowBtn).join('');
   $('dakuBox').hidden = MYROWS.length ? !MYROWS.some(r => r.daku) : !S.daku;
   $('dakuBtn').hidden = !!MYROWS.length;
@@ -254,7 +287,8 @@ function renderRow(fromError) {
   const vr = visible(), i = vr.findIndex(x => x.id === r.id), prev = vr[i - 1], next = vr[i + 1];
   const recording = REC.busy(), lock = recording || S.busy;
   $('rName').textContent = r.name;
-  $('kana').innerHTML = r.k.map(k => `<span>${k}</span>`).join('');
+  $('kana').innerHTML = r.rows ? r.rows.map(x => `<div class="kana-line">${x.k.map(k => `<span>${k}</span>`).join('')}</div>`).join('') : r.k.map(k => `<span>${k}</span>`).join('');
+  $('kana').classList.toggle('two', !!(r.rows && r.rows.length > 1));
   $('kana').setAttribute('aria-label', r.k.join(' '));
   const recBtn = S.busy ? `<button class="big rec" type="button" disabled><span>${R('保存中[ほぞんちゅう]…')}</span></button>`
     : !fileFallback ? `<button class="big ${recording ? 'stop' : 'rec'}" type="button" id="recBtn"><span><span class="ic" aria-hidden="true">${recording ? '■' : '●'}</span>${recording ? 'とめる' : R('録音[ろくおん]する')}</span></button>`
@@ -263,8 +297,10 @@ function renderRow(fromError) {
   $('ctrl').innerHTML = recBtn + playBtn;
   const today = list.filter(x => isToday(x.at)).length;
   $('count').innerHTML = R(`今日[きょう]の 録音[ろくおん] ${today}回[かい]　／　ぜんぶで ${list.length}回[かい]`);
+  $('prevBtn').hidden = !!r.rnd;
   $('prevBtn').innerHTML = '← ' + (prev ? prev.name : R('前[まえ]の 行[ぎょう]')); $('prevBtn').disabled = !prev || lock; $('prevBtn').dataset.row = prev ? prev.id : '';
-  $('nextBtn').innerHTML = (next ? next.name : R('次[つぎ]の 行[ぎょう]')) + ' →'; $('nextBtn').disabled = !next || lock; $('nextBtn').dataset.row = next ? next.id : '';
+  if (r.rnd) { $('nextBtn').innerHTML = '🎲 ' + R('べつの 行[ぎょう]で もう一度[いちど]'); $('nextBtn').disabled = lock; $('nextBtn').dataset.row = ''; $('nextBtn').dataset.rnd = r.rnd; }
+  else { $('nextBtn').innerHTML = (next ? next.name : R('次[つぎ]の 行[ぎょう]')) + ' →'; $('nextBtn').disabled = !next || lock; $('nextBtn').dataset.row = next ? next.id : ''; $('nextBtn').dataset.rnd = ''; }
   $('toHome').disabled = lock;
   const t = $('takes');
   t.hidden = !list.length;
@@ -277,6 +313,7 @@ function openRow(id) { if (!row(id)) return; stopPlay(); S.rowId = id; S.armed =
 function goHome() { stopPlay(); S.armed = ''; $('row').hidden = true; $('home').hidden = false; renderHome(); window.scrollTo(0, 0); }
 
 document.addEventListener('click', async e => {
+  const rr = e.target.closest('[data-rnd]'); if (rr && !rr.disabled && rr.dataset.rnd) { const cur = row(S.rowId); openRow(makeRandom(Number(rr.dataset.rnd), cur && cur.rows ? cur.rows.map(x => x.id).join('+') : '').id); return; }
   const rb = e.target.closest('.rowbtn'); if (rb) { openRow(rb.dataset.row); return; }
   if (e.target.closest('#dakuBtn')) { S.daku = !S.daku; lsSet(DAKU_KEY, S.daku); renderHome(); return; }
   if (e.target.closest('#toHome')) { if (!REC.busy() && !S.busy) goHome(); return; }

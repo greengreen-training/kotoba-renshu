@@ -41,7 +41,8 @@ const out = {
   goso: { byType: true, groups: [
     ...['easy', 'normal', 'hard'].map((lv, n) => ({ type: 'cat', name: 'カテゴリ：' + ['簡単', '普通', '難しい'][n] + 'で 出る お題', items: goso.CATS[lv].map(c => ['cat:' + P(c[0]), P(c[0])]) })),
     ...['easy', 'normal', 'hard'].map((lv, n) => ({ type: 'onset', name: '語頭音：' + ['簡単', '普通', '難しい'][n] + 'で 出る 音', items: goso.ONSETS[lv].map(k => ['onset:' + k, k]) })) ] },
-  gojuonrec: { groups: [{ name: '清音', items: rows.ROWS.filter(x => !x.daku).map(x => [x.id, x.name]) }, { name: '濁音・半濁音', items: rows.ROWS.filter(x => x.daku).map(x => [x.id, x.name]) }] },
+  gojuonrec: { groups: [{ name: '清音', items: rows.ROWS.filter(x => !x.daku && !x.dan).map(x => [x.id, x.name]) }, { name: '濁音・半濁音', items: rows.ROWS.filter(x => x.daku).map(x => [x.id, x.name]) },
+    { name: 'あかさたな・はまやらわ', items: rows.ROWS.filter(x => x.dan).map(x => [x.id, x.name]) }, { name: 'ランダム（行が ランダムに 出る）', items: [['rnd1', 'ランダム（1行）'], ['rnd2', 'ランダム（2行）']] }] },
   aisatsu: { groups: [{ name: '場面', items: ais.STAGES.map(x => [x.id, x.title]) }] },
 };
 // uniqueness check
