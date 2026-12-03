@@ -1,0 +1,7 @@
+/* 一文字を言おう・2モーラのことば：大きな 字 */
+.sw-wrap{display:grid;justify-items:center;gap:6px;padding:10px 0}
+.sw-big{font-family:var(--font-display);font-weight:900;font-size:clamp(120px,34vw,220px);line-height:1.15;color:var(--ink);background:var(--card);border:4px solid var(--line);border-radius:28px;min-width:1.4em;padding:0 .2em;text-align:center}
+.sw-big.word{font-size:clamp(84px,22vw,160px);letter-spacing:.06em}
+.sw-big ruby rt{font-size:.3em;letter-spacing:0}
+.sw-sub{font-size:20px;color:var(--muted)}
+.sw-note{text-align:center;font-size:18px;color:var(--muted);margin:0}

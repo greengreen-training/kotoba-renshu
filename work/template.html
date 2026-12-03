@@ -338,6 +338,24 @@ h1,h2,h3,p{margin:0}
           </span>
           <span class="go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
         </button>
+        <button class="app" type="button" data-app="onseki">
+          <span class="leaf dark" style="--i:5" aria-hidden="true">あ</span>
+          <span>
+            <span class="app-name"><ruby>一文字<rt>ひともじ</rt></ruby>を <ruby>言<rt>い</rt></ruby>おう <span class="grade"><ruby>録音<rt>ろくおん</rt></ruby></span></span>
+            <span class="app-desc"><ruby>大<rt>おお</rt></ruby>きく <ruby>出<rt>で</rt></ruby>た ひらがな 1<ruby>字<rt>じ</rt></ruby>を <ruby>声<rt>こえ</rt></ruby>に <ruby>出<rt>だ</rt></ruby>して <ruby>言<rt>い</rt></ruby>います。</span>
+            <span class="chips"><span class="chip">10問</span><span class="chip">録音</span><span class="chip">お手本あり</span></span>
+          </span>
+          <span class="go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        </button>
+        <button class="app" type="button" data-app="tango2">
+          <span class="leaf light two" style="--i:6" aria-hidden="true">いぬ</span>
+          <span>
+            <span class="app-name">2<ruby>音<rt>おん</rt></ruby>の ことばを <ruby>言<rt>い</rt></ruby>おう <span class="grade"><ruby>録音<rt>ろくおん</rt></ruby></span></span>
+            <span class="app-desc">「いぬ」「ねこ」の ような ことばを <ruby>見<rt>み</rt></ruby>て、<ruby>声<rt>こえ</rt></ruby>に <ruby>出<rt>だ</rt></ruby>して <ruby>言<rt>い</rt></ruby>います。</span>
+            <span class="chips"><span class="chip">10問</span><span class="chip">録音</span><span class="chip">お手本あり</span></span>
+          </span>
+          <span class="go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        </button>
         <button class="app" type="button" data-app="narabe">
           <span class="leaf light two" style="--i:5" aria-hidden="true">ねこ</span>
           <span>
@@ -588,6 +606,8 @@ const APPS = {
   eawase:   { title:'絵合わせ', busy: QUIZ },
   oto2:     { title:'音を選ぶ練習（上級）', busy: QUIZ },
   gojuonrec:{ title:'五十音れんしゅう（録音）', busy: d => !!(d.body && d.body.dataset.rec === '1') },
+  onseki:   { title:'一文字を言おう（録音）', busy: d => QUIZ(d) || !!(d.querySelector('.rec-btn.on')) },
+  tango2:   { title:'2音のことばを言おう（録音）', busy: d => QUIZ(d) || !!(d.querySelector('.rec-btn.on')) },
   serifu2:  { title:'セリフをいいましょう', busy: QUIZ },
   goso:     { title:'語想起タイムアタック', busy: d => { const p = d.getElementById('play'); return !!p && !p.hidden; } },
   bun:      { title:'文をつくろう', busy: QUIZ },
@@ -1302,7 +1322,7 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
     問題は各アプリの最初のほう（DATA／DIFFS／EASY・NORMAL・HARD／MS など）にあります。
   data-app：eawase＝絵合わせ／onin＝音を選ぶ練習／gojuon＝50音ならべ／narabe＝ことば並べ替え（初級）／narabe2＝ことば並べ替え（上級）／nakama＝仲間えらび／
             fusen＝風船ことば／setsumei＝説明ことば／meishi＝名詞の練習／joshi＝助詞の練習／doushi＝動詞の練習／doushi2＝動詞の練習（上級）／serifu＝セリフをえらびましょう／
-            bun＝文をつくろう（録音）／hassei＝声を出そう（発声・録音）／goso＝語想起タイムアタック（録音）／oto2＝音を選ぶ練習（上級）／gojuonrec＝五十音れんしゅう（録音）／meishirec＝名詞の練習（録音）／doushirec＝動詞の練習（録音）／serifu2＝セリフをいいましょう（録音）／aisatsu＝挨拶語のトレーニング（録音。絵は images フォルダ）
+            bun＝文をつくろう（録音）／hassei＝声を出そう（発声・録音）／goso＝語想起タイムアタック（録音）／oto2＝音を選ぶ練習（上級）／gojuonrec＝五十音れんしゅう（録音）／onseki＝一文字を言おう（録音）／tango2＝2音のことばを言おう（録音）／meishirec＝名詞の練習（録音）／doushirec＝動詞の練習（録音）／serifu2＝セリフをいいましょう（録音）／aisatsu＝挨拶語のトレーニング（録音。絵は images フォルダ）
 ====================================================================== -->
 @@APP_SOURCES@@
 </body>

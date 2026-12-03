@@ -23,6 +23,7 @@ serifu_js = rd(f"{N}/apps/serifu.js")
 serifu_data = serifu_js[:serifu_js.index("const SL =")]
 assert "const SCENES" in serifu_data and "function sceneHTML" in serifu_data and "function speakJa" in serifu_data
 rec_js = rd(f"{N}/rec.js")
+sayword_js = rd(f"{N}/apps/sayword.js")   # 見て 声に 出して 言う 練習の 共通（一文字・2モーラのことば）
 sayrec_js = rd(f"{N}/apps/sayrec.js")   # 文を 声に 出して 言う 練習の 共通（名詞・動詞の 録音版）
 meishi_js = rd(f"{N}/apps/meishi.js")
 meishi_data = meishi_js[:meishi_js.index("/* 文を画面用にする")]
@@ -78,6 +79,12 @@ APPS = {
  "doushirec": dict(js=f"{N}/apps/doushirec.js", css=[f"{N}/ports/doushi.css", f"{N}/apps/serifu2.css"], plain="動詞の練習（録音）", title=R("動詞[どうし]の 練習[れんしゅう]") + '<span class="t-grade">' + R("録音[ろくおん]") + '</span>', glyph=SPEECH_GLYPH,
    lead=R("「時計[とけい]を ＿＿」の 空[あ]いている ところに 合[あ]う 動[うご]きの ことばを 入[い]れて、文[ぶん]を ぜんぶ 声[こえ]に 出[だ]して 言[い]う 練習[れんしゅう]です。反対[はんたい]の ことばは 2問[もん] つづけて 出[で]ます。録音[ろくおん]して 聞[き]き返[かえ]せます。"),
    fill={"/*@@DOUSHI_DATA@@*/": dou_data, "/*@@REC@@*/": rec_js, "/*@@SAYREC@@*/": sayrec_js}),
+ "onseki": dict(js=f"{N}/apps/onseki.js", css=[f"{N}/apps/serifu2.css", f"{N}/apps/sayword.css"], plain="一文字を言おう（録音）", title=R("一文字[ひともじ]を 言[い]おう") + '<span class="t-grade">' + R("録音[ろくおん]") + '</span>', glyph="あ",
+   lead=R("大[おお]きく 出[で]た ひらがな 1字[じ]（「あ」など）を 声[こえ]に 出[だ]して 言[い]う 練習[れんしゅう]です。録音[ろくおん]して 自分[じぶん]の 声[こえ]を 聞[き]き返[かえ]し、お手本[てほん]と くらべて「言[い]えた・言[い]えなかった」を つけます。お手本[てほん]を 先[さき]に 聞[き]いて まねして 言[い]えたときは △ です。"),
+   fill={"/*@@REC@@*/": rec_js, "/*@@SAYWORD@@*/": sayword_js}),
+ "tango2": dict(js=f"{N}/apps/tango2.js", css=[f"{N}/apps/serifu2.css", f"{N}/apps/sayword.css"], plain="2音のことばを言おう（録音）", title=R("2音[おん]の ことばを 言[い]おう") + '<span class="t-grade">' + R("録音[ろくおん]") + '</span>', glyph="いぬ",
+   lead=R("「いぬ」「ねこ」の ような、よく 使[つか]う 2つの 音[おと]の ことばを 見[み]て 声[こえ]に 出[だ]して 言[い]う 練習[れんしゅう]です。小[ちい]さい 字[じ]・「ん」・のばす 音[おと]の ない、2つの 音[おと]が ちがう 母音[ぼいん]の ことばだけです。簡単[かんたん]は ひらがな、普通[ふつう]は 漢字[かんじ]と ふりがな、難[むずか]しいは 漢字[かんじ]だけで 出[で]ます。"),
+   fill={"/*@@REC@@*/": rec_js, "/*@@SAYWORD@@*/": sayword_js}),
  "doushi": dict(js=f"{N}/ports/doushi.js", css=f"{N}/ports/doushi.css", plain="動詞の練習", title=R("動詞[どうし]の 練習[れんしゅう]"), glyph="見る",
    lead=R("文[ぶん]に 合[あ]う 動[うご]きの ことばを えらぶ 練習[れんしゅう]です。反対[はんたい]の ことばは 2問[もん] つづけて 出[で]ます。こたえは 1回[かい]で きまります。"),
    fill={"/*@@DOUSHI_DATA@@*/": dou_data}),
