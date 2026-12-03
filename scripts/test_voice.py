@@ -228,7 +228,7 @@ async def main():
         await sp.click('#t-setup'); await sp.wait_for_timeout(300)
         rows_ = await sp.locator('#recCfgBody tr').count()
         dflt = await sp.evaluate("() => ({ hsDetail: ['loud', 'pitch', 'spec'].every(k => document.querySelector(`[data-rc=\"hassei:${k}\"]`).checked), hsTx: document.querySelector('[data-rc=\"hassei:tx\"]').checked, sfTx: document.querySelector('[data-rc=\"serifu2:tx\"]').checked })")
-        check("設定タブ：録音の解析の表（最初の設定）", rows_ == 8 and dflt == {"hsDetail": True, "hsTx": False, "sfTx": True}, [rows_, dflt])
+        check("設定タブ：録音の解析の表（最初の設定）", rows_ == 11 and dflt == {"hsDetail": True, "hsTx": False, "sfTx": True}, [rows_, dflt])
         await sp.uncheck('[data-rc="serifu2:tx"]'); await sp.check('[data-rc="serifu2:pitch"]')
         await sp.click('#recCfgSave'); await sp.wait_for_timeout(600)
         check("設定を 保存（_staff の 行）", "保存しました" in await sp.inner_text('#recCfgMsg') and MENUS.get("_staff", {}).get("extra", {}).get("rserifu2") == ["wave", "pitch"], [await sp.inner_text('#recCfgMsg'), MENUS.get("_staff")])

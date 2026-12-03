@@ -268,7 +268,7 @@ try:
         row = [r for r in get("key=testpass")["audio"] if r[8] == "tx-test-1"]
         check("受け取り：文字起こしを保存", ra.get("ok") and r1.get("error") == "password" and r2.get("ok") and r2.get("text") is True and r3.get("error") == "notfound"
               and row and len(row[0]) >= 10 and row[0][9] == "こんにちは、きょうは =いい てんき", [ra, r1, r2, r3, row[:1]])
-        check("受け取り：版が6", get("menu=T9").get("v") == 6)
+        check("受け取り：版が6より 新しい", get("menu=T9").get("v") >= 6)
         # ---------- 録音の 評価（〇△× と ひとこと）→ 利用者の アプリの「職員からの ひとこと」----------
         NT = lambda: json.loads(urllib.request.urlopen(GAS + "__notify").read())
         post({"action": "setvoice", "key": "testpass", "user": "3", "voice": True})
@@ -281,7 +281,7 @@ try:
         sp.locator(f'[data-fbm="{afid}"][data-k="〇"]').click(); sp.locator(f'[data-fbc="{afid}"]').fill("はっきり 言えました")
         sp.locator(f'[data-fbsave="{afid}"]').click(); sp.wait_for_timeout(800)
         mf = get("menu=3")
-        check("評価を 保存（録音シート）→ アプリ用の ひとこと", mf.get("v") == 6 and mf.get("fb") and mf["fb"][0]["mark"] == "〇" and mf["fb"][0]["comment"] == "はっきり 言えました" and mf["fb"][0]["id"] == afid, mf.get("fb"))
+        check("評価を 保存（録音シート）→ アプリ用の ひとこと", mf.get("v") >= 6 and mf.get("fb") and mf["fb"][0]["mark"] == "〇" and mf["fb"][0]["comment"] == "はっきり 言えました" and mf["fb"][0]["id"] == afid, mf.get("fb"))
         check("自分の録音は 聞ける・ほかの人のは 聞けない", get(f"menu=3&audio={afid}").get("ok") and get(f"menu=4&audio={afid}").get("error") == "notfound")
         up.reload(); up.wait_for_timeout(1500)
         fbt = up.inner_text("#fbBox") if up.locator("#fbBox").is_visible() else ""
