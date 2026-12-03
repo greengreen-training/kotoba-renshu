@@ -192,7 +192,12 @@ async def main():
         check("くわしい解析は 押すまで 出ない", await sp.locator('[data-detbox]:not([hidden])').count() == 0)
         await sp.locator('[data-det]').first.click(); await sp.wait_for_timeout(800)
         dt = await sp.locator('[data-detbox]:not([hidden])').first.inner_text()
-        check("押した録音だけ 声の大きさ・高さが 出る", await sp.locator('[data-detbox]:not([hidden])').count() == 1 and await sp.locator('[data-detbox]:not([hidden]) canvas').count() == 2 and "Hz" in dt and "dB" in dt, dt[:200])
+        check("押した録音だけ 声の大きさ・高さが 出る", await sp.locator('[data-detbox]:not([hidden])').count() == 1 and await sp.locator('[data-detbox]:not([hidden]) canvas').count() == 3 and "Hz" in dt and "dB" in dt and "スペクトログラム" in dt, dt[:200])
+        SP = await sp.evaluate("""() => { const sr = 16000, d = new Float32Array(sr); for (let i = 0; i < d.length; i++) d[i] = .5 * Math.sin(2 * Math.PI * 1000 * i / sr);
+          const S = spectrogram(d, sr, 5000), f = Math.floor(S.n / 2); let best = 0; for (let k = 1; k < S.bins; k++) if (S.mag[f * S.bins + k] > S.mag[f * S.bins + best]) best = k;
+          const cv = document.querySelector('[data-detbox]:not([hidden]) [data-curve="spec"]'), px = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data; let dark = 0; for (let i = 0; i < px.length; i += 4) if (px[i] < 128) dark++;
+          return { peakHz: best * S.fmax / S.bins, fmax: S.fmax, n: S.n, dark }; }""")
+        check("スペクトログラム：1000Hz の 音が 1000Hz に 出る・絵が かける", abs(SP["peakHz"] - 1000) < 40 and 4900 <= SP["fmax"] <= 5100 and 90 <= SP["n"] <= 100 and SP["dark"] > 0, SP)
         await sp.locator('[data-detbox]:not([hidden])').first.screenshot(path=f"{SHOTS}/st_recs_detail.png")
         V = await sp.evaluate("""() => { const sr = 16000, d = new Float32Array(sr * 2), g = new Float32Array(sr * 2);
           for (let i = 0; i < d.length; i++) { const t = i / sr; d[i] = .5 * Math.sin(2 * Math.PI * 200 * t); }
@@ -222,11 +227,11 @@ async def main():
         # ---------- 録音の 解析の 初期設定（設定タブ・_staff の 行に 保存）----------
         await sp.click('#t-setup'); await sp.wait_for_timeout(300)
         rows_ = await sp.locator('#recCfgBody tr').count()
-        dflt = await sp.evaluate("() => ({ hsDetail: document.querySelector('[data-rc=\"hassei:detail\"]').checked, hsTx: document.querySelector('[data-rc=\"hassei:tx\"]').checked, sfTx: document.querySelector('[data-rc=\"serifu2:tx\"]').checked })")
+        dflt = await sp.evaluate("() => ({ hsDetail: ['loud', 'pitch', 'spec'].every(k => document.querySelector(`[data-rc=\"hassei:${k}\"]`).checked), hsTx: document.querySelector('[data-rc=\"hassei:tx\"]').checked, sfTx: document.querySelector('[data-rc=\"serifu2:tx\"]').checked })")
         check("設定タブ：録音の解析の表（最初の設定）", rows_ == 6 and dflt == {"hsDetail": True, "hsTx": False, "sfTx": True}, [rows_, dflt])
-        await sp.uncheck('[data-rc="serifu2:tx"]'); await sp.check('[data-rc="serifu2:detail"]')
+        await sp.uncheck('[data-rc="serifu2:tx"]'); await sp.check('[data-rc="serifu2:pitch"]')
         await sp.click('#recCfgSave'); await sp.wait_for_timeout(600)
-        check("設定を 保存（_staff の 行）", "保存しました" in await sp.inner_text('#recCfgMsg') and MENUS.get("_staff", {}).get("extra", {}).get("rserifu2") == ["wave", "detail"], [await sp.inner_text('#recCfgMsg'), MENUS.get("_staff")])
+        check("設定を 保存（_staff の 行）", "保存しました" in await sp.inner_text('#recCfgMsg') and MENUS.get("_staff", {}).get("extra", {}).get("rserifu2") == ["wave", "pitch"], [await sp.inner_text('#recCfgMsg'), MENUS.get("_staff")])
         await sp.click('#t-data'); await sp.click('#reload'); await sp.wait_for_timeout(800)
         check("職員用の行は 利用者の一覧に 出ない", await sp.locator('.user[data-u="_staff"]').count() == 0 and "_staff" not in await sp.inner_text('#users'))
         await sp.click('.user[data-u="A01"]'); await sp.wait_for_timeout(400)
@@ -234,7 +239,9 @@ async def main():
         check("設定どおり：セリフの録音は 文字起こしの欄なし（ほかは あり）", sf["n"] >= 1 and sf["tx"] == 0 and sf["other"] >= 1, sf)
         sid = await sp.evaluate("() => audios.find(a => a.user === 'A01' && a.app === 'セリフをいいましょう').id")
         await sp.locator(f'[data-aud="{sid}"]').click(); await sp.wait_for_timeout(1500)
-        check("設定どおり：再生すると 声の大きさ・高さも 開く", await sp.locator(f'[data-detbox="{sid}"]:not([hidden])').count() == 1)
+        check("設定どおり：再生すると ピッチだけ 開く（大きさ・スペクトログラムは 出さない）", await sp.locator(f'[data-detbox="{sid}"]:not([hidden])').count() == 1 and await sp.locator(f'[data-detbox="{sid}"] canvas').count() == 1 and await sp.locator(f'[data-detbox="{sid}"] [data-curve="f0"]').count() == 1)
+        LG = await sp.evaluate("() => { const keep = menus._staff; menus._staff = { extra: { rhassei: ['wave', 'detail'], rserifu2: ['wave', 'detail', 'tx'] } }; const r = { hs: [...recCfg('声を出そう（発声）')].sort(), sf: [...recCfg('セリフをいいましょう')].sort() }; menus._staff = keep; return r; }")
+        check("前の版の 設定（detail）も 読める", LG == {"hs": ["loud", "pitch", "spec", "wave"], "sf": ["loud", "pitch", "tx", "wave"]}, LG)
         await sp.locator(f'[data-aud="{sid}"]').click()
         OLDGAS["on"] = True
         await sp.locator('[data-txsave]').first.click(); await sp.wait_for_timeout(600)

@@ -348,6 +348,7 @@ details p{font-size:13px;color:var(--muted);margin-top:4px;word-break:break-all}
 .det{display:grid;gap:6px;margin-top:4px;padding-top:8px;border-top:1.5px dashed var(--line)}
 .det-h{font-weight:700;font-size:14.5px;color:var(--green)}
 .det-cv{width:100%;height:80px;background:#fbfdf9;border:1.5px solid var(--line);border-radius:8px}
+.det-cv.spec-cv{height:160px;background:#fff}
 @media (max-width:640px){ .rec-t thead{display:none} .rec-t tr.rec-a{display:grid;grid-template-columns:1fr 1fr;gap:2px 8px;padding:8px 0;border-bottom:1.5px solid var(--line)} .rec-t tr.rec-a td{border:0;padding:2px 4px} .rec-t td.lbl,.rec-t td.tx,.rec-t td.ops,.rec-t td.fb{grid-column:1/-1;min-width:0} .rec-t tr.ana-row td{display:block} }
 @media (max-width:560px){
   .m-row{grid-template-columns:minmax(0,1fr) auto}
@@ -515,7 +516,7 @@ pre.code{max-height:260px;overflow:auto;background:#f6faf3;border:1.5px solid va
     <div class="box" id="recCfgBox">
       <h2>録音の 解析（最初から 出すもの）</h2>
       <p class="howto">成績タブの 録音の 一覧で、［▶ 聞く］を 押したときに 最初から 出すものと、文字起こしの 欄を 出すかを、録音の 練習ごとに 決めます。どの 職員の 端末でも 同じに なります（スプレッドシートの「メニュー」シートの <code>_staff</code> の 行に 保存）。出さない ものも、録音の 横の［解析］から いつでも 見られます。</p>
-      <div class="tblwrap"><table class="rcfg"><thead><tr><th>録音の 練習</th><th>波形と 話している 区間</th><th>声の 大きさ・高さ</th><th>文字起こしの 欄</th></tr></thead><tbody id="recCfgBody"></tbody></table></div>
+      <div class="tblwrap"><table class="rcfg"><thead><tr><th>録音の 練習</th><th>波形と 話している 区間</th><th>声の 大きさ</th><th>声の 高さ（ピッチ）</th><th>スペクトログラム</th><th>文字起こしの 欄</th></tr></thead><tbody id="recCfgBody"></tbody></table></div>
       <div class="row" style="margin-top:8px"><button class="btn primary" id="recCfgSave" type="button">この 設定を 保存</button><button class="btn small" id="recCfgReset" type="button">最初の 設定に もどす</button><span class="msg" id="recCfgMsg"></span></div>
     </div>
     <div class="box">
@@ -814,7 +815,7 @@ function renderDetail() {
   const ru = $('recUnrated'); if (ru) ru.addEventListener('change', () => { recUnrated = ru.checked; renderDetail(); const r = document.querySelector('.recs'); if (r) r.scrollIntoView({ block: 'start' }); });
   box.querySelectorAll('[data-anaopen]').forEach(b => b.addEventListener('click', async () => { const id = b.dataset.anaopen, row = document.querySelector(`[data-anarow="${CSS.escape(id)}"]`);
     if (row && !row.hidden) { row.hidden = true; return; } const ana = await showAnalysis(id); const a = audios.find(x => x.id === id);
-    if (ana && a && recCfg(a.app).has('detail')) { const db = ana.box.querySelector('[data-det]'); if (db) showDetail(db); } }));
+    const pt = a ? detParts(recCfg(a.app)) : []; if (ana && pt.length) { const db = ana.box.querySelector('[data-det]'); if (db) showDetail(db, pt); } }));
   box.querySelectorAll('[data-asr]').forEach(b => b.addEventListener('click', () => transcribe(b)));
   box.querySelectorAll('[data-txsave]').forEach(b => b.addEventListener('click', () => saveText(b)));
   box.querySelectorAll('[data-txt]').forEach(t => t.addEventListener('input', () => { txDraft.set(t.dataset.txt, t.value); const m = document.querySelector(`[data-txmsg="${CSS.escape(t.dataset.txt)}"]`); if (m) { m.className = 'tx-msg'; m.textContent = 'まだ 保存していません'; } }));
@@ -1120,16 +1121,22 @@ function miniCal(list) {
 
 /* ---------- 録音（声）を聞く ---------- */
 /* ---------- 録音の 解析の 初期設定（設定タブ。「メニュー」シートの _staff の 行の「その他の設定」に 保存） ----------
-   wave：［▶ 聞く］で 波形と 話している 区間を 出す／detail：声の 大きさ・高さも 開く／tx：文字起こしの 欄を 出す。
-   最初は、声を出そうが 波形＋大きさ・高さ（文字起こし なし：松本さんの 決め 2026-12-01）、ほかは 波形＋文字起こし */
+   wave：［▶ 聞く］で 波形と 話している 区間を 出す／loud：声の 大きさ／pitch：声の 高さ（ピッチ）／spec：スペクトログラム／tx：文字起こしの 欄を 出す。
+   最初は、声を出そうが 波形＋大きさ＋ピッチ＋スペクトログラム（文字起こし なし：松本さんの 決め 2026-12-01・12-03）、ほかは 波形＋文字起こし。
+   前の 版で 保存した detail（大きさ・高さ）は loud＋pitch と して 読む（声を出そうは spec も 足す：12-03 の 決め） */
+const REC_COLS = ['wave', 'loud', 'pitch', 'spec', 'tx'], DET_PARTS = ['loud', 'pitch', 'spec'];
 const REC_APPS = [['serifu2', 'セリフをいいましょう'], ['gojuonrec', '五十音れんしゅう（録音）'], ['aisatsu', '挨拶語のトレーニング'], ['bun', '文をつくろう'], ['goso', '語想起タイムアタック'], ['hassei', '声を出そう（発声）']];
-const REC_DEF = id => id === 'hassei' ? ['wave', 'detail'] : ['wave', 'tx'];
+const REC_DEF = id => id === 'hassei' ? ['wave', 'loud', 'pitch', 'spec'] : ['wave', 'tx'];
 const STAFF_ROW = '_staff';
 function recCfg(appName) {
   const ra = REC_APPS.find(x => x[1] === String(appName).replace(/（復習）$/, '')), id = ra ? ra[0] : '';
   const ex = menus && menus[STAFF_ROW] && menus[STAFF_ROW].extra, v = ex && Array.isArray(ex['r' + id]) ? ex['r' + id] : null;
-  return new Set(v || REC_DEF(id));
+  if (!v) return new Set(REC_DEF(id));
+  const c = new Set(v.filter(k => REC_COLS.includes(k)));
+  if (v.includes('detail') && !v.some(k => DET_PARTS.includes(k))) { c.add('loud'); c.add('pitch'); if (id === 'hassei') c.add('spec'); }
+  return c;
 }
+const detParts = c => DET_PARTS.filter(k => c.has(k));
 /* ---------- LINE WORKS への 知らせの 設定（受け取りスクリプトの プロパティに 保存。アドレスは 返ってこない） ---------- */
 function renderNotify() {
   const n = notifyInfo, has = $('ntHas'); if (!has) return;
@@ -1159,7 +1166,7 @@ $('ntSave').addEventListener('click', () => saveNotify(false));
 $('ntTest').addEventListener('click', () => saveNotify(true));
 function renderRecCfg(cfgOverride) {
   const body = $('recCfgBody'); if (!body) return;
-  const cols = ['wave', 'detail', 'tx'];
+  const cols = REC_COLS;
   body.innerHTML = REC_APPS.map(([id, nm]) => { const c = cfgOverride ? new Set(cfgOverride[id]) : recCfg(nm);
     return `<tr><th>${esc(nm)}</th>${cols.map(k => `<td><label class="rc"><input type="checkbox" data-rc="${id}:${k}"${c.has(k) ? ' checked' : ''}><span>出す</span></label></td>`).join('')}</tr>`; }).join('');
   if (menus === null) { $('recCfgMsg').className = 'msg'; $('recCfgMsg').textContent = '成績を 読みこむと、保存した 設定が 出ます。'; }
@@ -1167,7 +1174,7 @@ function renderRecCfg(cfgOverride) {
 async function saveRecCfg() {
   const m = $('recCfgMsg'), u = ls.get(LS.url, ''), key = ls.get(LS.key, '');
   const extra = Object.assign({}, (menus && menus[STAFF_ROW] && menus[STAFF_ROW].extra) || {});
-  REC_APPS.forEach(([id]) => { extra['r' + id] = ['wave', 'detail', 'tx'].filter(k => { const c = document.querySelector(`[data-rc="${id}:${k}"]`); return c && c.checked; }); });
+  REC_APPS.forEach(([id]) => { extra['r' + id] = REC_COLS.filter(k => { const c = document.querySelector(`[data-rc="${id}:${k}"]`); return c && c.checked; }); });
   m.className = 'msg'; m.textContent = '保存しています…';
   try {
     const res = await fetch(u, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'setextra', key, user: STAFF_ROW, extra }) });
@@ -1285,13 +1292,31 @@ async function showAnalysis(id) {
     <div class="ana-k"><span>全体 <b>${s1(A.dur)}</b></span><span>話し始めまで <b>${s1(A.onset)}</b></span><span>話している 時間 <b>${s1(A.speech)}</b></span>
       <span>ポーズ（0.25秒以上の 間） <b>${A.pauses.length}回</b></span><span>ポーズの 平均 <b>${s1(mp)}</b></span><span>いちばん 長い ポーズ <b>${s1(A.pauses.length ? Math.max(...A.pauses) : null)}</b></span></div>
     <p class="note">緑の 所が 話している 区間、赤い 線が いま 再生している 所です。大きさの 目安で 分けているので、まわりの 音が 大きいときは ずれることが あります。</p>
-    <div class="no-print"><button class="btn small" type="button" data-det="${esc(id)}">声の 大きさ・高さを くわしく 見る</button></div>
+    <div class="no-print"><button class="btn small" type="button" data-det="${esc(id)}">声の 大きさ・高さ・スペクトログラムを 見る</button></div>
     <div class="det" data-detbox="${esc(id)}" hidden></div>`;
   const cv = box.querySelector('canvas'); drawWave(cv, r.data, r.sr, A, null);
   const db = box.querySelector('[data-det]'); if (db) db.addEventListener('click', () => showDetail(db));
   return { cv, r, box };
 }
+function drawSpec(cv, S, t) {
+  const w = cv.clientWidth || 600, h = 160, dpr = window.devicePixelRatio || 1;
+  if (cv.width !== Math.round(w * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+  const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
+  if (!S.img && S.n) {   // 1回だけ 画像に する（白＝弱い 〜 黒＝強い。いちばん 強い 所から 70dB 下までを 灰色の 濃さで）
+    const c = document.createElement('canvas'); c.width = S.n; c.height = S.bins;
+    const cx = c.getContext('2d'), im = cx.createImageData(S.n, S.bins), lo = S.top - 70;
+    for (let f = 0; f < S.n; f++) for (let k = 0; k < S.bins; k++) {
+      const v = Math.max(0, Math.min(1, (S.mag[f * S.bins + k] - lo) / 70)), gr = Math.round(255 * (1 - Math.pow(v, 1.6))), p = ((S.bins - 1 - k) * S.n + f) * 4;
+      im.data[p] = gr; im.data[p + 1] = gr; im.data[p + 2] = gr; im.data[p + 3] = 255; }
+    cx.putImageData(im, 0, 0); S.img = c;
+  }
+  if (S.img) { const x0 = (S.hop * 0) / S.dur * w, x1 = Math.min(w, (S.n * S.hop + 0.02) / S.dur * w); g.imageSmoothingEnabled = true; g.drawImage(S.img, x0, 0, x1 - x0, h); }
+  g.font = '10px sans-serif'; g.fillStyle = '#2a78d6'; g.strokeStyle = 'rgba(42,120,214,.35)';
+  [1000, 2000, 3000, 4000].forEach(v => { if (v >= S.fmax) return; const y = h - v / S.fmax * h; g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); g.fillText(v + 'Hz', 2, y - 2); });
+  if (t != null) { g.strokeStyle = '#c0392b'; g.lineWidth = 2; g.beginPath(); g.moveTo(t / S.dur * w, 0); g.lineTo(t / S.dur * w, h); g.stroke(); g.lineWidth = 1; }
+}
 function drawCurve(cv, V, key, t) {
+  if (key === 'spec') { if (V.spec) drawSpec(cv, V.spec, t); return; }
   const w = cv.clientWidth || 600, h = 80, dpr = window.devicePixelRatio || 1;
   if (cv.width !== Math.round(w * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
   const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
@@ -1307,21 +1332,26 @@ function drawCurve(cv, V, key, t) {
   if (t != null) { g.strokeStyle = '#c0392b'; g.lineWidth = 2; g.beginPath(); g.moveTo(t / V.dur * w, 0); g.lineTo(t / V.dur * w, h); g.stroke(); g.lineWidth = 1; }
 }
 const detCache = new Map();
-async function showDetail(b) {
+async function showDetail(b, parts) {
+  const P = new Set(parts && parts.length ? parts : DET_PARTS);
   const id = b.dataset.det, box = document.querySelector(`[data-detbox="${CSS.escape(id)}"]`), r = anaCache.get(id);
   if (!box || !r) return;
-  if (!box.hidden && b.dataset.open === '1') { box.hidden = true; b.dataset.open = ''; b.textContent = '声の 大きさ・高さを くわしく 見る'; return; }
+  if (!box.hidden && b.dataset.open === '1') { box.hidden = true; b.dataset.open = ''; b.textContent = '声の 大きさ・高さ・スペクトログラムを 見る'; return; }
   b.disabled = true; b.textContent = 'しらべています…'; await new Promise(res => setTimeout(res, 30));
   let V = detCache.get(id);
   if (!V) { V = voiceDetail(r.data, r.sr, r.A.segs); detCache.set(id, V); }
+  if (P.has('spec') && !V.spec) V.spec = spectrogram(r.data, r.sr, 5000);
   const f1 = v => v == null ? '—' : (Math.round(v * 10) / 10).toFixed(1), f0 = v => v == null ? '—' : String(Math.round(v));
-  box.innerHTML = `<div class="det-h">声の 大きさ <span class="note">（マイクの いちばん大きい音を 0dB とした 目安。同じ 端末の 録音どうしで くらべてください）</span></div>
+  box.innerHTML = (P.has('loud') ? `<div class="det-h">声の 大きさ <span class="note">（マイクの いちばん大きい音を 0dB とした 目安。同じ 端末の 録音どうしで くらべてください）</span></div>
     <canvas class="det-cv" data-curve="db"></canvas>
-    <div class="ana-k"><span>話している所の 平均 <b>${f1(r.A.segs.length ? V.loud.mean : null)}dB</b></span><span>最大 <b>${f1(V.loud.max)}dB</b></span><span>ばらつき <b>${f1(V.loud.sd)}dB</b></span></div>
-    <div class="det-h">声の 高さ（基本周波数 F0）</div>
+    <div class="ana-k"><span>話している所の 平均 <b>${f1(r.A.segs.length ? V.loud.mean : null)}dB</b></span><span>最大 <b>${f1(V.loud.max)}dB</b></span><span>ばらつき <b>${f1(V.loud.sd)}dB</b></span></div>` : '') + (P.has('pitch') ? `
+    <div class="det-h">声の 高さ（ピッチ・基本周波数 F0）</div>
     <canvas class="det-cv" data-curve="f0"></canvas>
     <div class="ana-k"><span>平均 <b>${f0(V.pitch.mean)}Hz</b></span><span>低い〜高い <b>${f0(V.pitch.lo)}〜${f0(V.pitch.hi)}Hz</b></span><span>抑揚の 幅 <b>${f1(V.pitch.range)}半音</b></span><span>ばらつき <b>${f1(V.pitch.sd)}半音</b></span><span>高さが わかった 割合 <b>${Math.round(V.pitch.voiced * 100)}%</b></span></div>
-    <p class="note">高さは 話している 区間の うち、声の 高さが はっきり わかる 所だけ です（低い〜高いは 下から1割〜上から1割）。かすれ声・ささやき声・まわりの 音が 大きい 録音では 出にくく なります。</p>`;
+    <p class="note">高さは 話している 区間の うち、声の 高さが はっきり わかる 所だけ です（低い〜高いは 下から1割〜上から1割）。かすれ声・ささやき声・まわりの 音が 大きい 録音では 出にくく なります。</p>` : '') + (P.has('spec') ? `
+    <div class="det-h">スペクトログラム <span class="note">（0〜5000Hz。黒いほど 強い 音。横の しま模様が 声の 倍音です）</span></div>
+    <canvas class="det-cv spec-cv" data-curve="spec" aria-label="スペクトログラム"></canvas>
+    <p class="note">しま模様が はっきり＝声が しっかり 出ている、しまが ぼやけて 全体に 灰色＝かすれ・息もれ・雑音 の 目安です。端末の マイクで 見え方が 変わるので、同じ 端末の 録音どうしで くらべてください。</p>` : '');
   box.hidden = false; b.dataset.open = '1'; b.disabled = false; b.textContent = 'くわしい 解析を とじる';
   box.querySelectorAll('[data-curve]').forEach(cv => drawCurve(cv, V, cv.dataset.curve, null));
 }
@@ -1337,9 +1367,9 @@ async function playAudio(b) {
     const { url } = await getAudio(id);
     if (audBtn !== b) return;
     const au = audios.find(x => x.id === id), rc = au ? recCfg(au.app) : new Set(['wave']);
-    const ana = rc.has('wave') || rc.has('detail') ? await showAnalysis(id) : null;
+    const pt = detParts(rc), ana = rc.has('wave') || pt.length ? await showAnalysis(id) : null;
     if (audBtn !== b) return;
-    if (ana && rc.has('detail')) { const db = ana.box.querySelector('[data-det]'); if (db && db.dataset.open !== '1') await showDetail(db); }
+    if (ana && pt.length) { const db = ana.box.querySelector('[data-det]'); if (db && db.dataset.open !== '1') await showDetail(db, pt); }
     audNow = new Audio(url);
     audNow.onended = () => { if (ana) drawWave(ana.cv, ana.r.data, ana.r.sr, ana.r.A, null); stopAudio(); };
     audNow.onerror = () => { stopAudio(); b.textContent = 'このブラウザでは再生できません'; };

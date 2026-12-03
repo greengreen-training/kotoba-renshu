@@ -62,3 +62,29 @@ function voiceDetail(data, sr, segs) {
     pitch: { n: vf.length, voiced: sp.length ? vf.length / sp.length : 0, mean: vf.length ? 100 * Math.pow(2, mean(st) / 12) : null, lo, hi,
       range: lo && hi ? 12 * Math.log2(hi / lo) : null, sd: sd(st) } };
 }
+/* ---------- スペクトログラム（選んだ録音だけ。発声の練習のため） ----------
+   10ミリ秒ごとに 約25〜40ミリ秒の 区間を FFT して、0〜5000Hz の 強さ（dB）を 並べる。
+   倍音の しま模様が 見える 長さの 窓（声の 高さ・かすれ・息もれを 見るため） */
+function spectrogram(data, sr, fmaxWant) {
+  let N = 1; while (N < sr * 0.025) N *= 2;
+  const hop = Math.max(1, Math.round(sr * 0.01)), fmax = Math.min(fmaxWant || 5000, sr / 2), bins = Math.max(1, Math.min(N / 2, Math.ceil(fmax / (sr / N))));
+  const n = Math.max(0, Math.floor((data.length - N) / hop) + 1), mag = new Float32Array(n * bins);
+  const win = new Float32Array(N); for (let i = 0; i < N; i++) win[i] = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / (N - 1));
+  const rev = new Uint32Array(N); for (let i = 0, j = 0; i < N; i++) { rev[i] = j; let bit = N >> 1; while (j & bit) { j ^= bit; bit >>= 1; } j |= bit; }
+  const re = new Float32Array(N), im = new Float32Array(N);
+  let top = -200;
+  for (let f = 0; f < n; f++) {
+    const o = f * hop;
+    for (let i = 0; i < N; i++) { re[rev[i]] = data[o + i] * win[i]; im[rev[i]] = 0; }
+    for (let size = 2; size <= N; size *= 2) {
+      const half = size / 2, step = -2 * Math.PI / size;
+      for (let s = 0; s < N; s += size) for (let k = 0; k < half; k++) {
+        const c = Math.cos(step * k), si = Math.sin(step * k), a = s + k, b = a + half;
+        const tr = re[b] * c - im[b] * si, ti = re[b] * si + im[b] * c;
+        re[b] = re[a] - tr; im[b] = im[a] - ti; re[a] += tr; im[a] += ti;
+      }
+    }
+    for (let k = 0; k < bins; k++) { const v = 10 * Math.log10((re[k] * re[k] + im[k] * im[k]) / N + 1e-12); mag[f * bins + k] = v; if (v > top) top = v; }
+  }
+  return { hop: hop / sr, dur: data.length / sr, n, bins, fmax: bins * sr / N, mag, top };
+}
