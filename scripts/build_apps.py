@@ -23,6 +23,10 @@ serifu_js = rd(f"{N}/apps/serifu.js")
 serifu_data = serifu_js[:serifu_js.index("const SL =")]
 assert "const SCENES" in serifu_data and "function sceneHTML" in serifu_data and "function speakJa" in serifu_data
 rec_js = rd(f"{N}/rec.js")
+sayrec_js = rd(f"{N}/apps/sayrec.js")   # 文を 声に 出して 言う 練習の 共通（名詞・動詞の 録音版）
+meishi_js = rd(f"{N}/apps/meishi.js")
+meishi_data = meishi_js[:meishi_js.index("/* 文を画面用にする")]
+assert "const MS" in meishi_data and "const APP" not in meishi_data
 voice_js = rd(f"{N}/voice_analysis.js")   # 声を しらべる 計算（成績一覧と 同じ もの）
 SPEECH_GLYPH = '<svg viewBox="0 0 40 40"><path d="M5 7h22a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4H15l-7 6v-6H5a4 4 0 0 1-4-4V11a4 4 0 0 1 4-4z" fill="currentColor"/><rect x="31" y="14" width="6" height="11" rx="3" fill="currentColor"/><path d="M28.5 22a5.5 5.5 0 0 0 11 0M34 28v5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>'
 
@@ -32,6 +36,9 @@ APPS = {
    lead=R("お題[だい]（くだもの・乗[の]り物[もの] など）の 仲間[なかま]を ぜんぶ えらぶ 練習[れんしゅう]です。")),
  "meishi": dict(js=f"{N}/apps/meishi.js", css=None, plain="名詞の練習", title=R("名詞[めいし]の 練習[れんしゅう]"), glyph="本",
    lead=R("「＿＿を 飲[の]む」の ように、2つの ことばの 文[ぶん]に 合[あ]う ことばを えらぶ 練習[れんしゅう]です。")),
+ "meishirec": dict(js=f"{N}/apps/meishirec.js", css=[f"{N}/apps/serifu2.css"], plain="名詞の練習（録音）", title=R("名詞[めいし]の 練習[れんしゅう]") + '<span class="t-grade">' + R("録音[ろくおん]") + '</span>', glyph=SPEECH_GLYPH,
+   lead=R("「＿＿を 飲[の]む」の 空[あ]いている ところに 合[あ]う ことばを 入[い]れて、文[ぶん]を ぜんぶ 声[こえ]に 出[だ]して 言[い]う 練習[れんしゅう]です。録音[ろくおん]して 自分[じぶん]の 声[こえ]を 聞[き]き返[かえ]し、お手本[てほん]と くらべて「言[い]えた・言[い]えなかった」を つけます。"),
+   fill={"/*@@MEISHI_DATA@@*/": meishi_data, "/*@@REC@@*/": rec_js, "/*@@SAYREC@@*/": sayrec_js}),
  "gojuon": dict(js=f"{N}/apps/gojuon.js", css=f"{N}/apps/gojuon.css", plain="50音ならべ", title=R("50音[おん]ならべ"),
    glyph='<svg viewBox="0 0 40 40"><g fill="currentColor"><rect x="3" y="3" width="10" height="10" rx="2"/><rect x="15" y="3" width="10" height="10" rx="2"/><rect x="27" y="3" width="10" height="10" rx="2"/><rect x="3" y="15" width="10" height="10" rx="2"/><rect x="27" y="15" width="10" height="10" rx="2"/><rect x="3" y="27" width="10" height="10" rx="2"/><rect x="15" y="27" width="10" height="10" rx="2"/><rect x="27" y="27" width="10" height="10" rx="2"/></g><rect x="16" y="16" width="8" height="8" rx="1.5" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="2 2"/></svg>',
    lead=R("50音表[おんひょう]の あいている マスに 入[はい]る 字[じ]を えらぶ 練習[れんしゅう]です。")),
@@ -68,6 +75,9 @@ APPS = {
    fill={"/*@@JOSHI_DATA@@*/": joshi_line}),
  "doushi2": dict(js=f"{N}/apps/doushi2.js", css=None, plain="動詞の練習（上級）", title=R("動詞[どうし]の 練習[れんしゅう]（上級[じょうきゅう]）"), glyph="開く",
    lead=R("にた 動詞[どうし]の 使[つか]い分[わ]け（窓[まど]が 開[あ]く／窓[まど]を 開[あ]ける など）と、文[ぶん]に 合[あ]う 動詞[どうし]の かたち（見[み]ます／見[み]ました など）を えらぶ 練習[れんしゅう]です。")),
+ "doushirec": dict(js=f"{N}/apps/doushirec.js", css=[f"{N}/ports/doushi.css", f"{N}/apps/serifu2.css"], plain="動詞の練習（録音）", title=R("動詞[どうし]の 練習[れんしゅう]") + '<span class="t-grade">' + R("録音[ろくおん]") + '</span>', glyph=SPEECH_GLYPH,
+   lead=R("「時計[とけい]を ＿＿」の 空[あ]いている ところに 合[あ]う 動[うご]きの ことばを 入[い]れて、文[ぶん]を ぜんぶ 声[こえ]に 出[だ]して 言[い]う 練習[れんしゅう]です。反対[はんたい]の ことばは 2問[もん] つづけて 出[で]ます。録音[ろくおん]して 聞[き]き返[かえ]せます。"),
+   fill={"/*@@DOUSHI_DATA@@*/": dou_data, "/*@@REC@@*/": rec_js, "/*@@SAYREC@@*/": sayrec_js}),
  "doushi": dict(js=f"{N}/ports/doushi.js", css=f"{N}/ports/doushi.css", plain="動詞の練習", title=R("動詞[どうし]の 練習[れんしゅう]"), glyph="見る",
    lead=R("文[ぶん]に 合[あ]う 動[うご]きの ことばを えらぶ 練習[れんしゅう]です。反対[はんたい]の ことばは 2問[もん] つづけて 出[で]ます。こたえは 1回[かい]で きまります。"),
    fill={"/*@@DOUSHI_DATA@@*/": dou_data}),

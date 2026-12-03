@@ -34,3 +34,8 @@
   .cue-btn{min-height:56px;font-size:18px;flex:1 1 40%}
   .j-q{font-size:20px}
 }
+/* 名詞・動詞の 練習（録音）の ヒント */
+.say-hint{background:#fff7e6;border:3px solid #e39a2d;border-radius:18px;padding:10px 14px;text-align:center;display:grid;gap:8px}
+.say-hint .sh-t{font-weight:700;color:#a8620a;font-size:17px}
+.say-hint .sh-opts{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+.say-hint .sh-o{background:#fff;border:2px solid #e3c79a;border-radius:12px;padding:4px 16px;font-family:var(--font-display);font-weight:900;font-size:26px;line-height:1.9}
