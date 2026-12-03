@@ -15,6 +15,9 @@ tpl=tpl.replace("/*@@TOPICS@@*/{}",topics.replace("</","<\\/"))
 picks=subprocess.run(["node",f"{ROOT}/scripts/build_picks.js"],check=True,capture_output=True,text=True).stdout
 assert tpl.count("/*@@PICKS@@*/{}")==1
 tpl=tpl.replace("/*@@PICKS@@*/{}",picks.replace("</","<\\/"))
+aosdef=subprocess.run(["node",f"{ROOT}/scripts/extract_aos.js"],check=True,capture_output=True,text=True).stdout
+assert tpl.count("/*@@AOS@@*/[]")==1
+tpl=tpl.replace("/*@@AOS@@*/[]",aosdef.replace("</","<\\/"))
 readings=subprocess.run(["node",f"{ROOT}/scripts/extract_readings.js"],check=True,capture_output=True,text=True).stdout
 assert len(json.loads(readings))>100
 assert tpl.count("/*@@READINGS@@*/{}")==1

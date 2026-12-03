@@ -504,6 +504,15 @@ h1,h2,h3,p{margin:0}
           </span>
           <span class="go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
         </button>
+        <button class="app" type="button" data-app="aos">
+          <span class="leaf dark" style="--i:16" aria-hidden="true">ぱ</span>
+          <span>
+            <span class="app-name"><ruby>音<rt>おと</rt></ruby>ごとの <ruby>発声<rt>はっせい</rt></ruby> <span class="grade"><ruby>録音<rt>ろくおん</rt></ruby></span></span>
+            <span class="app-desc">ねらいの <ruby>音<rt>おと</rt></ruby>を、くり<ruby>返<rt>かえ</rt></ruby>し → ことば → <ruby>文<rt>ぶん</rt></ruby>と <ruby>段階<rt>だんかい</rt></ruby>を <ruby>上<rt>あ</rt></ruby>げて <ruby>言<rt>い</rt></ruby>います。</span>
+            <span class="chips"><span class="chip">10問</span><span class="chip">5段階</span><span class="chip">録音</span><span class="chip">お手本あり</span></span>
+          </span>
+          <span class="go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        </button>
       </div>
     </section>
 
@@ -612,6 +621,7 @@ const APPS = {
   goso:     { title:'語想起タイムアタック', busy: d => { const p = d.getElementById('play'); return !!p && !p.hidden; } },
   bun:      { title:'文をつくろう', busy: QUIZ },
   hassei:   { title:'声を出そう（発声）', busy: d => QUIZ(d) || !!(d.querySelector('.rec-btn.on')) },
+  aos:      { title:'音ごとの発声（録音）', busy: d => QUIZ(d) || !!(d.querySelector('.rec-btn.on')) },
   aisatsu:  { title:'挨拶語のトレーニング', busy: d => { const g = d.getElementById('game-screen'); return !!g && !g.classList.contains('hidden'); } },
   onin:     { title:'音を選ぶ練習', busy: QUIZ },
   gojuon:   { title:'50音ならべ', busy: QUIZ },
@@ -850,12 +860,18 @@ function source(id, fix, review) {
   const fx = fix && (fix.lv || fix.type || (fix.topics && fix.topics.length) || fix.n || fix.opts != null || fix.tries || fix.hint || fix.limit || fix.big || (fix.pick && fix.pick.length))
     ? { lv: fix.lv || '', type: fix.type || '', topics: (fix.topics || []).slice(), n: fix.n || 0, opts: fix.opts == null ? null : fix.opts,
         tries: fix.tries || 0, hint: !!fix.hint, limit: fix.limit || 0, big: !!fix.big, pick: (fix.pick || []).slice() } : null;
-  html = html.replace(/<head>/i, m => m + '<scr' + 'ipt>window.GG_USER=' + JSON.stringify(SEND.who() || '') + ';window.GG_FIX=' + JSON.stringify(fx) + ';window.GG_VOICE=' + (voiceOn(SEND.who()) ? 'true' : 'false') + ';window.GG_REVIEW=' + (review ? 'true' : 'false') + ';</scr' + 'ipt>');
+  html = html.replace(/<head>/i, m => m + '<scr' + 'ipt>window.GG_USER=' + JSON.stringify(SEND.who() || '') + ';window.GG_FIX=' + JSON.stringify(fx) + ';window.GG_VOICE=' + (voiceOn(SEND.who()) ? 'true' : 'false') + ';window.GG_REVIEW=' + (review ? 'true' : 'false') + ';' + modelScript(id) + '</scr' + 'ipt>');
   /* 練習画面はいつも明るい配色にそろえる */
   html = html.replace(/<html(?=[\s>])/i, '<html data-theme="light"');
   return html;
 }
 
+/* お手本の 声が 使える 練習には、お手本の 一覧と 読み先を 知らせる */
+function modelScript(id) {
+  if (!MODEL_APPS.includes(id) || !SEND.url) return '';
+  const m = {}; MODELS.list().forEach(k => { m[k] = true; });
+  return 'window.GG_MODELS=' + JSON.stringify(m).replace(/</g, '\\u003c') + ';window.GG_MODEL_SRC=' + JSON.stringify(SEND.url + '?model=').replace(/</g, '\\u003c') + ';';
+}
 function cardOf(id) { return document.querySelector('.app[data-app="' + id + '"]'); }
 
 /* ===== 個人別メニュー =====
@@ -870,6 +886,16 @@ function topicName(app, k) {
   if (d) for (const g of d.groups) for (const it of g.items) if (it[0] === k) return it[1];
   return String(k).replace(/^(cat|onset):/, '');
 }
+/* 職員（ST）の お手本の 声の 一覧（名前だけ。受け取り先 v7 から。声は 練習の 中で 聞くときに 読む） */
+const MODELS = (() => {
+  const K = 'gg.models';
+  const ok = a => (Array.isArray(a) ? a : []).map(x => String(x || '').slice(0, 40)).filter(Boolean).slice(0, 2000);
+  return {
+    save(a) { if (!Array.isArray(a)) return; try { localStorage.setItem(K, JSON.stringify(ok(a))); } catch (e) {} },
+    list() { try { return ok(JSON.parse(localStorage.getItem(K))); } catch (e) { return []; } },
+  };
+})();
+const MODEL_APPS = ['aos', 'onseki', 'tango2'];
 const PLAN = (() => {
   const key = id => 'gg.plan.' + id;
   const cleanTopics = a => (Array.isArray(a) ? a : []).map(t => String(t == null ? '' : t).slice(0, 40)).filter(Boolean).slice(0, 60);
@@ -920,6 +946,7 @@ const PLAN = (() => {
         const c = clean(j.items, j.done);
         const v = { items: c.items, done: c.done, at: String(j.at || ''), voice: j.voice === true, due: okDue(j.due), repeat: okRep(j.extra && j.extra.repeat), fb: okFb(j.fb) };
         try { localStorage.setItem(key(id), JSON.stringify(v)); } catch (e) {}
+        MODELS.save(j.models);
         return Object.assign({ _net: true }, v);   // _net：受け取り先から いま 読めた（録音を送るかの判断に使う）
       }
     } catch (e) {}
@@ -1322,7 +1349,7 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
     問題は各アプリの最初のほう（DATA／DIFFS／EASY・NORMAL・HARD／MS など）にあります。
   data-app：eawase＝絵合わせ／onin＝音を選ぶ練習／gojuon＝50音ならべ／narabe＝ことば並べ替え（初級）／narabe2＝ことば並べ替え（上級）／nakama＝仲間えらび／
             fusen＝風船ことば／setsumei＝説明ことば／meishi＝名詞の練習／joshi＝助詞の練習／doushi＝動詞の練習／doushi2＝動詞の練習（上級）／serifu＝セリフをえらびましょう／
-            bun＝文をつくろう（録音）／hassei＝声を出そう（発声・録音）／goso＝語想起タイムアタック（録音）／oto2＝音を選ぶ練習（上級）／gojuonrec＝五十音れんしゅう（録音）／onseki＝一文字を言おう（録音）／tango2＝2音のことばを言おう（録音）／meishirec＝名詞の練習（録音）／doushirec＝動詞の練習（録音）／serifu2＝セリフをいいましょう（録音）／aisatsu＝挨拶語のトレーニング（録音。絵は images フォルダ）
+            bun＝文をつくろう（録音）／hassei＝声を出そう（発声・録音）／goso＝語想起タイムアタック（録音）／oto2＝音を選ぶ練習（上級）／gojuonrec＝五十音れんしゅう（録音）／onseki＝一文字を言おう（録音）／tango2＝2音のことばを言おう（録音）／aos＝音ごとの発声（録音。お手本は 職員が 成績一覧で 録音）／meishirec＝名詞の練習（録音）／doushirec＝動詞の練習（録音）／serifu2＝セリフをいいましょう（録音）／aisatsu＝挨拶語のトレーニング（録音。絵は images フォルダ）
 ====================================================================== -->
 @@APP_SOURCES@@
 </body>

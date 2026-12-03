@@ -16,19 +16,34 @@ let take = null, player = null, modelPlayer = null;
 function dropTake() { if (take && take.url) { try { URL.revokeObjectURL(take.url); } catch (e) {} } take = null; }
 function stopPlay() { [player, modelPlayer].forEach(p => { if (p) { try { p.pause(); } catch (e) {} } }); player = modelPlayer = null; }
 function stopAll() { stopPlay(); try { window.speechSynthesis && window.speechSynthesis.cancel(); } catch (e) {} }
-/* お手本を 鳴らす：STの 録音が あれば それ、なければ 読み上げ */
-function playModel(key, text, rate) {
-  stopAll();
+/* お手本を 鳴らす：STの 録音が あれば それ、なければ 読み上げ。
+   window.GG_MODELS：{ 名前: true（受け取り先に ある）| 声の URL }、window.GG_MODEL_SRC：受け取り先の「?model=」まで（メニューが 入れる） */
+const modelCache = {};
+function modelSrc(key) {
   const M = window.GG_MODELS && typeof window.GG_MODELS === 'object' ? window.GG_MODELS : null;
-  if (M && M[key]) { modelPlayer = new Audio(M[key]); modelPlayer.play().catch(() => speakJa(text, rate)); return 'st'; }
-  speakJa(text, rate); return 'tts';
+  if (!M || !M[key]) return Promise.resolve(null);
+  if (typeof M[key] === 'string') return Promise.resolve(M[key]);
+  if (modelCache[key]) return modelCache[key];
+  if (typeof window.GG_MODEL_SRC !== 'string' || !window.GG_MODEL_SRC) return Promise.resolve(null);
+  return (modelCache[key] = fetch(window.GG_MODEL_SRC + encodeURIComponent(key), { cache: 'force-cache' }).then(r => r.json())
+    .then(j => (j && j.ok && j.data ? 'data:' + (j.mime || 'audio/webm') + ';base64,' + j.data : null)).catch(() => { delete modelCache[key]; return null; }));
 }
 const hasModel = key => !!(window.GG_MODELS && window.GG_MODELS[key]);
+function playModel(key, text, rate) {
+  stopAll();
+  if (!hasModel(key)) { speakJa(text, rate); return 'tts'; }
+  modelSrc(key).then(u => {
+    if (!u) { speakJa(text, rate); return; }
+    modelPlayer = new Audio(u); modelPlayer.play().catch(() => speakJa(text, rate));
+  });
+  return 'st';
+}
 
 /* D：{ stage(q)：問題の 画面, say(q)：読み上げる 文字, key(q)：記録・お手本の 名前, rate?：読み上げの 速さ, note?(q)：口の 形などの 説明（HTML） } */
 function sayWordRender(D, q, lv, api) {
   dropTake(); stopAll();
   let modeled = false;
+  if (hasModel(D.key(q))) modelSrc(D.key(q));   // 先に 読んでおく（押してから 待たない）
   $('stage').innerHTML = D.stage(q, lv);
   const box = $('choices');
   box.className = 'choices say';
@@ -41,7 +56,7 @@ function sayWordRender(D, q, lv, api) {
     <p class="rec-state" id="recState" aria-live="polite">${R('押[お]してから 言[い]って、言[い]い おわったら もう一度[いちど] 押[お]します')}</p>`
     : `<p class="rec-state">${R('声[こえ]に 出[だ]して 言[い]って みましょう（この 端末[たんまつ]では 録音[ろくおん]できません）')}</p>`}
     <div class="say-row cue">
-      <button class="cue-btn" id="modelBtn" type="button"><span class="emo" aria-hidden="true">🔊</span><span class="lb">${R('お手本[てほん]を 聞[き]く')}</span></button>
+      <button class="cue-btn" id="modelBtn" type="button"><span class="emo" aria-hidden="true">🔊</span><span class="lb">${R('お手本[てほん]を 聞[き]く')}</span>${hasModel(D.key(q)) ? '<span class="sw-st">ST</span>' : ''}</button>
       <button class="cue-btn" id="doneBtn" type="button"><span class="lb">${R('言[い]えたか つける')}</span></button>
     </div>
     <div class="judge" id="judge" hidden>

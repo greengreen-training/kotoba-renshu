@@ -5,3 +5,7 @@
 .sw-big ruby rt{font-size:.3em;letter-spacing:0}
 .sw-sub{font-size:20px;color:var(--muted)}
 .sw-note{text-align:center;font-size:18px;color:var(--muted);margin:0}
+.sw-st{font-size:13px;background:var(--green);color:#fff;border-radius:999px;padding:1px 8px;margin-left:4px}
+.sw-big.aos-w{font-size:clamp(56px,15vw,110px);padding:0 .3em}
+.sw-big.aos-p{font-size:clamp(46px,13vw,80px);padding:.1em .4em;line-height:1.7}
+.sw-big.aos-w rt,.sw-big.aos-p rt{font-size:.38em}

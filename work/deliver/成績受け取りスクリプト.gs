@@ -12,6 +12,8 @@
  *   メニューを決めた日から何回やったかも「記録」シートから数えて返します。
  * ・録音：成績一覧ページで「声も送る」にした人だけ、録音の練習の声が届きます。
  *   この Google アカウントのドライブの「ことばの練習 録音」フォルダ（利用者番号ごと）に保存し、「録音」シートに1行ずつ書きます。
+ * ・お手本（v7）：成績一覧ページで 職員（ST）が 録音した お手本の 声を、同じ フォルダの「お手本」フォルダと「お手本」シートに 保存します。
+ *   利用者の アプリ（音ごとの発声 など）は、お手本を 聞くとき ここから 読みます（職員の 声だけ。利用者の 声や 成績は 返しません）。
  *
  * ★ 最初に下の STAFF_PASSWORD を、職員だけが知っている言葉に変えてください。
  *   （成績一覧ページの「設定」で同じものを入れます）
@@ -27,6 +29,10 @@ const AUDIO_SHEET = '録音';
 const AUDIO_HEAD = ['受信日時', '録音した日時', '利用者番号', '練習', '内容', '秒数', 'ファイル名', 'ファイルID', '記録ID', '文字起こし（成績一覧ページで直します）', '評価（〇△×）', '職員からの ひとこと', '評価した日時'];
 const AUDIO_FOLDER = 'ことばの練習 録音';
 const MAX_AUDIO = 15 * 1024 * 1024;
+const MODEL_SHEET = 'お手本';
+const MODEL_HEAD = ['お手本の名前', 'ファイルID', '秒数', '録音した日時', '形式'];
+const MODEL_FOLDER = 'お手本';
+const MAX_MODEL = 3 * 1024 * 1024;
 
 function headed_(name, head) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -49,6 +55,7 @@ function addHeads_(sh, head) {
 }
 function sheet_() { return addHeads_(headed_(SHEET_NAME, HEAD), HEAD); }
 function audioSheet_() { return addHeads_(headed_(AUDIO_SHEET, AUDIO_HEAD), AUDIO_HEAD); }
+function modelSheet_() { return addHeads_(headed_(MODEL_SHEET, MODEL_HEAD), MODEL_HEAD); }
 function menuSheet_() {
   const sh = headed_(MENU_SHEET, MENU_HEAD);
   sh.getRange('A:A').setNumberFormat('@');
@@ -236,6 +243,34 @@ function saveAudio_(body) {
   return { ok: true, uid: uid };
 }
 
+/* ---------- 職員（ST）の お手本の 声（v7） ----------
+   名前（問題の 読み。例：ぱぱぱ・ぱんを たべる）ごとに 1つ。録り直すと 前の ファイルは ごみ箱へ */
+const modelName_ = n => String(n || '').replace(/[\u0000-\u001f\\/:*?"<>|]/g, '').trim().slice(0, 40);
+function modelRows_() { const sh = modelSheet_(), last = sh.getLastRow(); return last > 1 ? sh.getRange(2, 1, last - 1, MODEL_HEAD.length).getValues() : []; }
+function modelKeys_() { return modelRows_().map(r => String(r[0])).filter(Boolean); }
+function modelFolder_() {
+  const root = folder_(true), it = root.getFoldersByName(MODEL_FOLDER);
+  return it.hasNext() ? it.next() : root.createFolder(MODEL_FOLDER);
+}
+function saveModel_(body) {
+  const name = modelName_(body.name);
+  if (!name) return { ok: false, error: 'name' };
+  const sh = modelSheet_(), rows = modelRows_(), i = rows.findIndex(r => String(r[0]) === name);
+  if (i >= 0) { try { DriveApp.getFileById(String(rows[i][1])).setTrashed(true); } catch (e) {} }
+  if (body.del) {
+    if (i >= 0) sh.deleteRow(i + 2);
+    return { ok: true, model: true, name: name, del: true };
+  }
+  const mime = EXT[String(body.mime || '')] ? String(body.mime) : 'audio/webm';
+  let bytes;
+  try { bytes = Utilities.base64Decode(String(body.data || '')); } catch (e) { return { ok: false, error: 'size' }; }
+  if (!bytes.length || bytes.length > MAX_MODEL) return { ok: false, error: 'size' };
+  const file = modelFolder_().createFile(Utilities.newBlob(bytes, mime, 'お手本_' + name + '.' + EXT[mime]));
+  const row = [name, file.getId(), Math.round((Number(body.dur) || 0) * 10) / 10, new Date(), mime];
+  if (i >= 0) sh.getRange(i + 2, 1, 1, MODEL_HEAD.length).setValues([row]); else sh.appendRow(row);
+  return { ok: true, model: true, name: name, id: file.getId() };
+}
+
 /* ---------- LINE WORKS への 知らせ（Incoming Webhook） ----------
    知らせ先の アドレスと 送り方は、成績一覧ページの「設定」から パスワード付きで スクリプトの プロパティに 保存する
    （スプレッドシートにも アプリにも 出さない）。知らせには 利用者番号だけを 入れる（名前は 入れない）。
@@ -322,6 +357,12 @@ function doPost(e) {
       return out_({ ok: true, fb: true, id: String(body.id), mark: mark, comment: c, at: mark || c ? now.toISOString() : '' });
     }
 
+    /* お手本の 声を 保存・消す（パスワードが要る） */
+    if (body.action === 'setmodel') {
+      if (!okKey_(body.key)) return out_({ ok: false, error: 'password' });
+      return out_(saveModel_(body));
+    }
+
     /* LINE WORKS の 知らせの 設定（パスワードが要る）。アドレスは スクリプトの プロパティに だけ 保存 */
     if (body.action === 'setnotify') {
       if (!okKey_(body.key)) return out_({ ok: false, error: 'password' });
@@ -399,6 +440,13 @@ function doPost(e) {
    ・…?key=パスワード&audio=ID ：録音1つを返す（成績一覧ページで聞くとき） */
 function doGet(e) {
   const p = (e && e.parameter) || {};
+  /* ?model=名前：職員の お手本の 声を 1つ 返す（パスワードは いらない。利用者の 声は 返さない） */
+  if (p.model != null) {
+    const r = modelRows_().find(x => String(x[0]) === modelName_(p.model));
+    if (!r) return out_({ ok: false, error: 'notfound' });
+    const blob = DriveApp.getFileById(String(r[1])).getBlob();
+    return out_({ ok: true, mime: blob.getContentType(), data: Utilities.base64Encode(blob.getBytes()) });
+  }
   if (p.menu != null) {
     if (!okUser_(p.menu)) return out_({ ok: false, error: 'user' });
     const user = String(p.menu);
@@ -418,7 +466,7 @@ function doGet(e) {
       if (String(r[2]) === user && (r[10] || r[11])) fb.push({ id: String(r[7]), at: iso_(r[1]), app: String(r[3]), label: String(r[4]), mark: String(r[10] || ''), comment: String(r[11] || ''), fat: iso_(r[12]) }); });
     fb.sort((a, b) => String(b.fat).localeCompare(String(a.fat)));
     return out_({ ok: true, menu: true, user: user, items: m.items, at: m.at, voice: m.voice, due: m.due || '', extra: m.extra || {},
-      done: hw ? doneCounts_(user, m) : [], from: ps ? new Date(ps).toISOString() : '', fb: fb.slice(0, 20), v: 6 });
+      done: hw ? doneCounts_(user, m) : [], from: ps ? new Date(ps).toISOString() : '', fb: fb.slice(0, 20), models: modelKeys_(), v: 7 });
   }
   if (!okKey_(p.key)) return out_({ ok: false, error: 'password' });
   const ash = audioSheet_(), alast = ash.getLastRow();
@@ -435,5 +483,6 @@ function doGet(e) {
   const nc = notifyCfg_();
   return out_({ ok: true, head: HEAD, rows: rows.map(r => r.map(iso_)), menus: readMenus_(),
     audio: arows.map(r => r.map(iso_)), audioFolder: f ? f.getUrl() : '',
+    models: modelRows_().map(r => ({ name: String(r[0]), id: String(r[1]), dur: Number(r[2]) || 0, at: iso_(r[3]) })),
     notify: { mode: nc.mode || 'off', items: nc.items || [], hasUrl: !!nc.url, staff: nc.staff || '' } });
 }

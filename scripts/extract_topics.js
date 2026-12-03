@@ -35,6 +35,8 @@ const osj = fs.readFileSync('apps/onseki.js', 'utf8'); fs.writeFileSync(TMP + '_
 const os = grab(TMP + '_os.js', ['OS_ROWS']);
 const t2j = fs.readFileSync('apps/tango2.js', 'utf8'); fs.writeFileSync(TMP + '_t2.js', t2j.slice(t2j.indexOf('const T2_CATS'), t2j.indexOf('const T2_ALL')));
 const t2 = grab(TMP + '_t2.js', ['T2_CATS']);
+const aj = fs.readFileSync('apps/aos.js', 'utf8'); fs.writeFileSync(TMP + '_aos.js', aj.slice(aj.indexOf('const AOS_DATA'), aj.indexOf('const AOS_STAGES')));
+const aos = grab(TMP + '_aos.js', ['AOS_DATA']);
 const PLACE = { hospital:'病院', taxi:'タクシー', restaurant:'食堂・お店', phone:'電話', store:'買い物', street:'道', bank:'銀行・役所', home:'家', bus:'バス・電車', station:'駅', post:'郵便局', pharmacy:'薬局', hotel:'ホテル' };
 const sceneGroups = ['reply', 'self'].map(m => ({ name: m === 'reply' ? 'こたえる 場面' : '自分から 話す 場面', items: ser.SCENES.filter(x => x.mode === m).map(x => [P(x.t), P(x.t)]) }));
 const out = {
@@ -49,6 +51,7 @@ const out = {
     { name: 'あかさたな・はまやらわ', items: rows.ROWS.filter(x => x.dan).map(x => [x.id, x.name]) }, { name: 'ランダム（行が ランダムに 出る）', items: [['rnd1', 'ランダム（1行）'], ['rnd2', 'ランダム（2行）']] }] },
   onseki: { groups: [{ name: '清音の 行', items: os.OS_ROWS.filter(x => !x.hard).map(x => [x.key, x.name]) }, { name: '濁音・半濁音など', items: os.OS_ROWS.filter(x => x.hard).map(x => [x.key, x.name]) }] },
   tango2: { groups: [{ name: 'ことばの 仲間', items: t2.T2_CATS.map(x => [x.key, x.name]) }] },
+  aos: { groups: [{ name: 'ねらいの 音', items: aos.AOS_DATA.map(x => [x.key, P(x.name)]) }] },
   aisatsu: { groups: [{ name: '場面', items: ais.STAGES.map(x => [x.id, x.title]) }] },
 };
 // uniqueness check

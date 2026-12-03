@@ -10,6 +10,7 @@ function makeSheet(name) {
     name,
     getLastRow: () => { for (let r = data.length - 1; r >= 0; r--) if (data[r] && data[r].some(v => v !== '' && v != null)) return r + 1; return 0; },
     appendRow: row => { data[sh.getLastRow()] = row.slice(); },
+    deleteRow: r => { data.splice(r - 1, 1); },
     setFrozenRows: () => sh,
     getRange(a, b, c, d) {
       if (typeof a === 'string') return chain({});
@@ -48,7 +49,8 @@ const ctx = {
   },
   DriveApp: { getFolderById: () => { throw new Error('no'); }, getRootFolder: () => ({}),
     createFolder: () => ({ getId: () => 'f', getUrl: () => 'u', getFoldersByName: () => ({ hasNext: () => false }), createFolder: () => ({ createFile: () => { const id = 'file' + (++FILES.n); return { getId: () => id }; } }) }),
-    getFileById: id => ({ getBlob: () => ({ getContentType: () => 'audio/wav', getBytes: () => [82, 73, 70, 70] }) }) },
+    trashed: [],
+    getFileById: id => ({ setTrashed: () => { ctx.DriveApp.trashed.push(id); }, getBlob: () => ({ getContentType: () => 'audio/wav', getBytes: () => [82, 73, 70, 70] }) }) },
 };
 vm.createContext(ctx);
 const src = fs.readFileSync(GAS, 'utf8').replace("const STAFF_PASSWORD = 'ここを職員用のパスワードに変える';", `const STAFF_PASSWORD = '${PASSWORD}';`);

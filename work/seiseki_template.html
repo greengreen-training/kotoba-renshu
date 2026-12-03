@@ -34,6 +34,8 @@ h1,h2,h3,p{margin:0}
 .head .ver{margin-left:12px;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
 .head h1{font-family:var(--font-display);font-weight:900;font-size:clamp(26px,4vw,34px);color:var(--green);line-height:1.3;text-wrap:balance}
 .head p{font-size:14px;color:var(--muted);font-weight:700}
+.md-list{display:grid;gap:14px;margin-top:12px}.md-st h3{font-size:16px;margin:4px 0}.md-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;margin-top:6px}
+.md-row .md-w{font-weight:700;font-size:18px;min-width:8em}.md-row .md-say{color:var(--muted);font-size:13px}.md-row .md-st2{font-size:13px;min-width:9em}.md-row .md-st2.on{color:var(--ok,#2e7d4f);font-weight:700}.md-row .btn:disabled{opacity:.35;cursor:default}.md-row .btn.rec{background:#c0392b;color:#fff;border-color:#c0392b}
 .tabs{display:flex;flex-wrap:wrap;gap:6px;border-bottom:2px solid var(--line)}
 .tab{border:0;background:transparent;padding:10px 16px;font-weight:700;color:var(--muted);border-bottom:4px solid transparent;margin-bottom:-2px}
 .tab[aria-selected="true"]{color:var(--green);border-bottom-color:var(--green)}
@@ -399,6 +401,7 @@ pre.code{max-height:260px;overflow:auto;background:#f6faf3;border:1.5px solid va
     <button class="tab" role="tab" id="t-data" aria-controls="p-data" aria-selected="true" type="button">成績</button>
     <button class="tab" role="tab" id="t-menu" aria-controls="p-menu" aria-selected="false" type="button">練習メニュー（個人別）</button>
     <button class="tab" role="tab" id="t-fb" aria-controls="p-fb" aria-selected="false" type="button">ふりかえり（利用者さんへ）</button>
+    <button class="tab" role="tab" id="t-model" aria-controls="p-model" aria-selected="false" type="button">お手本の録音（音ごとの発声）</button>
     <button class="tab" role="tab" id="t-links" aria-controls="p-links" aria-selected="false" type="button">利用者のリンク・QR</button>
     <button class="tab" role="tab" id="t-setup" aria-controls="p-setup" aria-selected="false" type="button">設定・はじめての準備</button>
   </nav>
@@ -485,6 +488,20 @@ pre.code{max-height:260px;overflow:auto;background:#f6faf3;border:1.5px solid va
   </section>
 
   <!-- ===== リンク・QR ===== -->
+  <!-- ===== お手本の 録音（音ごとの発声・AOS） ===== -->
+  <section class="panel" id="p-model" role="tabpanel" aria-labelledby="t-model" hidden>
+    <div class="box">
+      <h2>お手本の 録音（音ごとの発声）</h2>
+      <p class="howto">利用者さんの「音ごとの発声」で 流れる お手本を、職員（ST）の 声で 録音します。録音が ない 問題は 端末の 読み上げに なります。
+        お手本は 受け取り先（スクリプト 版7 から）の「お手本」フォルダに 保存され、利用者さんの アプリが 聞くときに 読みます（職員の 声だけで、利用者さんの 声や 成績は 出しません）。</p>
+      <div class="row" style="margin-top:8px">
+        <div class="field" style="min-width:220px"><label for="mdSnd">ねらいの 音</label><select id="mdSnd"></select></div>
+        <span class="msg" id="mdMsg"></span>
+      </div>
+      <div id="mdList" class="md-list"></div>
+    </div>
+  </section>
+
   <section class="panel" id="p-links" role="tabpanel" aria-labelledby="t-links" hidden>
     <div class="box no-print">
       <h2>利用者を加える</h2>
@@ -625,7 +642,8 @@ const CATALOG = [
   { stage:'⑤ 会話', apps:[ { id:'serifu', lang:true, hint:true, name:'セリフをえらびましょう', title:'セリフをえらびましょう', qn:QN, topics:true, opt:{ vals:[2,3,4,5], def:{ easy:3, normal:3, hard:4 } } },
       { id:'serifu2', name:'セリフをいいましょう（録音）', title:'セリフをいいましょう', qn:QN, topics:true },
       { id:'aisatsu', name:'挨拶語のトレーニング（録音）', title:'挨拶語のトレーニング', nolv:true, topics:true, timesNote:'1つの場面を終えるごとに1回' } ] },
-  { stage:'⑥ 声（発声）', apps:[ { id:'hassei', name:'声を出そう（発声・録音）', title:'声を出そう（発声）', nolv:true, types:[['long','のばす声'], ['loud','大きな声'], ['pitch','高い声・低い声'], ['pataka','パタカ'], ['mix','まぜる']], qn:[2, 3, 4, 6, 8, 10] } ] },
+  { stage:'⑥ 声（発声）', apps:[ { id:'hassei', name:'声を出そう（発声・録音）', title:'声を出そう（発声）', nolv:true, types:[['long','のばす声'], ['loud','大きな声'], ['pitch','高い声・低い声'], ['pataka','パタカ'], ['mix','まぜる']], qn:[2, 3, 4, 6, 8, 10] },
+      { id:'aos', name:'音ごとの発声（録音・AOS）', title:'音ごとの発声（録音）', nolv:true, topics:true, types:[['rep','① 1つの音のくり返し'], ['comb','② 音の組み合わせ'], ['head','③ ことば（はじめの音）'], ['mid','④ ことば（なかの音）'], ['phrase','⑤ 短い句・文'], ['mix','まぜる（①〜⑤）']], qn:QN } ] },
 ];
 /* お題の一覧（ことばの練習アプリの各練習のデータから取り出したもの） */
 const TOPICDEF = /*@@TOPICS@@*/{};
@@ -661,13 +679,14 @@ function planText(items) {
 }
 
 /* ---------- タブ ---------- */
-const TABS = ['data', 'menu', 'fb', 'links', 'setup'];
+const TABS = ['data', 'menu', 'fb', 'model', 'links', 'setup'];
 function showTab(k) {
   TABS.forEach(t => { $('t-' + t).setAttribute('aria-selected', t === k); $('p-' + t).hidden = t !== k; });
   if (k === 'links') renderCards();
   if (k === 'menu') renderMenuTab();
   if (k === 'setup') { renderRecCfg(); renderNotify(); }
   if (k === 'fb') renderFb();
+  if (k === 'model') renderModels();
 }
 TABS.forEach(t => $('t-' + t).addEventListener('click', () => showTab(t)));
 
@@ -711,7 +730,8 @@ async function load() {
     const j = await res.json();
     if (!j.ok) { m.className = 'msg err'; m.textContent = j.error === 'password' ? 'パスワードがちがいます（スクリプトの STAFF_PASSWORD と同じにしてください）。' : '読みこめませんでした：' + (j.error || ''); return; }
     menus = j.menus && typeof j.menus === 'object' ? j.menus : null;
-    notifyInfo = j.notify || null;   // LINE WORKS の 知らせの 設定（版6より 前の スクリプトでは なし）
+    notifyInfo = j.notify || null;
+    models = Array.isArray(j.models) ? j.models.map(x => ({ name: String(x.name || ''), id: String(x.id || ''), dur: Number(x.dur) || 0, at: x.at ? new Date(x.at) : null })) : null;   // 版7より 前は なし   // LINE WORKS の 知らせの 設定（版6より 前の スクリプトでは なし）
     audioFolder = String(j.audioFolder || '');
     audios = (Array.isArray(j.audio) ? j.audio : []).map(r => ({ at: new Date(r[1]), user: String(r[2]), app: String(r[3] || ''), label: String(r[4] || ''), dur: Number(r[5]) || 0, name: String(r[6] || ''), id: String(r[7] || ''), text: String(r[9] == null ? '' : r[9]).replace(/^'/, ''), mark: String(r[10] || ''), comment: String(r[11] == null ? '' : r[11]).replace(/^'/, ''), fat: r[12] ? new Date(r[12]) : null }))
       .filter(a => a.user && a.id && !isNaN(a.at.getTime()));
@@ -721,6 +741,7 @@ async function load() {
     m.className = 'msg ok'; m.textContent = `${fmtDT(new Date())} に読みこみました（全 ${rows.length} 回分）`;
     renderUsers(); renderDetail(); renderMenuTab(); renderRecCfg(); renderNotify();
     if (!$('p-fb').hidden) renderFb();
+    if (!$('p-model').hidden) renderModels();
   } catch (e) {
     m.className = 'msg err'; m.textContent = '読みこめませんでした。インターネットのつながりと受け取りURLを確かめてください。';
   }
@@ -1084,9 +1105,9 @@ function bindRecRows(root) {
 /* ---------- 練習カレンダー ---------- */
 const STAGE = [['絵と形', ['絵合わせ']], ['音と文字', ['音を選ぶ練習', '音を選ぶ練習（上級）', '50音ならべ', '五十音れんしゅう（録音）', '一文字を言おう（録音）', '2音のことばを言おう（録音）', 'ことば並べ替え（初級）', 'ことば並べ替え（上級）']],
   ['ことば', ['仲間えらび', '風船ことば', '説明ことば', '語想起タイムアタック']], ['文', ['名詞の練習', '名詞の練習（録音）', '助詞の練習', '動詞の練習', '動詞の練習（録音）', '動詞の練習（上級）', '文をつくろう']],
-  ['会話', ['セリフをえらびましょう', 'セリフをいいましょう', '挨拶語のトレーニング']], ['声（発声）', ['声を出そう（発声）']]];
+  ['会話', ['セリフをえらびましょう', 'セリフをいいましょう', '挨拶語のトレーニング']], ['声（発声）', ['声を出そう（発声）', '音ごとの発声（録音）']]];
 const SHORT = { '声を出そう（発声）':'発声', '音を選ぶ練習（上級）':'音（上級）', '五十音れんしゅう（録音）':'五十音 録音', 'ことば並べ替え（初級）':'並べ替え 初', 'ことば並べ替え（上級）':'並べ替え 上',
-  '語想起タイムアタック':'語想起', 'セリフをえらびましょう':'セリフ えらぶ', 'セリフをいいましょう':'セリフ いう', '挨拶語のトレーニング':'挨拶語', '音を選ぶ練習':'音を選ぶ', '動詞の練習（上級）':'動詞（上級）', '名詞の練習（録音）':'名詞 録音', '動詞の練習（録音）':'動詞 録音', '一文字を言おう（録音）':'一文字', '2音のことばを言おう（録音）':'2音のことば' };
+  '語想起タイムアタック':'語想起', 'セリフをえらびましょう':'セリフ えらぶ', 'セリフをいいましょう':'セリフ いう', '挨拶語のトレーニング':'挨拶語', '音を選ぶ練習':'音を選ぶ', '動詞の練習（上級）':'動詞（上級）', '名詞の練習（録音）':'名詞 録音', '動詞の練習（録音）':'動詞 録音', '一文字を言おう（録音）':'一文字', '2音のことばを言おう（録音）':'2音のことば', '音ごとの発声（録音）':'音ごと 発声' };
 const stageOf = app => { const a = String(app).replace(/（復習）$/, ''); const i = STAGE.findIndex(s => s[1].includes(a)); return i < 0 ? 0 : i + 1; };
 const shortOf = app => { const fk = /（復習）$/.test(app), a = app.replace(/（復習）$/, ''); return (SHORT[a] || a.replace(/の練習$/, '')) + (fk ? '（復習）' : ''); };
 const dayKey = d => d.getFullYear() + '-' + z2(d.getMonth() + 1) + '-' + z2(d.getDate());
@@ -1159,7 +1180,7 @@ function miniCal(list) {
    最初は、声を出そうが 波形＋大きさ＋ピッチ＋スペクトログラム（文字起こし なし：松本さんの 決め 2026-12-01・12-03）、ほかは 波形＋文字起こし。
    前の 版で 保存した detail（大きさ・高さ）は loud＋pitch と して 読む（声を出そうは spec も 足す：12-03 の 決め） */
 const REC_COLS = ['wave', 'loud', 'pitch', 'spec', 'tx'], DET_PARTS = ['loud', 'pitch', 'spec'];
-const REC_APPS = [['meishirec', '名詞の練習（録音）'], ['doushirec', '動詞の練習（録音）'], ['serifu2', 'セリフをいいましょう'], ['gojuonrec', '五十音れんしゅう（録音）'], ['onseki', '一文字を言おう（録音）'], ['tango2', '2音のことばを言おう（録音）'], ['aisatsu', '挨拶語のトレーニング'], ['bun', '文をつくろう'], ['goso', '語想起タイムアタック'], ['hassei', '声を出そう（発声）']];
+const REC_APPS = [['meishirec', '名詞の練習（録音）'], ['doushirec', '動詞の練習（録音）'], ['serifu2', 'セリフをいいましょう'], ['gojuonrec', '五十音れんしゅう（録音）'], ['onseki', '一文字を言おう（録音）'], ['tango2', '2音のことばを言おう（録音）'], ['aisatsu', '挨拶語のトレーニング'], ['bun', '文をつくろう'], ['goso', '語想起タイムアタック'], ['hassei', '声を出そう（発声）'], ['aos', '音ごとの発声（録音）']];
 const REC_DEF = id => id === 'hassei' ? ['wave', 'loud', 'pitch', 'spec'] : ['wave', 'tx'];
 const STAFF_ROW = '_staff';
 function recCfg(appName) {
@@ -1221,6 +1242,90 @@ async function saveRecCfg() {
 }
 $('recCfgSave').addEventListener('click', saveRecCfg);
 $('recCfgReset').addEventListener('click', () => { const d = {}; REC_APPS.forEach(([id]) => { d[id] = REC_DEF(id); }); renderRecCfg(d); $('recCfgMsg').className = 'msg'; $('recCfgMsg').textContent = '［この 設定を 保存］を 押すと 決まります'; });
+/* ---------- お手本の 録音（音ごとの発声）。名前は 読み（例：ぱぱぱ）。受け取り先 版7 の setmodel / ?model= ---------- */
+const AOSDEF = /*@@AOS@@*/[];
+const AOS_ST = { rep:'① 1つの 音の くり返し', comb:'② 音の 組み合わせ', head:'③ ことば（はじめの 音）', mid:'④ ことば（なかの 音）', phrase:'⑤ 短い 句・文' };
+let models = null;
+const mdTake = new Map();   // 名前 → { blob, mime, dur, url }（録った けれど まだ 保存して いない 声）
+let mdRec = null, mdPlayer = null;
+function renderModels() {
+  const sel = $('mdSnd');
+  if (!sel.options.length) { sel.innerHTML = AOSDEF.map(s => `<option value="${esc(s.key)}">${esc(s.name)}</option>`).join(''); try { const v = ls.get('gg.staff.mdSnd', ''); if (v && AOSDEF.some(s => s.key === v)) sel.value = v; } catch (e) {} }
+  const snd = AOSDEF.find(s => s.key === sel.value) || AOSDEF[0];
+  const msg = $('mdMsg');
+  if (models == null) { msg.className = 'msg err'; msg.textContent = rows.length ? '受け取りスクリプトが 版7より 前なので お手本を 保存できません。新しい スクリプトを 貼り直して「新バージョン」で デプロイしてください。' : '先に「成績」タブで「最新の成績を読みこむ」を 押してください。'; }
+  else { msg.className = 'msg'; msg.textContent = `保存してある お手本：ぜんぶで ${models.length} こ`; }
+  if (!snd) { $('mdList').innerHTML = ''; return; }
+  const has = n => models && models.find(m => m.name === n);
+  const seen = new Set();
+  $('mdList').innerHTML = Object.keys(AOS_ST).map(st => {
+    const its = snd.items.filter(x => x[0] === st && !seen.has(x[2]) && seen.add(x[2]));
+    if (!its.length) return '';
+    return `<div class="md-st"><h3>${esc(AOS_ST[st])}</h3>${its.map(([, w, say]) => {
+      const m = has(say), t = mdTake.get(say), rec = mdRec && mdRec.name === say;
+      return `<div class="md-row" data-md="${esc(say)}"><span class="md-w">${esc(w)}</span><span class="md-say">${esc(say)}</span>
+        <span class="md-st2${m ? ' on' : ''}">${t ? '● 録音した（まだ 保存して いません）' : m ? '✓ 保存ずみ' + (m.at ? '（' + fmtDT(m.at) + '）' : '') : 'まだ ありません'}</span>
+        <button class="btn small${rec ? ' rec' : ''}" type="button" data-mdrec="${esc(say)}">${rec ? '■ とめる' : '● 録音'}</button>
+        <button class="btn small" type="button" data-mdplay="${esc(say)}"${t || m ? '' : ' disabled'}>▶ 聞く</button>
+        <button class="btn small primary" type="button" data-mdsave="${esc(say)}"${t && models != null ? '' : ' disabled'}>保存</button>
+        <button class="btn small" type="button" data-mddel="${esc(say)}"${m && !t ? '' : ' disabled'}>消す</button></div>`;
+    }).join('')}</div>`;
+  }).join('');
+}
+$('mdSnd').addEventListener('change', () => { ls.set('gg.staff.mdSnd', $('mdSnd').value); renderModels(); });
+async function mdStart(name) {
+  if (mdRec) { mdStop(); return; }
+  if (!navigator.mediaDevices || !window.MediaRecorder) { $('mdMsg').className = 'msg err'; $('mdMsg').textContent = 'この ブラウザでは 録音できません'; return; }
+  let stream;
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
+  catch (e) { $('mdMsg').className = 'msg err'; $('mdMsg').textContent = 'マイクが 使えません（ブラウザの マイクの 許可を 確かめてください）'; return; }
+  const mime = ['audio/webm', 'audio/mp4', 'audio/ogg'].find(t => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t)) || '';
+  const mr = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined), chunks = [], t0 = Date.now();
+  mr.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+  mr.onstop = () => {
+    stream.getTracks().forEach(t => t.stop());
+    const type = (mr.mimeType || mime || 'audio/webm').split(';')[0], blob = new Blob(chunks, { type });
+    const old = mdTake.get(name); if (old) URL.revokeObjectURL(old.url);
+    if (blob.size) mdTake.set(name, { blob, mime: type, dur: (Date.now() - t0) / 1000, url: URL.createObjectURL(blob) });
+    clearTimeout(mdRec && mdRec.timer); mdRec = null; renderModels();
+  };
+  mdRec = { name, mr, timer: setTimeout(mdStop, 15000) };
+  mr.start(); renderModels();
+}
+function mdStop() { if (mdRec && mdRec.mr.state !== 'inactive') mdRec.mr.stop(); }
+async function mdPlay(name) {
+  if (mdPlayer) { try { mdPlayer.pause(); } catch (e) {} }
+  const t = mdTake.get(name);
+  if (t) { mdPlayer = new Audio(t.url); mdPlayer.play().catch(() => {}); return; }
+  const u = ls.get(LS.url, '');
+  try { const j = await (await fetch(u + (u.includes('?') ? '&' : '?') + 'model=' + encodeURIComponent(name), { cache: 'no-store' })).json();
+    if (j && j.ok) { mdPlayer = new Audio('data:' + j.mime + ';base64,' + j.data); mdPlayer.play().catch(() => {}); } } catch (e) {}
+}
+const blobB64 = b => new Promise((ok, ng) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1] || ''); r.onerror = ng; r.readAsDataURL(b); });
+async function mdSave(name, del) {
+  const t = mdTake.get(name), u = ls.get(LS.url, ''), key = ls.get(LS.key, ''), msg = $('mdMsg');
+  if (!del && !t) return;
+  if (del && !confirm('「' + name + '」の お手本を 消しますか？')) return;
+  msg.className = 'msg'; msg.textContent = del ? '消しています…' : '保存しています…';
+  try {
+    const body = del ? { action: 'setmodel', key, name, del: true } : { action: 'setmodel', key, name, mime: t.mime, dur: t.dur, data: await blobB64(t.blob) };
+    const j = await (await fetch(u, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) })).json();
+    if (j && j.ok && j.model) {
+      models = (models || []).filter(m => m.name !== name);
+      if (!del) { models.push({ name, id: j.id, dur: t.dur, at: new Date() }); URL.revokeObjectURL(t.url); mdTake.delete(name); }
+      renderModels(); msg.className = 'msg ok'; msg.textContent = del ? '消しました' : '「' + name + '」を 保存しました';
+    } else if (j && j.ok) { msg.className = 'msg err'; msg.textContent = '受け取りスクリプトが 前のままなので 保存できません。版7を 貼り直し、「新バージョン」で デプロイしてください。'; }
+    else { msg.className = 'msg err'; msg.textContent = j && j.error === 'password' ? 'パスワードが ちがいます' : '保存できませんでした（' + ((j && j.error) || '') + '）'; }
+  } catch (e) { msg.className = 'msg err'; msg.textContent = '保存できませんでした（インターネットに つながっているか 確かめてください）'; }
+}
+$('mdList').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.mdrec != null) mdStart(b.dataset.mdrec);
+  else if (b.dataset.mdplay != null) mdPlay(b.dataset.mdplay);
+  else if (b.dataset.mdsave != null) mdSave(b.dataset.mdsave);
+  else if (b.dataset.mddel != null) mdSave(b.dataset.mddel, true);
+});
+
 /* ---------- 録音の 評価（〇△× と ひとこと。利用者さんの アプリに 出る） ---------- */
 let recUnrated = false, notifyInfo = null;
 const rated = a => !!(a.mark || a.comment);
@@ -1854,6 +1959,7 @@ const FBNAME = {
   '仲間えらび':'仲間[なかま]えらび', '風船ことば':'風船[ふうせん]ことば', '説明ことば':'説明[せつめい]ことば', '語想起タイムアタック':'語想起[ごそうき] タイムアタック',
   '声を出そう（発声）':'声[こえ]を 出[だ]そう（発声[はっせい]）', '名詞の練習':'名詞[めいし]の 練習[れんしゅう]', '助詞の練習':'助詞[じょし]の 練習[れんしゅう]', '動詞の練習':'動詞[どうし]の 練習[れんしゅう]', '動詞の練習（上級）':'動詞[どうし]の 練習[れんしゅう]（上級[じょうきゅう]）', '文をつくろう':'文[ぶん]を つくろう',
   '一文字を言おう（録音）':'一文字[ひともじ]を 言[い]おう（録音[ろくおん]）', '2音のことばを言おう（録音）':'2音[おん]の ことばを 言[い]おう（録音[ろくおん]）',
+  '音ごとの発声（録音）':'音[おと]ごとの 発声[はっせい]（録音[ろくおん]）',
   '名詞の練習（録音）':'名詞[めいし]の 練習[れんしゅう]（録音[ろくおん]）', '動詞の練習（録音）':'動詞[どうし]の 練習[れんしゅう]（録音[ろくおん]）',
   'セリフをえらびましょう':'セリフを えらびましょう', 'セリフをいいましょう':'セリフを 言[い]いましょう', '挨拶語のトレーニング':'挨拶語[あいさつご]の トレーニング',
 };
