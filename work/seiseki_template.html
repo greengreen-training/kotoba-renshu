@@ -327,6 +327,17 @@ details p{font-size:13px;color:var(--muted);margin-top:4px;word-break:break-all}
 .tx-ops{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:4px}
 .tx-msg{font-size:12.5px;color:var(--muted)}
 .recs td.tx.none{color:var(--muted);min-width:0}
+.recs td.fb{min-width:220px}
+.fb-marks{display:flex;gap:6px;margin-bottom:4px}
+.fbm{min-width:46px;min-height:40px;border-radius:10px;border:2px solid var(--line);background:#fff;font-size:20px;font-weight:700;cursor:pointer}
+.fbm.on[data-k="〇"]{background:#2b7a4b;border-color:#2b7a4b;color:#fff}
+.fbm.on[data-k="△"]{background:#e0a100;border-color:#e0a100;color:#fff}
+.fbm.on[data-k="×"]{background:#c0392b;border-color:#c0392b;color:#fff}
+.fb-in{width:100%;min-height:36px;border:1.5px solid var(--line);border-radius:8px;padding:4px 8px;font:inherit;font-size:14px}
+.recs tr.unrated td:first-child{box-shadow:inset 4px 0 0 #e08a1e}
+.fb-sum{gap:6px 16px;align-items:center;font-size:14px;margin:4px 0 6px}
+.fb-sum .un b{color:#c0392b}
+.pill.unrated{background:#fff1dc;color:#8a4500;border:1px solid #e9c07a}
 .rcfg th,.rcfg td{text-align:left;padding:6px 8px}
 .rcfg .rc{display:inline-flex;align-items:center;gap:6px;min-height:36px}
 .tx-msg.err{color:#c0392b}
@@ -337,7 +348,7 @@ details p{font-size:13px;color:var(--muted);margin-top:4px;word-break:break-all}
 .det{display:grid;gap:6px;margin-top:4px;padding-top:8px;border-top:1.5px dashed var(--line)}
 .det-h{font-weight:700;font-size:14.5px;color:var(--green)}
 .det-cv{width:100%;height:80px;background:#fbfdf9;border:1.5px solid var(--line);border-radius:8px}
-@media (max-width:640px){ .rec-t thead{display:none} .rec-t tr.rec-a{display:grid;grid-template-columns:1fr 1fr;gap:2px 8px;padding:8px 0;border-bottom:1.5px solid var(--line)} .rec-t tr.rec-a td{border:0;padding:2px 4px} .rec-t td.lbl,.rec-t td.tx,.rec-t td.ops{grid-column:1/-1;min-width:0} .rec-t tr.ana-row td{display:block} }
+@media (max-width:640px){ .rec-t thead{display:none} .rec-t tr.rec-a{display:grid;grid-template-columns:1fr 1fr;gap:2px 8px;padding:8px 0;border-bottom:1.5px solid var(--line)} .rec-t tr.rec-a td{border:0;padding:2px 4px} .rec-t td.lbl,.rec-t td.tx,.rec-t td.ops,.rec-t td.fb{grid-column:1/-1;min-width:0} .rec-t tr.ana-row td{display:block} }
 @media (max-width:560px){
   .m-row{grid-template-columns:minmax(0,1fr) auto}
   .m-row .m-sel{order:3;grid-column:1 / -1;display:flex;flex-wrap:wrap;gap:6px;padding-left:32px}
@@ -487,6 +498,20 @@ pre.code{max-height:260px;overflow:auto;background:#f6faf3;border:1.5px solid va
 
   <!-- ===== 設定 ===== -->
   <section class="panel" id="p-setup" role="tabpanel" aria-labelledby="t-setup" hidden>
+    <div class="box" id="notifyBox">
+      <h2>LINE WORKS への 知らせ</h2>
+      <p class="howto">利用者さんから 成績や 録音が 届いたら、LINE WORKS の トークルームに 知らせます。知らせには <b>利用者番号だけ</b>を 入れます（名前は 入れません）。知らせ先の アドレスは 受け取りスクリプトの 中にだけ 保存し、スプレッドシートにも アプリにも 出しません。いつでも 変えられます。</p>
+      <div class="field" style="margin-top:8px"><label for="ntUrl">知らせ先の アドレス（LINE WORKS の Incoming Webhook の URL。https://webhook.worksmobile.com/message/… ）</label>
+        <input id="ntUrl" inputmode="url" autocomplete="off" placeholder="（保存して あるときは 空欄の ままで かまいません）"></div>
+      <p class="note" id="ntHas"></p>
+      <div class="field" style="margin-top:8px"><span class="lbl-t">知らせる こと</span>
+        <div class="row"><label class="m-on"><input type="checkbox" data-nt="audio"><span>🎙 録音が 届いた（評価を まって いる）</span></label>
+          <label class="m-on"><input type="checkbox" data-nt="rec"><span>📝 成績が 届いた（練習を した）</span></label>
+          <label class="m-on"><input type="checkbox" data-nt="hw"><span>★ 宿題を ぜんぶ 終えた</span></label></div></div>
+      <div class="field" style="margin-top:8px;max-width:360px"><label for="ntMode">送り方</label>
+        <select id="ntMode"><option value="d30">まとめて 送る（30分ごと）</option><option value="d60">まとめて 送る（1時間ごと）</option><option value="now">すぐ 送る（届く たびに）</option><option value="off">送らない</option></select></div>
+      <div class="row" style="margin-top:10px"><button class="btn primary" id="ntSave" type="button">この 設定を 保存</button><button class="btn" id="ntTest" type="button">保存して ためしに 送る</button><span class="msg" id="ntMsg"></span></div>
+    </div>
     <div class="box" id="recCfgBox">
       <h2>録音の 解析（最初から 出すもの）</h2>
       <p class="howto">成績タブの 録音の 一覧で、［▶ 聞く］を 押したときに 最初から 出すものと、文字起こしの 欄を 出すかを、録音の 練習ごとに 決めます。どの 職員の 端末でも 同じに なります（スプレッドシートの「メニュー」シートの <code>_staff</code> の 行に 保存）。出さない ものも、録音の 横の［解析］から いつでも 見られます。</p>
@@ -625,7 +650,7 @@ function showTab(k) {
   TABS.forEach(t => { $('t-' + t).setAttribute('aria-selected', t === k); $('p-' + t).hidden = t !== k; });
   if (k === 'links') renderCards();
   if (k === 'menu') renderMenuTab();
-  if (k === 'setup') renderRecCfg();
+  if (k === 'setup') { renderRecCfg(); renderNotify(); }
   if (k === 'fb') renderFb();
 }
 TABS.forEach(t => $('t-' + t).addEventListener('click', () => showTab(t)));
@@ -670,14 +695,15 @@ async function load() {
     const j = await res.json();
     if (!j.ok) { m.className = 'msg err'; m.textContent = j.error === 'password' ? 'パスワードがちがいます（スクリプトの STAFF_PASSWORD と同じにしてください）。' : '読みこめませんでした：' + (j.error || ''); return; }
     menus = j.menus && typeof j.menus === 'object' ? j.menus : null;
+    notifyInfo = j.notify || null;   // LINE WORKS の 知らせの 設定（版6より 前の スクリプトでは なし）
     audioFolder = String(j.audioFolder || '');
-    audios = (Array.isArray(j.audio) ? j.audio : []).map(r => ({ at: new Date(r[1]), user: String(r[2]), app: String(r[3] || ''), label: String(r[4] || ''), dur: Number(r[5]) || 0, name: String(r[6] || ''), id: String(r[7] || ''), text: String(r[9] == null ? '' : r[9]).replace(/^'/, '') }))
+    audios = (Array.isArray(j.audio) ? j.audio : []).map(r => ({ at: new Date(r[1]), user: String(r[2]), app: String(r[3] || ''), label: String(r[4] || ''), dur: Number(r[5]) || 0, name: String(r[6] || ''), id: String(r[7] || ''), text: String(r[9] == null ? '' : r[9]).replace(/^'/, ''), mark: String(r[10] || ''), comment: String(r[11] == null ? '' : r[11]).replace(/^'/, ''), fat: r[12] ? new Date(r[12]) : null }))
       .filter(a => a.user && a.id && !isNaN(a.at.getTime()));
     rows = (j.rows || []).map(r => ({ recv:new Date(r[0]), at:new Date(r[1]), user:String(r[2]), app:String(r[3]), type:String(r[4] || ''), level:String(r[5] || ''),
       score:Number(r[6]) || 0, max:Number(r[7]) || 0, marks:String(r[8] || ''), items:String(r[9] || ''), sec:Number(r[10]) || 0, uid:String(r[11] || ''), appId:String(r[12] || '') }))
       .filter(r => r.user && !isNaN(r.at.getTime()));
     m.className = 'msg ok'; m.textContent = `${fmtDT(new Date())} に読みこみました（全 ${rows.length} 回分）`;
-    renderUsers(); renderDetail(); renderMenuTab(); renderRecCfg();
+    renderUsers(); renderDetail(); renderMenuTab(); renderRecCfg(); renderNotify();
     if (!$('p-fb').hidden) renderFb();
   } catch (e) {
     m.className = 'msg err'; m.textContent = '読みこめませんでした。インターネットのつながりと受け取りURLを確かめてください。';
@@ -706,7 +732,7 @@ function renderUsers() {
       <span class="meta">さいごの練習　${fmtDT(x.last.at)}</span>
       <span class="meta">この期間 ${x.n} 回・この7日 ${x.week} 回 ${idle ? '<span class="pill idle">7日以上 練習なし</span>' : '<span class="pill">練習中</span>'}${(() => { const h = hwSummary(x.u); if (h) return ` <span class="pill ${h.total && h.done === h.total ? 'fix' : h.late ? 'idle' : 'hw'}">宿題 ${h.total ? h.done + '/' + h.total : ''}${h.total && h.done === h.total ? ' ✓' : ''}${h.late ? '・期限すぎ' : ''}</span>`;
         return menus && menus[x.u] && menus[x.u].items.length ? ' <span class="pill fix">メニュー決定</span>' : ''; })()}${menus && menus[x.u] && menus[x.u].voice ? ' <span class="pill voice">🎙 声も送る</span>' : ''}</span>
-      ${taskLine(x.u)}
+      ${taskLine(x.u)}${(() => { const n = audios.filter(a => a.user === x.u && !rated(a)).length; return n ? `<span class="meta"><span class="pill unrated">🎙 未評価の 録音 ${n}こ</span></span>` : ''; })()}
     </button>`; }).join('')}</div>`;
   box.querySelectorAll('.user').forEach(b => b.addEventListener('click', () => { selected = b.dataset.u; renderUsers(); renderDetail(); $('detail').scrollIntoView({ behavior: 'smooth', block: 'start' }); }));
 }
@@ -780,6 +806,12 @@ function renderDetail() {
   if (tm) tm.addEventListener('click', () => { showTab('menu'); startEdit(selected); window.scrollTo(0, 0); });
   box.querySelectorAll('[data-aud]').forEach(b => b.addEventListener('click', () => playAudio(b)));
   box.querySelectorAll('[data-dl]').forEach(b => b.addEventListener('click', () => downloadAudio(b)));
+  box.querySelectorAll('[data-fbm]').forEach(b => b.addEventListener('click', () => { const id = b.dataset.fbm, a = audios.find(x => x.id === id), d = fbDraft.get(id) || { mark: a.mark, comment: a.comment };
+    d.mark = d.mark === b.dataset.k ? '' : b.dataset.k; fbDraft.set(id, d);
+    b.parentElement.querySelectorAll('.fbm').forEach(x => x.classList.toggle('on', x.dataset.k === d.mark)); const m = document.querySelector(`[data-fbmsg="${CSS.escape(id)}"]`); if (m) { m.className = 'tx-msg'; m.textContent = 'まだ 保存していません'; } }));
+  box.querySelectorAll('[data-fbc]').forEach(t => t.addEventListener('input', () => { const id = t.dataset.fbc, a = audios.find(x => x.id === id), d = fbDraft.get(id) || { mark: a.mark, comment: a.comment }; d.comment = t.value; fbDraft.set(id, d); }));
+  box.querySelectorAll('[data-fbsave]').forEach(b => b.addEventListener('click', () => saveFb(b.dataset.fbsave)));
+  const ru = $('recUnrated'); if (ru) ru.addEventListener('change', () => { recUnrated = ru.checked; renderDetail(); const r = document.querySelector('.recs'); if (r) r.scrollIntoView({ block: 'start' }); });
   box.querySelectorAll('[data-anaopen]').forEach(b => b.addEventListener('click', async () => { const id = b.dataset.anaopen, row = document.querySelector(`[data-anarow="${CSS.escape(id)}"]`);
     if (row && !row.hidden) { row.hidden = true; return; } const ana = await showAnalysis(id); const a = audios.find(x => x.id === id);
     if (ana && a && recCfg(a.app).has('detail')) { const db = ana.box.querySelector('[data-det]'); if (db) showDetail(db); } }));
@@ -1098,6 +1130,33 @@ function recCfg(appName) {
   const ex = menus && menus[STAFF_ROW] && menus[STAFF_ROW].extra, v = ex && Array.isArray(ex['r' + id]) ? ex['r' + id] : null;
   return new Set(v || REC_DEF(id));
 }
+/* ---------- LINE WORKS への 知らせの 設定（受け取りスクリプトの プロパティに 保存。アドレスは 返ってこない） ---------- */
+function renderNotify() {
+  const n = notifyInfo, has = $('ntHas'); if (!has) return;
+  document.querySelectorAll('[data-nt]').forEach(c => { c.checked = n ? (n.items || []).includes(c.dataset.nt) : ['audio', 'hw'].includes(c.dataset.nt); });
+  $('ntMode').value = n && n.mode ? n.mode : 'd30';
+  has.textContent = !rows.length && menus === null ? '成績を 読みこむと、保存した 設定が 出ます。'
+    : !n ? '受け取りスクリプトが 前のままです。新しい スクリプトを 貼り直すと 使えます。'
+    : n.hasUrl ? '✓ 知らせ先の アドレスは 保存して あります（変える ときだけ 入れて ください）。' : 'まだ 知らせ先の アドレスが ありません。';
+}
+async function saveNotify(test) {
+  const m = $('ntMsg'), u = ls.get(LS.url, ''), key = ls.get(LS.key, ''), url = $('ntUrl').value.trim();
+  if (url && !/^https:\/\/webhook\.worksmobile\.com\//.test(url)) { m.className = 'msg err'; m.textContent = 'アドレスは https://webhook.worksmobile.com/ で はじまる ものを 入れて ください。'; return; }
+  const items = [...document.querySelectorAll('[data-nt]')].filter(c => c.checked).map(c => c.dataset.nt);
+  const body = { action: 'setnotify', key, mode: $('ntMode').value, items, staff: location.href.split('#')[0], test: !!test };
+  if (url) body.url = url;
+  m.className = 'msg'; m.textContent = '保存しています…';
+  try {
+    const j = await (await fetch(u, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) })).json();
+    if (j && j.ok && j.notify === true) {
+      notifyInfo = { mode: j.mode, items: j.items, hasUrl: j.hasUrl, staff: body.staff }; $('ntUrl').value = ''; renderNotify();
+      m.className = 'msg ok'; m.textContent = '✓ 保存しました' + (test ? (j.test && j.test.ok ? '。ためしの 知らせを 送りました（トークルームを 見て ください）' : '。ただ、ためしの 知らせが 送れませんでした（' + ((j.test && (j.test.error || j.test.code)) || '') + '）。アドレスを 確かめて ください') : '');
+    } else if (j && j.ok) { m.className = 'msg err'; m.textContent = '受け取りスクリプトが 前のままなので 保存できません。新しい スクリプトを 貼り直し、「新バージョン」で デプロイして ください。'; }
+    else { m.className = 'msg err'; m.textContent = j && j.error === 'password' ? 'パスワードが ちがいます' : j && j.error === 'trigger' ? 'まとめて 送る しかけを 作れませんでした。Apps Script で「kyokaTsuuchi」を 実行して 許可を 出して ください' : '保存できませんでした（' + ((j && j.error) || '') + '）'; }
+  } catch (e) { m.className = 'msg err'; m.textContent = '保存できませんでした（インターネットに つながっているか 確かめて ください）'; }
+}
+$('ntSave').addEventListener('click', () => saveNotify(false));
+$('ntTest').addEventListener('click', () => saveNotify(true));
 function renderRecCfg(cfgOverride) {
   const body = $('recCfgBody'); if (!body) return;
   const cols = ['wave', 'detail', 'tx'];
@@ -1121,19 +1180,45 @@ async function saveRecCfg() {
 }
 $('recCfgSave').addEventListener('click', saveRecCfg);
 $('recCfgReset').addEventListener('click', () => { const d = {}; REC_APPS.forEach(([id]) => { d[id] = REC_DEF(id); }); renderRecCfg(d); $('recCfgMsg').className = 'msg'; $('recCfgMsg').textContent = '［この 設定を 保存］を 押すと 決まります'; });
+/* ---------- 録音の 評価（〇△× と ひとこと。利用者さんの アプリに 出る） ---------- */
+let recUnrated = false, notifyInfo = null;
+const rated = a => !!(a.mark || a.comment);
+const fbDraft = new Map();
+function fbCellHTML(a) {
+  const d = fbDraft.get(a.id) || { mark: a.mark, comment: a.comment };
+  return `<div class="fb-marks" role="group" aria-label="評価">${['〇', '△', '×'].map(k => `<button type="button" class="fbm${d.mark === k ? ' on' : ''}" data-fbm="${esc(a.id)}" data-k="${k}">${k}</button>`).join('')}</div>
+    <input class="fb-in" data-fbc="${esc(a.id)}" maxlength="300" placeholder="ひとこと（例：はっきり 言えました）" value="${esc(d.comment || '')}">
+    <span class="tx-ops"><button class="btn small primary" type="button" data-fbsave="${esc(a.id)}">保存</button><span class="tx-msg" data-fbmsg="${esc(a.id)}">${a.fat ? '✓ ' + fmtDT(a.fat) + ' に 評価' : ''}</span></span>`;
+}
+async function saveFb(id) {
+  const a = audios.find(x => x.id === id), d = fbDraft.get(id) || { mark: a ? a.mark : '', comment: a ? a.comment : '' }, msg = document.querySelector(`[data-fbmsg="${CSS.escape(id)}"]`);
+  const u = ls.get(LS.url, ''), key = ls.get(LS.key, '');
+  msg.className = 'tx-msg'; msg.textContent = '保存しています…';
+  try {
+    const j = await (await fetch(u, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'setfb', key, id, mark: d.mark || '', comment: (d.comment || '').trim() }) })).json();
+    if (j && j.ok && j.fb === true) { if (a) { a.mark = j.mark; a.comment = String(j.comment || '').replace(/^'/, ''); a.fat = j.at ? new Date(j.at) : null; } fbDraft.delete(id); renderUsers(); renderDetail(); }
+    else if (j && j.ok) { msg.className = 'tx-msg err'; msg.textContent = '受け取りスクリプトが前のままなので保存できません。新しいスクリプトを貼り直し、「新バージョン」でデプロイしてください。'; }
+    else { msg.className = 'tx-msg err'; msg.textContent = j && j.error === 'password' ? 'パスワードがちがいます' : '保存できませんでした（' + ((j && j.error) || '') + '）'; }
+  } catch (e) { msg.className = 'tx-msg err'; msg.textContent = '保存できませんでした（インターネットに つながっているか 確かめてください）'; }
+}
 function recsHTML() {
-  const list = audios.filter(a => a.user === selected && inRange(a)).sort((a, b) => b.at - a.at);
+  const all = audios.filter(a => a.user === selected && inRange(a)).sort((a, b) => b.at - a.at);
+  const list = recUnrated ? all.filter(a => !rated(a)) : all;
   const on = menus && menus[selected] && menus[selected].voice;
-  if (!list.length && !on) return '';
+  if (!all.length && !on) return '';
+  const cnt = k => all.filter(a => a.mark === k).length, un = all.filter(a => !rated(a)).length;
   return `<div class="box recs" style="padding:12px">
     <h2 style="font-size:18px">🎙 録音（声） <span class="pill">${list.length}こ</span>${audioFolder ? ` <a class="btn small" href="${esc(audioFolder)}" target="_blank" rel="noopener">ドライブのフォルダを開く</a>` : ''}</h2>
+    ${all.length ? `<div class="row fb-sum no-print"><span>評価：〇 <b>${cnt('〇')}</b>　△ <b>${cnt('△')}</b>　× <b>${cnt('×')}</b>　<span class="${un ? 'un' : ''}">未評価 <b>${un}</b></span></span>
+      <label class="m-on"><input type="checkbox" id="recUnrated"${recUnrated ? ' checked' : ''}><span>未評価だけ 出す</span></label></div>` : ''}
     ${list.length ? `<p class="note no-print">［▶ 聞く］を押すと、その下に 声の 波形と、話している 区間・黙っている 区間（ポーズ）が 出ます。［文字にする］は、この端末の中で 音声認識を 動かします（声を 外の 会社に 送りません）。はじめての 1回は 音声認識の データ（約250MB）を 読みこむので 時間が かかります。失語症の方の 発話は まちがえることが あるので、聞きながら 直して［保存］してください。</p>
-    <div class="tblwrap"><table class="rec-t"><thead><tr><th>録音した日時</th><th>練習</th><th>内容</th><th class="num">長さ</th><th></th><th>文字起こし</th></tr></thead><tbody>
-      ${list.slice(0, 100).map(a => `<tr class="rec-a"><td>${fmtDT(a.at)}</td><td>${esc(a.app)}</td><td class="lbl">${esc(a.label)}</td><td class="num">${fmtSec(Math.round(a.dur))}</td>
+    <div class="tblwrap"><table class="rec-t"><thead><tr><th>録音した日時</th><th>練習</th><th>内容</th><th class="num">長さ</th><th></th><th>評価（利用者さんの アプリに 出ます）</th><th>文字起こし</th></tr></thead><tbody>
+      ${list.slice(0, 100).map(a => `<tr class="rec-a${rated(a) ? '' : ' unrated'}"><td>${fmtDT(a.at)}</td><td>${esc(a.app)}</td><td class="lbl">${esc(a.label)}</td><td class="num">${fmtSec(Math.round(a.dur))}</td>
         <td class="ops"><button class="btn small play" type="button" data-aud="${esc(a.id)}">▶ 聞く</button><button class="btn small" type="button" data-dl="${esc(a.id)}">⬇ 保存</button><button class="btn small" type="button" data-anaopen="${esc(a.id)}">解析</button></td>
+        <td class="fb">${fbCellHTML(a)}</td>
         ${!recCfg(a.app).has('tx') ? '<td class="tx none">—</td></tr>' : `<td class="tx"><textarea class="tx-in" data-txt="${esc(a.id)}" rows="2" placeholder="（まだ ありません）">${esc(txDraft.has(a.id) ? txDraft.get(a.id) : a.text)}</textarea>
           <span class="tx-ops"><button class="btn small" type="button" data-asr="${esc(a.id)}">文字にする</button><button class="btn small primary" type="button" data-txsave="${esc(a.id)}">保存</button><span class="tx-msg" data-txmsg="${esc(a.id)}"></span></span></td></tr>`}
-        <tr class="ana-row" data-anarow="${esc(a.id)}" hidden><td colspan="6"><div class="ana" data-ana="${esc(a.id)}"></div></td></tr>`).join('')}</tbody></table></div>
+        <tr class="ana-row" data-anarow="${esc(a.id)}" hidden><td colspan="7"><div class="ana" data-ana="${esc(a.id)}"></div></td></tr>`).join('')}</tbody></table></div>
       ${list.length > 100 ? '<p class="note">新しい100こを出しています。前の録音はドライブのフォルダで聞けます。</p>' : ''}`
       : '<p class="note">この期間の録音は まだありません（「声も送る」がオンの人が録音の練習をすると届きます）。</p>'}
   </div>`;

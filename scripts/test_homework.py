@@ -240,7 +240,7 @@ try:
         check("くり返し：毎週に すると 期限の欄は 使えない", sp.locator("#mDue").is_disabled())
         sp.click("#mSave"); sp.wait_for_timeout(1200)
         mm = get("menu=3")
-        check("受け取り：くり返しを保存・版5・今週のはじまり", mm.get("extra", {}).get("repeat") == f"w{dow}" and mm.get("v") == 5 and mm.get("from", "").endswith("15:00:00.000Z") and mm.get("due") == "", {k: mm.get(k) for k in ("extra", "v", "from", "due")})
+        check("受け取り：くり返しを保存・版5・今週のはじまり", mm.get("extra", {}).get("repeat") == f"w{dow}" and mm.get("v", 0) >= 5 and mm.get("from", "").endswith("15:00:00.000Z") and mm.get("due") == "", {k: mm.get(k) for k in ("extra", "v", "from", "due")})
         check("くり返し：保存の知らせ（版5なら 注意は 出ない）", "前のまま" not in sp.inner_text("#mSaveMsg"), sp.inner_text("#mSaveMsg"))
         up.reload(); up.wait_for_timeout(1500)
         ttl = up.inner_text("#planTitle").replace("こんしゅう", "").replace("しゅくだい", "").replace("\n", "")
@@ -267,8 +267,61 @@ try:
         r3 = post({"action": "settext", "key": "testpass", "id": "nai", "text": "x"})
         row = [r for r in get("key=testpass")["audio"] if r[8] == "tx-test-1"]
         check("受け取り：文字起こしを保存", ra.get("ok") and r1.get("error") == "password" and r2.get("ok") and r2.get("text") is True and r3.get("error") == "notfound"
-              and row and len(row[0]) == 10 and row[0][9] == "こんにちは、きょうは =いい てんき", [ra, r1, r2, r3, row[:1]])
-        check("受け取り：版が5", get("menu=T9").get("v") == 5)
+              and row and len(row[0]) >= 10 and row[0][9] == "こんにちは、きょうは =いい てんき", [ra, r1, r2, r3, row[:1]])
+        check("受け取り：版が6", get("menu=T9").get("v") == 6)
+        # ---------- 録音の 評価（〇△× と ひとこと）→ 利用者の アプリの「職員からの ひとこと」----------
+        NT = lambda: json.loads(urllib.request.urlopen(GAS + "__notify").read())
+        post({"action": "setvoice", "key": "testpass", "user": "3", "voice": True})
+        post({"action": "audio", "user": "3", "uid": "fb-test-1", "ts": "2026-12-02T01:00:00Z", "appName": "セリフをいいましょう", "label": "駅で（1問目）", "mime": "audio/wav", "dur": 2, "data": "UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA="})
+        afid = [r for r in get("key=testpass")["audio"] if r[8] == "fb-test-1"][0][7]
+        check("評価：パスワードがないと 保存できない", post({"action": "setfb", "key": "x", "id": afid, "mark": "〇", "comment": "a"}).get("error") == "password")
+        sp.click("#t-data"); sp.click("#reload"); sp.wait_for_timeout(900)
+        check("職員：一覧に 未評価の録音", "未評価の 録音" in sp.inner_text('.user[data-u="3"]'), sp.inner_text('.user[data-u="3"]')[-120:])
+        sp.click('.user[data-u="3"]'); sp.wait_for_timeout(500)
+        sp.locator(f'[data-fbm="{afid}"][data-k="〇"]').click(); sp.locator(f'[data-fbc="{afid}"]').fill("はっきり 言えました")
+        sp.locator(f'[data-fbsave="{afid}"]').click(); sp.wait_for_timeout(800)
+        mf = get("menu=3")
+        check("評価を 保存（録音シート）→ アプリ用の ひとこと", mf.get("v") == 6 and mf.get("fb") and mf["fb"][0]["mark"] == "〇" and mf["fb"][0]["comment"] == "はっきり 言えました" and mf["fb"][0]["id"] == afid, mf.get("fb"))
+        check("自分の録音は 聞ける・ほかの人のは 聞けない", get(f"menu=3&audio={afid}").get("ok") and get(f"menu=4&audio={afid}").get("error") == "notfound")
+        up.reload(); up.wait_for_timeout(1500)
+        fbt = up.inner_text("#fbBox") if up.locator("#fbBox").is_visible() else ""
+        check("アプリ：職員からの ひとこと（新しい印）", "はっきり 言えました" in fbt and up.locator("#fbBox .fb-item.new").count() == 1 and "あたらしい" in fbt, fbt[:200])
+        up.click("#fbSeen"); up.wait_for_timeout(300)
+        check("アプリ：見ました で 新しい印が 消える", up.locator("#fbBox .fb-item.new").count() == 0 and up.locator("#fbBox .fb-item").count() == 1)
+        # ---------- LINE WORKS への 知らせ ----------
+        check("知らせ：まちがった アドレスは はじく", post({"action": "setnotify", "key": "testpass", "url": "https://example.com/x", "mode": "d30", "items": ["audio"]}).get("error") == "url")
+        sp.click("#t-setup"); sp.wait_for_timeout(300)
+        sp.fill("#ntUrl", "https://webhook.worksmobile.com/message/test-id")
+        for k, on in (("audio", True), ("rec", False), ("hw", True)):
+            (sp.check if on else sp.uncheck)(f'[data-nt="{k}"]')
+        sp.select_option("#ntMode", "d30"); sp.click("#ntTest"); sp.wait_for_timeout(900)
+        nt = NT()
+        check("知らせ：保存して ためしに 送る（30分ごとの しかけ）", "送りました" in sp.inner_text("#ntMsg") and nt["sent"] and "ためし" in nt["sent"][-1]["body"]["body"]["text"] and nt["triggers"] == [{"fn": "notifyTick", "every": "30min"}]
+              and nt["sent"][-1]["url"].endswith("test-id"), [sp.inner_text("#ntMsg"), nt])
+        post({"action": "setnotify", "key": "testpass", "mode": "d30", "items": ["audio", "hw"], "staff": "https://greengreen-training.github.io/kotoba-renshu/seiseki.html", "test": True})
+        check("知らせ：成績一覧を 開く ボタン（https の とき）", NT()["sent"][-1]["body"].get("button") == {"label": "成績一覧を開く", "url": "https://greengreen-training.github.io/kotoba-renshu/seiseki.html"}, NT()["sent"][-1]["body"])
+        g = get("key=testpass").get("notify", {})
+        check("知らせ：設定の 読み出しに アドレスは 出ない", g.get("hasUrl") is True and g.get("mode") == "d30" and "url" not in g and "test-id" not in json.dumps(get("key=testpass")), g)
+        n0 = len(NT()["sent"])
+        post({"action": "audio", "user": "3", "uid": "fb-test-2", "ts": "2026-12-02T02:00:00Z", "appName": "挨拶語のトレーニング", "label": "朝", "mime": "audio/wav", "dur": 1, "data": "UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA="})
+        check("知らせ：まとめて のときは すぐ 送らない", len(NT()["sent"]) == n0)
+        urllib.request.urlopen(GAS + "__tick").read(); nt = NT()
+        check("知らせ：まとめて 送る（番号だけ・録音）", len(nt["sent"]) == n0 + 1 and "3番：録音 1こ" in nt["sent"][-1]["body"]["body"]["text"] and "山田" not in nt["sent"][-1]["body"]["body"]["text"], nt["sent"][-1]["body"]["body"]["text"])
+        urllib.request.urlopen(GAS + "__tick").read()
+        check("知らせ：新しく 届いた ものが ないときは 送らない", len(NT()["sent"]) == n0 + 1)
+        # すぐ 送る・宿題を ぜんぶ 終えた
+        post({"action": "setnotify", "key": "testpass", "mode": "now", "items": ["rec", "hw"]})
+        check("知らせ：すぐ に すると しかけは 消える", NT()["triggers"] == [])
+        post({"action": "setmenu", "key": "testpass", "user": "H1", "items": [{"app": "joshi", "lv": "easy", "type": "", "times": 1}], "due": ""})
+        n1 = len(NT()["sent"])
+        post({"records": [{"uid": "hw-done-1", "user": "H1", "ts": _dt.datetime.now(_dt.timezone.utc).isoformat(), "app": "joshi", "appName": "助詞の練習", "typeName": "", "levelName": "簡単", "score": 9, "max": 10, "marks": "〇", "items": "", "sec": 30}]})
+        nt = NT(); tx = nt["sent"][-1]["body"]["body"]["text"] if len(nt["sent"]) > n1 else ""
+        check("知らせ：すぐ（成績）・宿題を ぜんぶ 終えた", len(nt["sent"]) == n1 + 1 and "H1番：助詞の練習 1回" in tx and "★宿題を ぜんぶ 終えました" in tx, tx)
+        post({"records": [{"uid": "hw-done-2", "user": "H1", "ts": _dt.datetime.now(_dt.timezone.utc).isoformat(), "app": "joshi", "appName": "助詞の練習", "typeName": "", "levelName": "簡単", "score": 9, "max": 10, "marks": "〇", "items": "", "sec": 30}]})
+        tx2 = NT()["sent"][-1]["body"]["body"]["text"]
+        check("知らせ：宿題を 終えた 知らせは 1回だけ", "宿題" not in tx2 and "H1番：助詞の練習 1回" in tx2, tx2)
+        post({"action": "setnotify", "key": "testpass", "mode": "off", "items": []})
+        sp.click("#t-data"); sp.wait_for_timeout(200)
         # ---------- ST経過記録へ渡すファイル（名前は入らない）→ st_import.py で「おうちの課題」の形に ----------
         sp.click("#t-data"); sp.wait_for_timeout(300)
         with sp.expect_download() as dl:
