@@ -194,6 +194,10 @@ details p{font-size:13px;color:var(--muted);margin-top:4px;word-break:break-all}
 .m-tg legend{font-weight:700;font-size:14px;color:var(--green);padding:0}
 .m-tg-btns{display:flex;gap:6px;flex-wrap:wrap}
 .m-tps{display:flex;flex-wrap:wrap;gap:4px 6px}
+.m-pbtn.set{background:#fff6dc;border-color:#e3a325;color:#8a5200;font-weight:700}
+.m-picks input[type=search]{flex:1 1 220px;min-height:40px;font:inherit;padding:4px 10px;border:1.5px solid var(--line);border-radius:10px}
+.m-pn{color:#8a5200}
+.m-psel{margin:0;padding:6px 10px 6px 34px;background:#fff6dc;border-radius:10px;columns:2 220px;font-size:14px}
 .m-tp{display:inline-flex;align-items:center;gap:6px;border:1.5px solid var(--line);border-radius:999px;padding:3px 12px 3px 8px;cursor:pointer;font-size:14px;min-height:36px;background:#fff}
 .m-tp input{width:18px;height:18px;accent-color:var(--green)}
 .m-tp:has(input:checked){background:#e7f3df;border-color:var(--green);font-weight:700}
@@ -621,6 +625,10 @@ const CATALOG = [
 ];
 /* お題の一覧（ことばの練習アプリの各練習のデータから取り出したもの） */
 const TOPICDEF = /*@@TOPICS@@*/{};
+/* 指定の 宿題で えらべる 問題（練習ごとに [「難しさ:種類:しるし」, 問題の名前]。組み立てのとき scripts/build_picks.js が 入れる） */
+const PICKDEF = /*@@PICKS@@*/{};
+const PICK_MAX = 30;
+const pickLabel = (app, k) => { const r = (PICKDEF[app] || []).find(x => x[0] === k); return r ? r[1] : '（いまは ない 問題）'; };
 /* 「表記 → 読み」（音の分析のモーラ数のため。組み立てのとき scripts/extract_readings.js が入れる） */
 const READING = /*@@READINGS@@*/{};
 function topicName(app, k) {
@@ -638,6 +646,7 @@ function planText(items) {
   return items.map(it => {
     const a = APPDEF[it.app]; if (!a) return '';
     const t = it.type && a.types ? (a.types.find(x => x[0] === it.type) || [, ''])[1] : '';
+    if (it.pick && it.pick.length) return a.name + '（指定の 宿題 ' + it.pick.length + '問' + (it.times ? '・' + it.times + '回' : '') + '）';
     const l = it.lv ? (LVS.find(x => x[0] === it.lv) || [, ''])[1] : (a.nolv ? '' : '本人がえらぶ');
     const extra = [it.n ? it.n + (a.qunit || '問') : '', it.opts != null && a.opt ? optText(a, it.opts) : '',
       it.topics && it.topics.length ? 'お題：' + (it.topics.length <= 3 ? it.topics.map(k => topicName(it.app, k)).join('・') : it.topics.length + (it.topics.length < 10 ? 'つ' : 'こ')) : '',
@@ -1476,7 +1485,8 @@ function startEdit(u) {
   draftDue = (m && m.due) || '';
   draftRepeat = (m && m.extra && /^w[0-6]$/.test(m.extra.repeat || '') && m.extra.repeat) || '';
   const extraOf = it => ({ topics: (it.topics || []).slice(), times: it.times || 0, n: it.n != null ? String(it.n) : '', opts: it.opts != null ? String(it.opts) : '', open: false,
-    tries: it.tries === 1 ? '1' : '', hint: it.hint ? '1' : '', limit: it.limit ? String(it.limit) : '', big: it.big ? '1' : '', det: false });
+    tries: it.tries === 1 ? '1' : '', hint: it.hint ? '1' : '', limit: it.limit ? String(it.limit) : '', big: it.big ? '1' : '', det: false,
+    pick: (it.pick || []).slice(), popen: false, pq: '' });
   CATALOG.forEach(g => g.apps.forEach(a => {
     const mine = cur.filter(it => it.app === a.id);
     if (mine.length) mine.forEach((it, i) => draft.push(Object.assign({ app: a.id, on: true, lv: a.nolv ? '' : (it.lv || ''), type: a.types ? (it.type || '') : '', extra: i > 0 }, extraOf(it))));
@@ -1577,7 +1587,8 @@ function renderEditor() {
 /* ［詳細設定］：問題数・選択肢・宿題の回数・お題と、言語課題の くわしい 設定（答えられる回数・ヒント・制限時間・文字の大きさ）を 押したときだけ 出す */
 function detSummary(d, a) {
   const t = [];
-  if (d.n !== '') t.push(d.n + (a.qunit || '問'));
+  if (d.pick && d.pick.length) t.push('指定の 宿題 ' + d.pick.length + '問');
+  if (d.n !== '' && !(d.pick && d.pick.length)) t.push(d.n + (a.qunit || '問'));
   if (d.opts !== '' && a.opt) t.push(optText(a, d.opts));
   if (Number(d.times)) t.push('宿題 ' + d.times + '回');
   if (d.topics.length) t.push('お題 ' + d.topics.length);
@@ -1602,6 +1613,7 @@ function moreHTML(d, i, a) {
     parts.push(`<label class="m-k">制限時間 ${sel('limit', d.limit, [['', 'なし']].concat([10, 20, 30, 45, 60].map(v => [String(v), '1問 ' + v + '秒'])))}</label>`);
     parts.push(`<label class="m-k">文字の 大きさ ${sel('big', d.big, [['', 'ふつう'], ['1', '大きい']])}</label>`);
   }
+  if (PICKDEF[a.id] && PICKDEF[a.id].length) parts.push(`<button class="btn small m-pbtn${d.pick.length ? ' set' : ''}" type="button" data-popen="${i}" aria-expanded="${d.popen}">📝 問題を 1問ずつ えらぶ（指定の 宿題）：${d.pick.length ? d.pick.length + '問 えらんだ' : 'えらんで いない'} ${d.popen ? '▲' : '▼'}</button>`);
   if (a.topics && TOPICDEF[a.id]) parts.push(`<button class="btn small m-tbtn${d.topics.length ? ' set' : ''}" type="button" data-topen="${i}" aria-expanded="${d.open}">お題：${d.topics.length ? d.topics.length + (d.topics.length < 10 ? 'つ' : 'こ') + ' えらんだ' : 'ぜんぶの中から'} ${d.open ? '▲' : '▼'}</button>`);
   const notes = [];
   if (o && o.note && d.opts !== '') notes.push(o.note);
@@ -1609,7 +1621,21 @@ function moreHTML(d, i, a) {
   if (a.timesNote && Number(d.times)) notes.push(a.timesNote);
   if (a.hint && d.hint === '1') notes.push('ヒントを 押すと、まちがいの 選択肢が 1つ 消えます（使った 問題は 正解でも △）');
   if (d.limit) notes.push('時間が 来たら 答えを 見せて × に なります');
-  return `<div class="m-more">${parts.join('')}${notes.length ? `<span class="note">${esc(notes.join('。'))}</span>` : ''}</div>${d.open ? topicPanel(d, i) : ''}`;
+  if (d.pick.length) notes.push('指定の 宿題では、えらんだ ' + d.pick.length + '問だけが えらんだ 順に 出ます（難しさ・しゅるい・問題数・お題は 使いません）。利用者さんの アプリの いちばん上に 大きく 出ます');
+  return `<div class="m-more">${parts.join('')}${notes.length ? `<span class="note">${esc(notes.join('。'))}</span>` : ''}</div>${d.popen ? pickPanel(d, i) : ''}${d.open ? topicPanel(d, i) : ''}`;
+}
+/* 指定の 宿題：問題を 1問ずつ えらぶ（えらんだ 順に 出る。30問まで） */
+function pickPanel(d, i) {
+  const a = APPDEF[d.app], all = PICKDEF[d.app] || [], sel = new Set(d.pick), q = (d.pq || '').trim();
+  const gname = k => { const [lv, ty] = k.split(':'); return [ty && a.types ? (a.types.find(t => t[0] === ty) || [, ty])[1] : '', a.nolv ? '' : (LVS.find(x => x[0] === lv) || [, ''])[1]].filter(Boolean).join('・') || '問題'; };
+  const groups = []; all.forEach(([k, l]) => { if (q && l.indexOf(q) < 0) return; const g = k.split(':').slice(0, 2).join(':'); let G = groups.find(x => x.g === g); if (!G) groups.push(G = { g, name: gname(k), items: [] }); G.items.push([k, l]); });
+  return `<div class="m-topics m-picks">
+    <p class="note">✓ を 入れた 順に 出ます（${PICK_MAX}問まで。ふつうは 10問 くらい）。同じ 問題を 何回も やる ときは「宿題の回数」で 決めます。</p>
+    <div class="row"><input type="search" data-pq="${i}" value="${esc(d.pq || '')}" placeholder="ことばで さがす（例：飲む）" aria-label="問題を ことばで さがす"><b class="m-pn">えらんだ ${d.pick.length}問</b></div>
+    ${d.pick.length ? `<ol class="m-psel">${d.pick.map(k => `<li>${esc(pickLabel(d.app, k))}</li>`).join('')}</ol>` : ''}
+    ${groups.length ? groups.map(G => `<fieldset class="m-tg"><legend>${esc(G.name)}（${G.items.length}問）</legend><div class="m-tps">${G.items.map(([k, l]) => `<label class="m-tp"><input type="checkbox" data-i="${i}" data-pk="${esc(k)}"${sel.has(k) ? ' checked' : ''}${!sel.has(k) && d.pick.length >= PICK_MAX ? ' disabled' : ''}><span>${esc(l)}</span></label>`).join('')}</div></fieldset>`).join('') : '<p class="note">合う 問題が ありません。</p>'}
+    <div class="row"><button type="button" class="btn small" data-pclear="${i}">えらんだ 問題を 全部 はずす</button><button type="button" class="btn small" data-popen="${i}">とじる</button></div>
+  </div>`;
 }
 function topicPanel(d, i) {
   const def = TOPICDEF[d.app]; if (!def) return '';
@@ -1642,6 +1668,12 @@ $('mList').addEventListener('change', e => {
   const el = e.target;
   const d = draft[Number(el.dataset.i)]; if (!d) return;
   $('mSaveMsg').textContent = '';
+  if (el.dataset.pk != null) {
+    const k = el.dataset.pk;
+    d.pick = d.pick.filter(x => x !== k);
+    if (el.checked && d.pick.length < PICK_MAX) d.pick.push(k);
+    renderEditor(); return;
+  }
   if (el.dataset.tk != null) {
     const k = el.dataset.tk;
     d.topics = d.topics.filter(x => x !== k);
@@ -1658,10 +1690,17 @@ $('mList').addEventListener('change', e => {
   if (f === 'type' && d.app === 'goso') d.topics = d.topics.filter(k => !d.type || k.split(':')[0] === d.type);
   renderEditor();
 });
+/* 指定の 宿題の 問題を ことばで さがす（打つ たびに しぼる） */
+$('mList').addEventListener('input', e => {
+  const el = e.target; if (el.dataset.pq == null) return;
+  const d = draft[Number(el.dataset.pq)]; if (!d) return;
+  d.pq = el.value; const pos = el.selectionStart; renderEditor();
+  const n = $('mList').querySelector(`[data-pq="${el.dataset.pq}"]`); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (er) {} }
+});
 $('mList').addEventListener('click', e => {
   const dup = e.target.closest('[data-dup]'), del = e.target.closest('[data-del]'), op = e.target.closest('[data-topen]'), tg = e.target.closest('[data-tg]'), tc = e.target.closest('[data-tclear]');
   if (dup) { const i = Number(dup.dataset.dup), d = draft[i]; let j = i + 1; while (draft[j] && draft[j].app === d.app) j++;
-    draft.splice(j, 0, { app: d.app, on: true, lv: d.lv === 'hard' ? 'normal' : 'hard', type: d.type, extra: true, topics: [], times: d.times, n: '', opts: '', open: false, tries: '', hint: '', limit: '', big: '', det: false }); d.on = true; renderEditor(); }
+    draft.splice(j, 0, { app: d.app, on: true, lv: d.lv === 'hard' ? 'normal' : 'hard', type: d.type, extra: true, topics: [], times: d.times, n: '', opts: '', open: false, tries: '', hint: '', limit: '', big: '', det: false, pick: [], popen: false, pq: '' }); d.on = true; renderEditor(); }
   if (del) { draft.splice(Number(del.dataset.del), 1); renderEditor(); }
   if (op) { const d = draft[Number(op.dataset.topen)]; if (d) { d.open = !d.open; renderEditor(); } }
   const dop = e.target.closest('[data-detopen]'); if (dop) { const d = draft[Number(dop.dataset.detopen)]; if (d) { d.det = !d.det; renderEditor(); } }
@@ -1673,6 +1712,8 @@ $('mList').addEventListener('click', e => {
     gosoType(d); $('mSaveMsg').textContent = ''; renderEditor();
   }
   if (tc) { const d = draft[Number(tc.dataset.tclear)]; d.topics = []; $('mSaveMsg').textContent = ''; renderEditor(); }
+  const po = e.target.closest('[data-popen]'); if (po) { const d = draft[Number(po.dataset.popen)]; if (d) { d.popen = !d.popen; renderEditor(); } }
+  const pc = e.target.closest('[data-pclear]'); if (pc) { const d = draft[Number(pc.dataset.pclear)]; if (d) { d.pick = []; $('mSaveMsg').textContent = ''; renderEditor(); } }
 });
 /* まとめて決める（✓ を入れた練習 ぜんぶに） */
 $('mBulkN').insertAdjacentHTML('beforeend', QN_OPTS_HTML());
@@ -1765,6 +1806,7 @@ $('mSave').addEventListener('click', () => {
     if (d.hint === '1') it.hint = true;
     if (d.limit) it.limit = Number(d.limit);
     if (d.big === '1') it.big = true;
+    if (d.pick.length) { it.pick = d.pick.slice(); it.n = d.pick.length; }
     return it;
   });
   if (!items.length) { $('mSaveMsg').className = 'msg err'; $('mSaveMsg').textContent = '出す練習に ✓ を入れてください（全部の練習を出すときは［決めた練習を全部はずす］）。'; return; }

@@ -17,8 +17,12 @@ const PER = (() => {
   return { n: n >= 1 && n <= 30 ? n : 0, opts: o >= 0 && o <= 12 ? o : null,
     topics: Array.isArray(f.topics) ? f.topics.map(t => String(t)).filter(Boolean) : [],
     /* 利用者ごとの くわしい 設定（成績一覧の［詳細設定］）：答えられる回数（1＝1回だけ）・ヒント・制限時間（秒）・文字の大きさ */
-    tries: Number(f.tries) === 1 ? 1 : 0, hint: f.hint === true, limit: [10, 20, 30, 45, 60].includes(lim) ? lim : 0, big: f.big === true };
+    tries: Number(f.tries) === 1 ? 1 : 0, hint: f.hint === true, limit: [10, 20, 30, 45, 60].includes(lim) ? lim : 0, big: f.big === true,
+    /* 指定の 宿題：職員が 1問ずつ えらんだ 問題（「難しさ:種類:問題の名前の しるし」の 一覧。成績一覧の 組み立てで 作る 一覧と 同じ） */
+    pick: Array.isArray(f.pick) ? f.pick.map(String).filter(k => /^(easy|normal|hard):[A-Za-z0-9_-]{0,20}:[0-9a-z]{1,8}$/.test(k)).slice(0, 30) : [] };
 })();
+/* 問題の 名前の しるし（FNV-1a。scripts/build_picks.js も この 計算を 使う） */
+function ggHash(s) { let h = 0x811c9dc5; s = String(s); for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); } return (h >>> 0).toString(36); }
 const SET_SIZE = PER.n || 10;
 /* 選択肢の数：決められていれば min〜max の中で使う（その練習で作れる数まで） */
 const optN = (def, min, max) => PER.opts == null ? def : Math.max(min, Math.min(max, PER.opts));
@@ -141,8 +145,27 @@ function renderTitle() {
   }).join('');
 }
 
+/* 指定の 宿題：えらばれた 問題を、えらばれた 順に 作る（同じ 練習の 問題の 作り方を くり返して さがす） */
+function pickQs() {
+  const cache = {}, out = [], keep = curType;
+  PER.pick.forEach(k => {
+    const [lv, ty, h] = k.split(':'), c = cache[lv + ':' + ty] = cache[lv + ':' + ty] || { m: new Map(), n: 0 };
+    while (!c.m.has(h) && c.n < 300) {
+      c.n++; let qs = [];
+      try { if (APP.types) curType = ty || APP.types[0].key; qs = APP.make(lv, APP.types ? curType : null) || []; } catch (e) { c.n = 300; }
+      qs.forEach(q => { let l = ''; try { l = APP.itemLabel(q); } catch (e) {} const hh = ggHash(l); if (l && !c.m.has(hh)) c.m.set(hh, q); });
+    }
+    const q = c.m.get(h);
+    if (q) out.push(Object.assign(JSON.parse(JSON.stringify(q)), { _fk: { lv, type: ty || null } }));
+  });
+  curType = keep;
+  return out;
+}
+const PICKED = PER.pick.length ? pickQs() : [];
 function start(lv, review) {
-  if (review) {
+  if (lv === 'pick') {
+    S = { lv: PICKED[0]._fk.lv, type: curType, baseType: curType, pick: true, qs: PICKED.map(q => Object.assign({}, q)), i: 0, res: [], t0: Date.now() };
+  } else if (review) {
     const qs = fkQs(); if (!qs.length) return;
     S = { lv: qs[0]._fk.lv, type: curType, baseType: curType, review: true, qs, i: 0, res: [], t0: Date.now() };
   } else S = { lv, type: curType, qs: APP.make(lv, curType), i: 0, res: [], t0: Date.now() };
@@ -154,8 +177,8 @@ function start(lv, review) {
 function renderQ() {
   const q = S.qs[S.i];
   S.errs = 0; locked = false;
-  if (S.review && APP.types) S.type = curType = q._fk.type || S.baseType;
-  $('qno').textContent = (S.review ? '復習 ' : '') + (S.i + 1) + ' / ' + S.qs.length;
+  if ((S.review || S.pick) && APP.types) S.type = curType = q._fk.type || S.baseType;
+  $('qno').textContent = (S.review ? '復習 ' : S.pick ? '宿題 ' : '') + (S.i + 1) + ' / ' + S.qs.length;
   $('bar').style.width = (S.i / S.qs.length * 100) + '%';
   fb('', '');
   $('next').hidden = true;
@@ -272,6 +295,7 @@ function end(pt) {
 function finish() {
   const n = S.qs.length, score = S.res.reduce((a, b) => a + b, 0);
   if (S.review) { curType = S.baseType; $('rMeta').innerHTML = R('まちがえた 問題[もんだい]の 復習[ふくしゅう]'); }
+  else if (S.pick) { curType = S.baseType; $('rMeta').innerHTML = R('宿題[しゅくだい]（' + n + '問[もん]）'); }
   else {
     const k = bestKey(S.lv, S.type), prev = store.get(k, null);
     if (prev == null || score > prev) store.set(k, score);
@@ -279,7 +303,8 @@ function finish() {
     const tName = APP.types ? APP.types.find(t => t.key === S.type).name + (lvName ? '・' : '') : '';
     $('rMeta').innerHTML = R(tName + lvName);
   }
-  if (!S.review) $('again').innerHTML = R(`もう一度[いちど]（べつの ${n}問[もん]）`);
+  if (S.pick) $('again').innerHTML = R(`もう一度[いちど]（同[おな]じ ${n}問[もん]）`);
+  else if (!S.review) $('again').innerHTML = R(`もう一度[いちど]（べつの ${n}問[もん]）`);
   renderFkBtns();
   $('rStamp').textContent = score >= n * 0.9 ? '💮' : score >= n * 0.6 ? '🌸' : '🌱';
   $('rScore').innerHTML = `${n}点満点中 <b>${fmt(score)}</b> 点`;
@@ -295,9 +320,9 @@ function finish() {
 function report(score, n) {
   const mk = r => r === 1 ? '〇' : r === 0.5 ? '△' : '×';
   try {
-    const lv = LEVELS.find(l => l.key === S.lv), ty = APP.types && !S.review ? APP.types.find(t => t.key === S.type) : null;
+    const lv = LEVELS.find(l => l.key === S.lv), ty = APP.types && !S.review && !S.pick ? APP.types.find(t => t.key === S.type) : null;
     window.parent.postMessage({
-      gg: 'result', review: !!S.review, typeName: ty ? P(ty.name) : '', levelName: S.review ? '復習' : APP.nolv ? '' : P(lv.name), score, max: n,
+      gg: 'result', review: !!S.review, typeName: ty ? P(ty.name) : '', levelName: S.review ? '復習' : S.pick ? '宿題（指定 ' + n + '問）' : APP.nolv ? '' : P(lv.name), score, max: n,
       marks: S.res.map(mk).join(''),
       /* 問題ごと：「ことば〇（3.2秒）」「ほうき×（8.5秒・えらんだ：はし、ほし）」 */
       items: S.qs.map((q, i) => {
@@ -339,12 +364,12 @@ $('types').addEventListener('click', e => {
 });
 $('levels').addEventListener('click', e => { const b = e.target.closest('.level'); if (!b) return; if (APP.nolv) { curType = b.dataset.type; store.set(APP.id + '.type', curType); start('normal'); } else start(b.dataset.lv); });
 $('next').addEventListener('click', () => { S.i++; if (S.i >= S.qs.length) finish(); else renderQ(); });
-$('again').addEventListener('click', () => start(S.lv));
+$('again').addEventListener('click', () => start(S.pick ? 'pick' : S.lv));
 ['fkTitle', 'fkResult'].forEach(id => { const b = $(id); if (b) b.addEventListener('click', () => start(null, true)); });
-$('home').addEventListener('click', () => { if ((FIX || REVIEW_NOW) && toMenu()) return; renderTitle(); show('title'); });
+$('home').addEventListener('click', () => { if ((FIX || REVIEW_NOW || PICKED.length) && toMenu()) return; renderTitle(); show('title'); });
 $('quit').addEventListener('click', () => { $('quitScrim').hidden = false; $('stay').focus(); });
 $('stay').addEventListener('click', () => { $('quitScrim').hidden = true; });
-$('leave').addEventListener('click', () => { $('quitScrim').hidden = true; clearInterval(limitTimer); S = null; if (APP.onQuit) { try { APP.onQuit(); } catch (e) {} } if ((FIX || REVIEW_NOW) && toMenu()) return; renderTitle(); show('title'); });
+$('leave').addEventListener('click', () => { $('quitScrim').hidden = true; clearInterval(limitTimer); S = null; if (APP.onQuit) { try { APP.onQuit(); } catch (e) {} } if ((FIX || REVIEW_NOW || PICKED.length) && toMenu()) return; renderTitle(); show('title'); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('quitScrim').hidden) $('quitScrim').hidden = true; });
 
 /* メニューの「まちがえた 問題の 復習」から 開いたときは、10問を しないで すぐ 復習 */
@@ -353,6 +378,11 @@ if (REVIEW_NOW) {
   document.documentElement.classList.add('gg-fixed');
   $('home').innerHTML = 'メニューへ もどる';
   renderTitle(); start(null, true);
+} else if (PICKED.length) {
+  /* 指定の 宿題：えらばれた 問題だけを すぐに 始める */
+  document.documentElement.classList.add('gg-fixed');
+  $('home').innerHTML = 'メニューへ もどる';
+  renderTitle(); start('pick');
 } else if (FIX) {
   /* 決められた練習：結果の画面のボタンを「メニューへ もどる」にして、すぐに始める */
   document.documentElement.classList.add('gg-fixed');

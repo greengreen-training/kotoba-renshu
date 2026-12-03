@@ -12,6 +12,9 @@ topics=subprocess.run(["node",f"{ROOT}/scripts/extract_topics.js"],check=True,ca
 json.loads(topics)
 assert tpl.count("/*@@TOPICS@@*/{}")==1
 tpl=tpl.replace("/*@@TOPICS@@*/{}",topics.replace("</","<\\/"))
+picks=subprocess.run(["node",f"{ROOT}/scripts/build_picks.js"],check=True,capture_output=True,text=True).stdout
+assert tpl.count("/*@@PICKS@@*/{}")==1
+tpl=tpl.replace("/*@@PICKS@@*/{}",picks.replace("</","<\\/"))
 readings=subprocess.run(["node",f"{ROOT}/scripts/extract_readings.js"],check=True,capture_output=True,text=True).stdout
 assert len(json.loads(readings))>100
 assert tpl.count("/*@@READINGS@@*/{}")==1
