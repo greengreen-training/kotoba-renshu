@@ -499,8 +499,8 @@ h1,h2,h3,p{margin:0}
           <span class="leaf" style="--i:15" aria-hidden="true"><svg viewBox="0 0 40 40"><rect x="14" y="4" width="12" height="20" rx="6" fill="currentColor"/><path d="M8 19a12 12 0 0 0 24 0" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M20 31v5M13 36h14" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></span>
           <span>
             <span class="app-name"><ruby>声<rt>こえ</rt></ruby>を <ruby>出<rt>だ</rt></ruby>そう <span class="grade"><ruby>発声<rt>はっせい</rt></ruby></span></span>
-            <span class="app-desc"><ruby>録音<rt>ろくおん</rt></ruby>して、<ruby>声<rt>こえ</rt></ruby>の <ruby>長<rt>なが</rt></ruby>さ・<ruby>大<rt>おお</rt></ruby>きさ・<ruby>高<rt>たか</rt></ruby>さ・<ruby>速<rt>はや</rt></ruby>さを その<ruby>場<rt>ば</rt></ruby>で しらべます。</span>
-            <span class="chips"><span class="chip">6問</span><span class="chip">のばす・大きく・高低・パタカ</span><span class="chip">録音</span></span>
+            <span class="app-desc"><ruby>声<rt>こえ</rt></ruby>を <ruby>出<rt>だ</rt></ruby>すと、<ruby>大<rt>おお</rt></ruby>きさ・<ruby>高<rt>たか</rt></ruby>さ・<ruby>声<rt>こえ</rt></ruby>の <ruby>質<rt>しつ</rt></ruby>が すぐ <ruby>出<rt>で</rt></ruby>ます。<ruby>課題<rt>かだい</rt></ruby>（のばす<ruby>声<rt>こえ</rt></ruby>・パタカ など）も あります。</span>
+            <span class="chips"><span class="chip">声のモニター</span><span class="chip">声の質</span><span class="chip">録音</span></span>
           </span>
           <span class="go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
         </button>
@@ -555,7 +555,7 @@ h1,h2,h3,p{margin:0}
     </section>
 
     <p class="note">練習の記録（さいこう点・設定など）は、この端末のブラウザに保存されます。職員から受け取った個人用リンク・施設のタブレット用リンクで開いたときは、1回（10問）ごとの成績が職員に自動で送られます。</p>
-    <p class="ver" id="appVer">版 2026-12-04 06:29</p>
+    <p class="ver" id="appVer">版 2026-12-04 08:04</p>
   </div>
 </main>
 
@@ -878,7 +878,7 @@ function cardOf(id) { return document.querySelector('.app[data-app="' + id + '"]
    職員が成績一覧ページで決めた「その人がやる練習と難しさ」。受け取りスクリプトから読み、この端末にも覚えておく
    （電波がないときも前に読んだ分を使う）。決められているときは、その練習だけを出し、押すと決めた難しさですぐ始まる。 */
 const LVNAME = { easy:'簡単', normal:'普通', hard:'難しい' };
-const TYPENAME = { hassei:{ long:'のばす声', loud:'大きな声', pitch:'高い声・低い声', pataka:'パタカ', mix:'まぜる' }, doushi2:{ use:'使い分け', form:'かたち', mix:'まぜる' }, eawase:{ word:'ことばと絵', pic:'同じ絵', shape:'形', color:'色', mix:'まぜる' }, onin:{ single:'一文字を埋める', all:'全部の文字を埋める' }, bun:{ place:'場所から', time:'時間から', thing:'人・ことから', mix:'まぜる' }, goso:{ cat:'カテゴリ', onset:'語頭音' } };
+const TYPENAME = { hassei:{ free:'声のモニター', long:'のばす声', loud:'大きな声', pitch:'高い声・低い声', pataka:'パタカ', mix:'まぜる' }, doushi2:{ use:'使い分け', form:'かたち', mix:'まぜる' }, eawase:{ word:'ことばと絵', pic:'同じ絵', shape:'形', color:'色', mix:'まぜる' }, onin:{ single:'一文字を埋める', all:'全部の文字を埋める' }, bun:{ place:'場所から', time:'時間から', thing:'人・ことから', mix:'まぜる' }, goso:{ cat:'カテゴリ', onset:'語頭音' } };
 /* 宿題のお題の名前（練習の中の問題の名前。成績一覧ページと同じ一覧） */
 const TOPICDEF = {"serifu":{"groups":[{"name":"こたえる 場面","items":[["病院の 診察室で","病院の 診察室で"],["タクシーで","タクシーで"],["食堂で（注文する）","食堂で（注文する）"],["電話で","電話で"],["薬局で（お薬手帳）","薬局で（お薬手帳）"],["電車の 中で","電車の 中で"],["郵便局で（荷物）","郵便局で（荷物）"],["洋服の 店で（サイズ）","洋服の 店で（サイズ）"],["家で（電話）","家で（電話）"],["家で（お客さん）","家で（お客さん）"],["デイサービスで（おやつ）","デイサービスで（おやつ）"],["道で（友だちに 会う）","道で（友だちに 会う）"],["バスの 中で","バスの 中で"],["美容院で","美容院で"],["交番で","交番で"],["病院の 受付で（次の 予約）","病院の 受付で（次の 予約）"],["歯医者の 受付で","歯医者の 受付で"],["コンビニの レジで","コンビニの レジで"],["デイサービスの お迎え","デイサービスの お迎え"],["レストランの 入り口で","レストランの 入り口で"],["病院からの 電話","病院からの 電話"],["銀行の 窓口で","銀行の 窓口で"],["市役所の 窓口で","市役所の 窓口で"],["スーパーの レジで","スーパーの レジで"],["デイサービスで（お昼ごはん）","デイサービスで（お昼ごはん）"],["道で（道を 聞かれる）","道で（道を 聞かれる）"],["エレベーターで","エレベーターで"]]},{"name":"自分から 話す 場面","items":[["食堂で（料理が 来た）","食堂で（料理が 来た）"],["スーパーで","スーパーで"],["道で（道を 聞く）","道で（道を 聞く）"],["道で（落とし物）","道で（落とし物）"],["薬局で（薬の 飲み方）","薬局で（薬の 飲み方）"],["駅で","駅で"],["郵便局で（切手）","郵便局で（切手）"],["洋服の 店で（着て みたい）","洋服の 店で（着て みたい）"],["デイサービスで（寒い）","デイサービスで（寒い）"],["待ち合わせで","待ち合わせで"],["バス停で","バス停で"],["美容院に 電話","美容院に 電話"],["レストランで（お水）","レストランで（お水）"],["レストランで（お会計）","レストランで（お会計）"],["タクシーで（降りる）","タクシーで（降りる）"],["デイサービスで（トイレ）","デイサービスで（トイレ）"],["家の 前で（あいさつ）","家の 前で（あいさつ）"],["デイサービスに 電話（お休み）","デイサービスに 電話（お休み）"],["旅行先で（写真）","旅行先で（写真）"]]}]},"serifu2":{"groups":[{"name":"こたえる 場面","items":[["病院の 診察室で","病院の 診察室で"],["タクシーで","タクシーで"],["食堂で（注文する）","食堂で（注文する）"],["電話で","電話で"],["薬局で（お薬手帳）","薬局で（お薬手帳）"],["電車の 中で","電車の 中で"],["郵便局で（荷物）","郵便局で（荷物）"],["洋服の 店で（サイズ）","洋服の 店で（サイズ）"],["家で（電話）","家で（電話）"],["家で（お客さん）","家で（お客さん）"],["デイサービスで（おやつ）","デイサービスで（おやつ）"],["道で（友だちに 会う）","道で（友だちに 会う）"],["バスの 中で","バスの 中で"],["美容院で","美容院で"],["交番で","交番で"],["病院の 受付で（次の 予約）","病院の 受付で（次の 予約）"],["歯医者の 受付で","歯医者の 受付で"],["コンビニの レジで","コンビニの レジで"],["デイサービスの お迎え","デイサービスの お迎え"],["レストランの 入り口で","レストランの 入り口で"],["病院からの 電話","病院からの 電話"],["銀行の 窓口で","銀行の 窓口で"],["市役所の 窓口で","市役所の 窓口で"],["スーパーの レジで","スーパーの レジで"],["デイサービスで（お昼ごはん）","デイサービスで（お昼ごはん）"],["道で（道を 聞かれる）","道で（道を 聞かれる）"],["エレベーターで","エレベーターで"]]},{"name":"自分から 話す 場面","items":[["食堂で（料理が 来た）","食堂で（料理が 来た）"],["スーパーで","スーパーで"],["道で（道を 聞く）","道で（道を 聞く）"],["道で（落とし物）","道で（落とし物）"],["薬局で（薬の 飲み方）","薬局で（薬の 飲み方）"],["駅で","駅で"],["郵便局で（切手）","郵便局で（切手）"],["洋服の 店で（着て みたい）","洋服の 店で（着て みたい）"],["デイサービスで（寒い）","デイサービスで（寒い）"],["待ち合わせで","待ち合わせで"],["バス停で","バス停で"],["美容院に 電話","美容院に 電話"],["レストランで（お水）","レストランで（お水）"],["レストランで（お会計）","レストランで（お会計）"],["タクシーで（降りる）","タクシーで（降りる）"],["デイサービスで（トイレ）","デイサービスで（トイレ）"],["家の 前で（あいさつ）","家の 前で（あいさつ）"],["デイサービスに 電話（お休み）","デイサービスに 電話（お休み）"],["旅行先で（写真）","旅行先で（写真）"]]}]},"bun":{"groups":[{"name":"場所から","items":[["家で","家で"],["外で","外で"],["デイサービスで","デイサービスで"],["お店で","お店で"],["病院で","病院で"],["公園・散歩で","公園・散歩で"],["子どもや 孫の 家で","子どもや 孫の 家で"],["庭・ベランダで","庭・ベランダで"],["近所で","近所で"],["乗り物で","乗り物で"]]},{"name":"時間から","items":[["けさ","けさ"],["お昼","お昼"],["夜","夜"],["きのう","きのう"],["土曜日・日曜日","土曜日・日曜日"],["寝る 前","寝る 前"],["ごはんの あと","ごはんの あと"],["お正月・行事","お正月・行事"],["去年","去年"],["子どもの ころ","子どもの ころ"],["若い ころ（仕事）","若い ころ（仕事）"]]},{"name":"人・ことから","items":[["食べた もの","食べた もの"],["買った もの","買った もの"],["作った 料理","作った 料理"],["家族と","家族と"],["友だちと","友だちと"],["すきな こと","すきな こと"],["テレビ・ラジオ","テレビ・ラジオ"],["電話・手紙","電話・手紙"],["旅行","旅行"],["うれしかった こと","うれしかった こと"]]}]},"nakama":{"groups":[{"name":"仲間","items":[["fruit","くだもの"],["veg","野菜"],["dish","料理"],["drink","飲み物"],["sweets","おかし"],["animal","動物"],["bird","鳥"],["insect","虫"],["sea","海の 生き物"],["flower","花"],["vehicle","乗り物"],["building","建物"],["clothes","服"],["wear","身に つける 物（服の ほか）"],["instrument","楽器"],["sport","スポーツ"],["stationery","文房具"],["kitchen","台所の 道具"],["tools","大工道具"],["body","体"],["weather","天気"]]}]},"goso":{"byType":true,"groups":[{"type":"cat","name":"カテゴリ：簡単で 出る お題","items":[["cat:動物","動物"],["cat:果物","果物"],["cat:野菜","野菜"],["cat:食べ物","食べ物"],["cat:乗り物","乗り物"],["cat:色","色"],["cat:体の 部分","体の 部分"],["cat:花","花"],["cat:飲み物","飲み物"],["cat:魚","魚"],["cat:鳥","鳥"],["cat:家族の 呼び方","家族の 呼び方"]]},{"type":"cat","name":"カテゴリ：普通で 出る お題","items":[["cat:台所に ある もの","台所に ある もの"],["cat:着る もの","着る もの"],["cat:文房具","文房具"],["cat:楽器","楽器"],["cat:スポーツ","スポーツ"],["cat:家具","家具"],["cat:虫","虫"],["cat:海に いる 生き物","海に いる 生き物"],["cat:お店の 種類","お店の 種類"],["cat:仕事（職業）","仕事（職業）"],["cat:料理の 名前","料理の 名前"],["cat:天気の ことば","天気の ことば"]]},{"type":"cat","name":"カテゴリ：難しいで 出る お題","items":[["cat:赤い もの","赤い もの"],["cat:丸い もの","丸い もの"],["cat:冷たい もの","冷たい もの"],["cat:甘い もの","甘い もの"],["cat:電気で 動く もの","電気で 動く もの"],["cat:学校に ある もの","学校に ある もの"],["cat:病院に ある もの","病院に ある もの"],["cat:木で できて いる もの","木で できて いる もの"],["cat:空を 飛ぶ もの","空を 飛ぶ もの"],["cat:春に 関係する もの","春に 関係する もの"],["cat:お祝いに 関係する もの","お祝いに 関係する もの"],["cat:四角い もの","四角い もの"]]},{"type":"onset","name":"語頭音：簡単で 出る 音","items":[["onset:か","か"],["onset:さ","さ"],["onset:た","た"],["onset:は","は"],["onset:ま","ま"],["onset:あ","あ"],["onset:こ","こ"],["onset:し","し"],["onset:と","と"],["onset:き","き"]]},{"type":"onset","name":"語頭音：普通で 出る 音","items":[["onset:い","い"],["onset:う","う"],["onset:お","お"],["onset:く","く"],["onset:け","け"],["onset:せ","せ"],["onset:そ","そ"],["onset:つ","つ"],["onset:な","な"],["onset:に","に"],["onset:の","の"],["onset:ひ","ひ"],["onset:ふ","ふ"],["onset:ほ","ほ"],["onset:み","み"],["onset:も","も"],["onset:や","や"],["onset:り","り"],["onset:わ","わ"]]},{"type":"onset","name":"語頭音：難しいで 出る 音","items":[["onset:ぬ","ぬ"],["onset:へ","へ"],["onset:る","る"],["onset:ろ","ろ"],["onset:ゆ","ゆ"],["onset:よ","よ"],["onset:れ","れ"],["onset:ね","ね"],["onset:む","む"],["onset:め","め"],["onset:え","え"],["onset:ら","ら"]]}]},"gojuonrec":{"groups":[{"name":"清音","items":[["a","あ行"],["ka","か行"],["sa","さ行"],["ta","た行"],["na","な行"],["ha","は行"],["ma","ま行"],["ya","や行"],["ra","ら行"],["wa","わ行"]]},{"name":"濁音・半濁音","items":[["ga","が行"],["za","ざ行"],["da","だ行"],["ba","ば行"],["pa","ぱ行"]]},{"name":"あかさたな・はまやらわ","items":[["dan1","あかさたな"],["dan2","はまやらわ"]]},{"name":"ランダム（行が ランダムに 出る）","items":[["rnd1","ランダム（1行）"],["rnd2","ランダム（2行）"]]}]},"onseki":{"groups":[{"name":"清音の 行","items":[["a","あ行"],["ka","か行"],["sa","さ行"],["ta","た行"],["na","な行"],["ha","は行"],["ma","ま行"],["ya","や行"],["ra","ら行"],["wa","わ行"]]},{"name":"濁音・半濁音など","items":[["ga","が行"],["za","ざ行"],["da","だ行"],["ba","ば行"],["pa","ぱ行"],["wo","を・ん"]]}]},"tango2":{"groups":[{"name":"ことばの 仲間","items":[["body","からだ"],["nature","しぜん・きせつ"],["food","たべもの"],["animal","いきもの"],["life","くらし"],["other","色・場所・人"]]}]},"aos":{"groups":[{"name":"ねらいの 音","items":[["v","母音（あいうえお）"],["p","ぱ行"],["b","ば行"],["m","ま行"],["t","た行（た・て・と）"],["d","だ行（だ・で・ど）"],["n","な行"],["k","か行"],["g","が行"],["s","さ行（さ・す・せ・そ）"],["z","ざ行（ざ・ず・ぜ・ぞ）"],["h","は行（は・ひ・へ・ほ）"],["r","ら行"]]}]},"aisatsu":{"groups":[{"name":"場面","items":[["morning","朝の挨拶"],["noon","昼の挨拶"],["night","夜の挨拶"],["gift","プレゼント"],["meal","食事（ごはん）"],["doorway","玄関（お出かけ）"],["meeting","対面（挨拶）"],["homecoming","帰宅（おうち）"]]}]}};
 function topicName(app, k) {
@@ -19792,6 +19792,50 @@ html.gg-big #instr,html.gg-big #stage,html.gg-big #choices,html.gg-big #fb{zoom:
 .hs-msg rt{font-size:.45em}
 @media (max-width:480px){ .hs-live{height:160px} .hs-big b{font-size:46px} .hs-msg{font-size:18px} }
 
+/* 声の モニター */
+.vm{display:grid;gap:12px;max-width:760px;margin:0 auto;padding:4px 0 24px}
+.vm-head h2{margin:0;font-family:var(--font-display);font-size:28px;color:var(--green)}
+.vm-head p{margin:4px 0 0;font-size:16px;color:var(--muted);line-height:1.8}
+.vm-head rt,.vm rt{font-size:.5em}
+.vm-tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.vm-tile{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:8px 10px;display:grid;gap:2px;justify-items:start;min-width:0}
+.vm-k{font-size:14px;font-weight:700;color:var(--muted)}
+.vm-tile b{font-family:var(--font-display);font-size:clamp(30px,8vw,44px);line-height:1.1;color:var(--ink,#1d2d25);font-variant-numeric:tabular-nums}
+.vm-u{font-size:13px;color:var(--muted)}
+.vm-note{font-size:14px;font-weight:700;color:#2a78d6;min-height:1.4em}
+.vm-note small{font-weight:400;color:var(--muted);margin-left:4px}
+.vm-bar{width:100%;height:10px;background:#e8efe3;border-radius:999px;overflow:hidden}
+.vm-bar i{display:block;height:100%;width:0;background:#e08a1e;transition:width .05s linear}
+.vm-bar i.ok{background:#43a047}.vm-bar i.hot{background:#c0392b}
+.vm-stab{margin:0;text-align:center;font-size:15px;color:var(--muted);min-height:1.6em}
+.vm-good{color:#2e7d4f;font-weight:700}
+.vm-cvs{display:grid;gap:8px}
+.vm-cv{position:relative;background:#fbfdf9;border:2px solid var(--line);border-radius:14px;padding:18px 4px 4px}
+.vm-cl{position:absolute;top:2px;left:10px;font-size:12px;color:var(--muted)}
+.vm-cv canvas{display:block;width:100%;height:150px}
+#vmLoud{height:100px}#vmSpec{height:130px}
+.vm-btns .rec-btn{min-width:240px}
+.vm-goal{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:8px 12px}
+.vm-goal summary{font-weight:700;cursor:pointer;color:var(--green)}
+.vm-grow{display:flex;flex-wrap:wrap;gap:12px;margin-top:8px;font-size:15px}
+.vm-grow select{font-size:15px;padding:4px}
+.vm-small{font-size:13px;color:var(--muted);line-height:1.7;margin:6px 0 0}
+.vm-res,.vm-hist{background:#f6fbf3;border:2px solid #cfe3c4;border-radius:16px;padding:10px 12px}
+.vm-res h3,.vm-hist h3{margin:0 0 6px;font-size:18px;color:var(--green)}
+.vm-t{width:100%;border-collapse:collapse;font-size:15px}
+.vm-t th{text-align:left;font-weight:700;padding:6px 8px 6px 0;vertical-align:top;width:38%;border-top:1px solid #dfe9d8}
+.vm-t td{padding:6px 0;border-top:1px solid #dfe9d8}
+.vm-t td b{font-size:20px;font-variant-numeric:tabular-nums}
+.vm-n{font-size:13px;color:var(--muted);line-height:1.6}
+.vm-d{font-size:13px;color:var(--muted)}.vm-d.up{color:#2e7d4f}.vm-d.down{color:#b5542a}
+.vm-ok{color:#2e7d4f;font-weight:700}.vm-warn{color:#b5542a;font-weight:700}
+.vm-tw{overflow-x:auto}
+.vm-h{border-collapse:collapse;font-size:13px;white-space:nowrap}
+.vm-h th,.vm-h td{padding:4px 8px;border-top:1px solid #dfe9d8;text-align:right}
+.vm-h th:first-child,.vm-h td:first-child{text-align:left}
+.vm-clr{margin-top:6px;background:none;border:0;color:var(--muted);text-decoration:underline;font-size:13px;cursor:pointer}
+@media (max-width:480px){ .vm-tile{padding:6px} .vm-k{font-size:12px} .vm-t th{width:42%;font-size:14px} .vm-cv canvas{height:130px} }
+
 </style>
 </head>
 <body>
@@ -20014,6 +20058,108 @@ function spectrogram(data, sr, fmaxWant) {
   }
   return { hop: hop / sr, dur: data.length / sr, n, bins, fmax: bins * sr / N, mag, top };
 }
+/* ---------- 声の 質（声を 出そう の「声の モニター」と 成績一覧） ----------
+   voiceDetail の 高さ（f0、10ミリ秒ごと）を 手がかりに、声の 出ている 所だけで はかる。のばした「あー」で いちばん 正確。
+   ・続いた 声：高さが とれた フレームが 0.1秒より 長く とぎれずに 続いた 長さ（いちばん 長いもの＝最長発声持続時間の 目安）
+   ・ジッター（%）：1周期ずつの 長さの となり同士の ちがいの 平均 ÷ 周期の 平均（波形を ずらして 重ねて 周期を 決める）
+   ・シマー（% と dB）：1周期ずつの 振幅（山から 谷）の となり同士の ちがい
+   ・HNR（dB）：周期の ずれ での 自己相関 r（窓の 形で 割って 直す。Boersma の やり方）から 10・log10(r ÷ (1−r))
+   ・CPP（dB）：ケプストラムの 山が、まわりの 回帰直線より どれだけ 高いか（高いほど 周期が はっきりした 声）
+   数字は 端末・マイク・まわりの 音で 変わる 目安。 */
+function voiceQuality(data, sr, det) {
+  const hop = det.hop, f0 = det.f0, n = f0.length, hs = Math.round(hop * sr);
+  /* 続いた 声（0.1秒 以下の すき間は つなぐ） */
+  const runs = []; let st = -1, gap = 0;
+  for (let f = 0; f <= n; f++) {
+    const v = f < n && !isNaN(f0[f]);
+    if (v) { if (st < 0) st = f; gap = 0; }
+    else if (st >= 0) { gap++; if (gap > 10 || f === n) { const e = f - gap + 1; if (e - st >= 5) runs.push([st, e]); st = -1; gap = 0; } }
+  }
+  const runSec = runs.map(r => (r[1] - r[0]) * hop), longest = runSec.length ? Math.max(...runSec) : 0;
+  const f0At = s => { const f = Math.min(n - 1, Math.max(0, Math.round(s / hs - 2))); for (let k = 0; k < 4; k++) { const v = f0[f + k] || f0[f - k]; if (v && !isNaN(v)) return v; } return NaN; };
+  /* 周期を 1つずつ 取る：今の 周期の 波形と いちばん よく 重なる 次の 位置を さがす */
+  const T = [], A = [];
+  let budget = Math.round(sr * 30);   // 長すぎる 録音は 声の 30秒ぶん まで
+  runs.forEach(([a, b]) => {
+    let i = a * hs + Math.round(0.02 * sr); const end = b * hs;
+    let f = f0At(i); if (isNaN(f)) return;
+    let P = sr / f;
+    /* 最初の 周期の いちばん 高い 山から はじめる */
+    let best = i, bv = -1e9; for (let k = 0; k < P; k++) if (data[i + k] > bv) { bv = data[i + k]; best = i + k; } i = best;
+    let prevT = 0;
+    while (i + 2.6 * P < end && budget > 0) {
+      const L = Math.round(P), lo = Math.round(0.8 * P), hi = Math.round(1.25 * P);
+      let bk = -1, bc = -2; const cs = [];
+      let ea = 0; for (let k = 0; k < L; k++) ea += data[i + k] * data[i + k];
+      for (let k = lo; k <= hi; k++) {
+        let c = 0, eb = 0; for (let m = 0; m < L; m++) { const x = data[i + k + m]; c += data[i + m] * x; eb += x * x; }
+        const r = c / Math.sqrt(ea * eb + 1e-20); cs.push(r); if (r > bc) { bc = r; bk = k; }
+      }
+      if (bc < 0.6) { i += L; prevT = 0; f = f0At(i); if (isNaN(f)) break; P = sr / f; continue; }
+      const j = bk - lo, y0 = cs[j - 1], y1 = cs[j], y2 = cs[j + 1];
+      const off = y0 != null && y2 != null && (y0 - 2 * y1 + y2) ? (y0 - y2) / (2 * (y0 - 2 * y1 + y2)) : 0;
+      const per = bk + Math.max(-0.5, Math.min(0.5, off));
+      let mx = -1e9, mn = 1e9; for (let m = 0; m < L; m++) { const x = data[i + m]; if (x > mx) mx = x; if (x < mn) mn = x; }
+      if (prevT && (per / prevT > 1.3 || prevT / per > 1.3)) { T.push(null); A.push(null); }   // 周期が 急に 変わった 所では 区切る
+      T.push(per / sr); A.push(mx - mn); prevT = per;
+      i += bk; P = per; budget -= bk;
+    }
+    T.push(null); A.push(null);
+  });
+  const pairs = (arr, fn) => { const o = []; for (let k = 1; k < arr.length; k++) if (arr[k] != null && arr[k - 1] != null) o.push(fn(arr[k - 1], arr[k])); return o; };
+  const mean = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
+  const Tv = T.filter(x => x != null), Av = A.filter(x => x != null);
+  const dT = pairs(T, (x, y) => Math.abs(x - y)), dA = pairs(A, (x, y) => Math.abs(x - y)), dAdb = pairs(A, (x, y) => Math.abs(20 * Math.log10(y / x)));
+  const jitter = dT.length >= 10 ? mean(dT) / mean(Tv) * 100 : null;
+  const shimmer = dA.length >= 10 ? mean(dA) / mean(Av) * 100 : null, shimmerDb = dAdb.length >= 10 ? mean(dAdb) : null;
+  /* HNR：周期の 4.5倍の 窓（ハン窓）で 自己相関、窓の 自己相関で 割る */
+  const hnrs = [];
+  for (let f = 0; f < n; f += 2) {
+    const fr = f0[f]; if (isNaN(fr)) continue;
+    const P = sr / fr, W = Math.round(Math.max(4.5 * P, 0.03 * sr)), o = f * hs + Math.round(hs / 2) - Math.round(W / 2);
+    if (o < 0 || o + W + Math.round(1.1 * P) >= data.length) continue;
+    const x = new Float32Array(W); let s = 0; for (let k = 0; k < W; k++) s += data[o + k]; const mu = s / W;
+    for (let k = 0; k < W; k++) x[k] = (data[o + k] - mu) * (0.5 - 0.5 * Math.cos(2 * Math.PI * k / (W - 1)));
+    let r0 = 0; for (let k = 0; k < W; k++) r0 += x[k] * x[k];
+    if (r0 <= 0) continue;
+    let br = -1;
+    for (let lag = Math.round(0.95 * P); lag <= Math.round(1.05 * P); lag++) {
+      let c = 0, w = 0; for (let k = 0; k + lag < W; k++) c += x[k] * x[k + lag];
+      for (let k = 0; k + lag < W; k++) { const a = 0.5 - 0.5 * Math.cos(2 * Math.PI * k / (W - 1)), b = 0.5 - 0.5 * Math.cos(2 * Math.PI * (k + lag) / (W - 1)); w += a * b; }
+      let w0 = 0; for (let k = 0; k < W; k++) { const a = 0.5 - 0.5 * Math.cos(2 * Math.PI * k / (W - 1)); w0 += a * a; }
+      const r = (c / r0) / (w / w0); if (r > br) br = r;
+    }
+    br = Math.min(0.9999, br); if (br > 0) hnrs.push(10 * Math.log10(br / (1 - br)));
+  }
+  /* CPP：約40ミリ秒の 窓ごとに、dB の スペクトルを もう一度 FFT して（ケプストラム）、60〜500Hz に あたる 山の 高さ − 回帰直線 */
+  let N = 1; while (N < sr * 0.04) N *= 2;
+  const win = new Float32Array(N); for (let k = 0; k < N; k++) win[k] = 0.5 - 0.5 * Math.cos(2 * Math.PI * k / (N - 1));
+  const fft = (re, im) => {
+    for (let a = 0, j = 0; a < N; a++) { if (a < j) { [re[a], re[j]] = [re[j], re[a]]; [im[a], im[j]] = [im[j], im[a]]; } let bit = N >> 1; while (j & bit) { j ^= bit; bit >>= 1; } j |= bit; }
+    for (let size = 2; size <= N; size *= 2) { const half = size / 2, step = -2 * Math.PI / size;
+      for (let s0 = 0; s0 < N; s0 += size) for (let k = 0; k < half; k++) { const c = Math.cos(step * k), si = Math.sin(step * k), a = s0 + k, b = a + half, tr = re[b] * c - im[b] * si, ti = re[b] * si + im[b] * c; re[b] = re[a] - tr; im[b] = im[a] - ti; re[a] += tr; im[a] += ti; } }
+  };
+  const cpps = [], qLo = Math.floor(sr / 500), qHi = Math.min(N / 2 - 1, Math.ceil(sr / 60)), q1 = Math.round(0.001 * sr);
+  const re = new Float32Array(N), im = new Float32Array(N);
+  for (let f = 0; f < n; f += 2) {
+    if (isNaN(f0[f])) continue;
+    const o = f * hs + Math.round(hs / 2) - N / 2; if (o < 0 || o + N > data.length) continue;
+    for (let k = 0; k < N; k++) { re[k] = data[o + k] * win[k]; im[k] = 0; }
+    fft(re, im);
+    for (let k = 0; k < N; k++) { re[k] = 10 * Math.log10(re[k] * re[k] + im[k] * im[k] + 1e-20); im[k] = 0; }
+    fft(re, im);
+    const cep = new Float32Array(N / 2); for (let k = 0; k < N / 2; k++) cep[k] = 10 * Math.log10((re[k] * re[k] + im[k] * im[k]) / (N * N) + 1e-20);
+    let pk = qLo; for (let k = qLo; k <= qHi; k++) if (cep[k] > cep[pk]) pk = k;
+    /* 回帰直線（1ミリ秒〜 窓の 半分） */
+    let sx = 0, sy = 0, sxx = 0, sxy = 0, m = 0;
+    for (let k = q1; k < N / 2; k++) { sx += k; sy += cep[k]; sxx += k * k; sxy += k * cep[k]; m++; }
+    const slope = (m * sxy - sx * sy) / (m * sxx - sx * sx), icpt = (sy - slope * sx) / m;
+    cpps.push(cep[pk] - (slope * pk + icpt));
+  }
+  const med = a => { if (!a.length) return null; const s = a.slice().sort((x, y) => x - y); return s[Math.floor(s.length / 2)]; };
+  return { longest, runs: runSec, voicedSec: runSec.reduce((a, b) => a + b, 0), periods: Tv.length,
+    jitter, shimmer, shimmerDb, hnr: hnrs.length >= 5 ? mean(hnrs) : null, cpp: cpps.length >= 5 ? mean(cpps) : null, cppMed: med(cpps) };
+}
 
 
 const HS_TYPES = { long:'のばす 声[こえ]', loud:'大[おお]きな 声[こえ]', pitch:'高[たか]い 声[こえ]・低[ひく]い 声[こえ]', pataka:'パ・タ・カ' };
@@ -20146,19 +20292,22 @@ async function hsDecode(blob) {
     return { data: out, sr: buf.sampleRate };
   } finally { try { ctx.close(); } catch (e) {} }
 }
+/* 職員が 宿題で「声の モニター」に したとき：共通の しくみには 課題を 知らせず（題名の 画面で 止まる）、開いたら すぐ モニターへ */
+const HS_FREE_FIX = (() => { try { const f = window.GG_FIX; if (f && f.type === 'free') { f.type = ''; return true; } } catch (e) {} return false; })();
 const HS_LABEL = { long: 'のばす声', loud: '大きな声', pitch: '高さの幅', pataka: 'パタカ' };
 
 const APP = {
   noReview: true,   // 声の 練習なので、まちがえた問題の復習は 付けない
   nolv: true,       // 難しさは 分けない。課題（しゅるい）を えらぶと すぐ 始まる
   id: 'gg.hassei',
-  types: Object.entries(HS_TYPES).map(([key, name]) => ({ key, name })).concat([{ key: 'mix', name: 'まぜる' }]),
+  types: [{ key: 'free', name: '声[こえ]の モニター（自由[じゆう]に）' }].concat(Object.entries(HS_TYPES).map(([key, name]) => ({ key, name })), [{ key: 'mix', name: 'まぜる' }]),
   levelDesc(lv, type) {
+    if (type === 'free') return '声[こえ]を 出[だ]すと 大[おお]きさ・高[たか]さ・声[こえ]の 質[しつ]が すぐ 出[で]ます（課題[かだい]なし）';
     const t = type && type !== 'mix' ? type : null;
     if (!t) return '4つの 課題[かだい]を まぜて';
     return { long: '「あー」と 長[なが]く', loud: 'ことばを 大[おお]きな 声[こえ]で', pitch: '低[ひく]い 声[こえ]から 高[たか]い 声[こえ]へ', pataka: '「パ」「タ」「カ」「パタカ」を くりかえす' }[t] + `　目標[もくひょう]：${hsGoalTxt(t)}`;
   },
-  make(lv, type) { return hsMake(type || 'long'); },
+  make(lv, type) { return hsMake(type && type !== 'free' ? type : 'long'); },
   instr(q) { return hsSay(q); },
   render(q, lv, api) {
     hsTake = null; hsStopPlay();
@@ -20246,6 +20395,328 @@ function hsFeedback(q, lv, m, pt) {
   if (q.t === 'long' && m.f0Sd != null) lines.push(m.f0Sd < 1 ? R('声[こえ]の 高[たか]さも そろって いました') : R('声[こえ]の 高[たか]さが ゆれて いました'));
   return `<p class="hs-msg">${lines.join('<br>')}</p><p class="hs-goal">${R('目標[もくひょう]')}：${hsGoalTxt(q.t)}</p>`;
 }
+/* ===== 声の モニター（声を 出そう の 中。課題では なく、自由に 声を 出して 細かく 見る） =====
+   声を 出して いる 間：大きさ（dB）・高さ（Hz と 音名・セント）・続いて いる 声の 秒・ゆれ（直前 1秒）・
+     高さの 線（音名の 目もり）・大きさの 線・スペクトログラム を その場で 出す。目標（高さの 範囲・大きさ）を 決めると 帯で 出る。
+   とめると 録音を しらべて：続いた 声（いちばん 長い＝最長発声持続時間の 目安）・高さ（平均・幅・ゆれ）・大きさ・
+     声の 質（ジッター・シマー・HNR・CPP）と 前回との ちがい、全体の グラフを 出す。
+   記録は この 端末に 30回 まで（人ごと）。おわると 成績（点数なし）として メニューに 渡す。録った 声も 渡す（送るかは メニューが 決める）。
+   計算は voice_analysis.js（voiceDetail・voiceQuality・spectrogram）。 */
+const VM_MAX = 40;           // 1回に 録音できる 秒
+const VM_WIN = 10;           // 線を 出す 長さ（秒）
+const VM_NOTE = ['ド', 'ド#', 'レ', 'レ#', 'ミ', 'ファ', 'ファ#', 'ソ', 'ソ#', 'ラ', 'ラ#', 'シ'];
+const VM_EN = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+const vmMidi = f => 69 + 12 * Math.log2(f / 440);
+const vmHz = m => 440 * Math.pow(2, (m - 69) / 12);
+function vmNote(f) {
+  if (!f || isNaN(f)) return null;
+  const m = vmMidi(f), r = Math.round(m), c = Math.round((m - r) * 100), k = ((r % 12) + 12) % 12, o = Math.floor(r / 12) - 1;
+  return { ja: VM_NOTE[k] + o, en: VM_EN[k] + o, cents: c };
+}
+const vmKey = () => 'gg.hassei' + (typeof WHO !== 'undefined' && WHO ? '.' + WHO : '') + '.vm';
+const vmHist = () => { const a = store.get(vmKey() + '.hist', []); return Array.isArray(a) ? a : []; };
+const vmGoal = () => Object.assign({ lo: 0, hi: 0, loud: 0 }, store.get(vmKey() + '.goal', {}) || {});
+/* 生の 波形での 高さ（YIN。放物線で 1サンプルより 細かく） */
+function vmYin(buf, sr) {
+  const tMin = Math.floor(sr / 600), tMax = Math.min(Math.ceil(sr / 55), Math.floor(buf.length / 2)), L = buf.length - tMax;
+  if (L < 128) return NaN;
+  const d = new Float32Array(tMax + 2);
+  for (let tau = 1; tau <= tMax + 1; tau++) { let a = 0; for (let i = 0; i < L; i++) { const x = buf[i] - buf[i + tau]; a += x * x; } d[tau] = a; }
+  let run = 0; for (let tau = 1; tau <= tMax + 1; tau++) { run += d[tau]; d[tau] = run ? d[tau] * tau / run : 1; }
+  for (let tau = tMin + 1; tau < tMax; tau++) if (d[tau] < 0.12) {
+    while (tau + 1 < tMax && d[tau + 1] < d[tau]) tau++;
+    const a = d[tau - 1], b = d[tau], c = d[tau + 1], den = a - 2 * b + c;
+    return sr / (den ? tau + (a - c) / (2 * den) : tau);
+  }
+  return NaN;
+}
+const vmSd = a => { if (a.length < 2) return null; const m = a.reduce((x, y) => x + y, 0) / a.length; return Math.sqrt(a.reduce((x, y) => x + (y - m) * (y - m), 0) / (a.length - 1)); };
+const vmMed = a => { if (!a.length) return NaN; const s = a.slice().sort((x, y) => x - y); return s[Math.floor(s.length / 2)]; };
+const f1 = v => v == null || isNaN(v) ? '—' : (Math.round(v * 10) / 10).toFixed(1);
+const f2 = v => v == null || isNaN(v) ? '—' : (Math.round(v * 100) / 100).toFixed(2);
+
+const VM = {
+  el: null, live: null, take: null, player: null, takes: [], fromFix: false, t0: 0,
+  html() {
+    return `<section class="vm" id="vmScreen" hidden>
+      <div class="vm-head"><h2>${R('声[こえ]の モニター')}</h2>
+        <p>${R('声[こえ]を 出[だ]すと、大[おお]きさ・高[たか]さ・声[こえ]の 質[しつ]が すぐ 出[で]ます。のばした「あー」が いちばん 正確[せいかく]です。')}</p></div>
+      <div class="vm-tiles">
+        <div class="vm-tile"><span class="vm-k">${R('大[おお]きさ')}</span><b id="vmDb">—</b><span class="vm-u">dB</span><span class="vm-bar"><i id="vmDbBar"></i></span></div>
+        <div class="vm-tile"><span class="vm-k">${R('高[たか]さ')}</span><b id="vmHz">—</b><span class="vm-u">Hz</span><span class="vm-note" id="vmNote">&nbsp;</span></div>
+        <div class="vm-tile"><span class="vm-k">${R('続[つづ]いている 声[こえ]')}</span><b id="vmRun">0.0</b><span class="vm-u">${R('秒[びょう]')}</span><span class="vm-note" id="vmLong">${R('いちばん 長[なが]い')} 0.0${R('秒[びょう]')}</span></div>
+      </div>
+      <p class="vm-stab" id="vmStab">&nbsp;</p>
+      <div class="vm-cvs">
+        <div class="vm-cv"><span class="vm-cl">${R('高[たか]さ（音[おと]の 名前[なまえ]）')}</span><canvas id="vmPitch"></canvas></div>
+        <div class="vm-cv"><span class="vm-cl">${R('大[おお]きさ（dB）')}</span><canvas id="vmLoud"></canvas></div>
+        <div class="vm-cv"><span class="vm-cl">${R('スペクトログラム（0〜4000Hz・こいほど 強[つよ]い）')}</span><canvas id="vmSpec"></canvas></div>
+      </div>
+      <div class="say-row vm-btns">
+        <button class="rec-btn" id="vmRec" type="button"><span class="ic" aria-hidden="true">●</span><span class="lb" id="vmRecLb">${R('はじめる')}</span></button>
+        <button class="play-btn" id="vmPlay" type="button" hidden><span class="ic" aria-hidden="true">▶</span><span class="lb">${R('自分[じぶん]の 声[こえ]を 聞[き]く')}</span></button>
+      </div>
+      <p class="rec-state" id="vmState" aria-live="polite">${R('「はじめる」を 押[お]して 声[こえ]を 出[だ]します（' + VM_MAX + '秒[びょう]まで）')}</p>
+      <details class="vm-goal" id="vmGoalBox"><summary>${R('目標[もくひょう]を 決[き]める（高[たか]さの 範囲[はんい]・大[おお]きさ）')}</summary>
+        <div class="vm-grow"><label>${R('高[たか]さ')}：<select id="vmGLo"></select> 〜 <select id="vmGHi"></select></label>
+          <label>${R('大[おお]きさ')}：<select id="vmGLoud"></select></label></div>
+        <p class="vm-small">${R('決[き]めた 範囲[はんい]は 線[せん]の 上[うえ]に 緑[みどり]の 帯[おび]で 出[で]ます。dB は マイクの いちばん 大[おお]きい 音[おと]を 0 と した 目安[めやす]です（端末[たんまつ]で 変[か]わります）。')}</p></details>
+      <div class="vm-res" id="vmRes" hidden></div>
+      <div class="vm-hist" id="vmHist"></div>
+      <div class="say-row"><button class="cue-btn" id="vmEnd" type="button"><span class="lb">${R('おわる')}</span></button></div>
+    </section>`;
+  },
+  mount() {
+    if (this.el) return;
+    $('title').insertAdjacentHTML('afterend', this.html());
+    this.el = $('vmScreen');
+    const opt = (sel, list, v) => { sel.innerHTML = list.map(([k, l]) => `<option value="${k}"${String(k) === String(v) ? ' selected' : ''}>${l}</option>`).join(''); };
+    const notes = [[0, R('決[き]めない')]].concat(Array.from({ length: 49 }, (_, i) => 36 + i).map(m => [m, `${VM_NOTE[m % 12]}${Math.floor(m / 12) - 1}（${Math.round(vmHz(m))}Hz）`]));
+    const g = vmGoal();
+    opt($('vmGLo'), notes, g.lo); opt($('vmGHi'), notes, g.hi);
+    opt($('vmGLoud'), [[0, R('決[き]めない')]].concat([-45, -40, -35, -30, -26, -22, -18, -14, -10].map(d => [d, d + 'dB ' + R('以上[いじょう]')])), g.loud);
+    ['vmGLo', 'vmGHi', 'vmGLoud'].forEach(id => $(id).addEventListener('change', () => {
+      store.set(vmKey() + '.goal', { lo: Number($('vmGLo').value), hi: Number($('vmGHi').value), loud: Number($('vmGLoud').value) });
+      this.drawIdle();
+    }));
+    $('vmRec').addEventListener('click', () => this.toggle());
+    $('vmPlay').addEventListener('click', () => { if (!this.take) return; this.stopPlay(); this.player = new Audio(this.take.url); this.player.play().catch(() => {}); });
+    $('vmEnd').addEventListener('click', () => this.close());
+    $('vmHist').addEventListener('click', e => { const b = e.target.closest('[data-vmclr]'); if (b && confirm('この 端末の 記録を 消しますか？')) { store.set(vmKey() + '.hist', []); this.renderHist(); } });
+  },
+  open(fromFix) {
+    this.mount(); this.fromFix = !!fromFix; this.takes = []; this.t0 = Date.now();
+    ['title', 'quiz', 'result'].forEach(id => { const e = $(id); if (e) e.hidden = true; });
+    this.el.hidden = false; $('vmRes').hidden = true; $('vmPlay').hidden = true;
+    if (!REC.can) { $('vmRec').disabled = true; $('vmState').innerHTML = R(REC_ERR.unsupported); }
+    this.renderHist(); this.drawIdle();
+    window.scrollTo(0, 0);
+  },
+  close() {
+    if (REC.busy()) REC.stop();
+    this.stopLive(); this.stopPlay(); try { REC.release(); } catch (e) {}
+    this.report();
+    this.el.hidden = true;
+    if (this.fromFix && toMenu()) return;
+    renderTitle(); show('title');
+  },
+  stopPlay() { if (this.player) { try { this.player.pause(); } catch (e) {} this.player = null; } },
+  /* ---------- 録音と その場の 表示 ---------- */
+  async toggle() {
+    if (REC.busy()) { REC.stop(); return; }
+    this.stopPlay();
+    const ok = await REC.start({ raw: true, max: VM_MAX,
+      onTick: s => { $('vmState').innerHTML = R('録音中[ろくおんちゅう]') + ` <b>${s}</b> / ${VM_MAX}` + R('秒[びょう]') + '　' + R('おわったら もう一度[いちど] 押[お]す'); },
+      onDone: t => this.done(t),
+      onError: e => { $('vmState').innerHTML = R(REC_ERR[e] || REC_ERR.unsupported); this.idleBtn(); } });
+    if (!ok) return;
+    $('vmRec').classList.add('on'); $('vmRecLb').innerHTML = R('とめる'); $('vmRes').hidden = true;
+    this.startLive();
+  },
+  idleBtn() { $('vmRec').classList.remove('on'); $('vmRecLb').innerHTML = R('もう一度[いちど]'); $('vmRec').disabled = false; },
+  startLive() {
+    this.stopLive();
+    const st = REC.stream(); if (!st) return;
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext, ctx = new AC(), src = ctx.createMediaStreamSource(st), an = ctx.createAnalyser();
+      an.fftSize = 2048; an.smoothingTimeConstant = 0; src.connect(an);
+      const sr = ctx.sampleRate, buf = new Float32Array(an.fftSize), spec = new Float32Array(an.frequencyBinCount);
+      const L = { ctx, src, an, sr, buf, spec, t0: performance.now(), tr: [], runStart: -1, lastV: -1, longest: 0, frame: 0, floor: -60, sp: null, raf: 0, fs: [] };
+      const loop = () => {
+        const t = (performance.now() - L.t0) / 1000;
+        an.getFloatTimeDomainData(buf);
+        let s = 0; for (let i = 0; i < buf.length; i++) s += buf[i] * buf[i];
+        const db = 10 * Math.log10(s / buf.length + 1e-12);
+        /* まわりの 音の 大きさ（ゆっくり 下がり、すぐには 上がらない） */
+        L.floor = db < L.floor ? db : L.floor + (db - L.floor) * 0.002;
+        let f = NaN;
+        if (db > Math.max(-62, L.floor + 10) && (L.frame++ & 1) === 0) f = vmYin(buf, sr);
+        else if (L.tr.length && db > Math.max(-62, L.floor + 10)) f = L.tr[L.tr.length - 1][1];
+        if (!isNaN(f)) { L.fs.push(f); if (L.fs.length > 5) L.fs.shift(); const m = vmMed(L.fs); if (Math.abs(12 * Math.log2(f / m)) > 7) f = m; } else L.fs = [];
+        L.tr.push([t, f, db]); while (L.tr.length && L.tr[0][0] < t - VM_WIN) L.tr.shift();
+        /* 続いて いる 声（0.15秒 までの とぎれは つなぐ） */
+        if (!isNaN(f)) { if (L.runStart < 0 || t - L.lastV > 0.15) L.runStart = t; L.lastV = t; }
+        const run = L.runStart >= 0 && t - L.lastV <= 0.15 ? L.lastV - L.runStart : 0;
+        if (run > L.longest) L.longest = run;
+        an.getFloatFrequencyData(spec);
+        this.paintLive(L, t, db, f, run);
+        L.raf = requestAnimationFrame(loop);
+      };
+      this.live = L; loop();
+    } catch (e) { this.live = null; }
+  },
+  stopLive() { const L = this.live; if (!L) return; cancelAnimationFrame(L.raf); try { L.src.disconnect(); L.ctx.close(); } catch (e) {} this.live = null; },
+  paintLive(L, t, db, f, run) {
+    $('vmDb').textContent = db > -90 ? Math.round(db) : '—';
+    $('vmDbBar').style.width = Math.max(0, Math.min(100, (db + 70) / 70 * 100)) + '%';
+    const g = vmGoal();
+    $('vmDbBar').className = g.loud && db >= g.loud ? 'ok' : db > -8 ? 'hot' : '';
+    const nt = vmNote(f);
+    $('vmHz').textContent = isNaN(f) ? '—' : Math.round(f);
+    $('vmNote').innerHTML = nt ? `${nt.ja}（${nt.en}）<small>${nt.cents >= 0 ? '+' : ''}${nt.cents}セント</small>` : '&nbsp;';
+    $('vmRun').textContent = run.toFixed(1);
+    $('vmLong').innerHTML = R('いちばん 長[なが]い') + ' ' + L.longest.toFixed(1) + R('秒[びょう]');
+    /* ゆれ（直前 1秒）：高さは 半音、大きさは dB の 標準偏差 */
+    const last = L.tr.filter(x => x[0] > t - 1), fv = last.filter(x => !isNaN(x[1])).map(x => 12 * Math.log2(x[1] / 100)), dv = last.filter(x => !isNaN(x[1])).map(x => x[2]);
+    const ps = fv.length > 10 ? vmSd(fv) : null, ds = dv.length > 10 ? vmSd(dv) : null;
+    $('vmStab').innerHTML = ps == null ? '&nbsp;' : `${R('ゆれ（1秒[びょう]）')}　${R('高[たか]さ')} ±${f2(ps)}${R('半音[はんおん]')}　${R('大[おお]きさ')} ±${f1(ds)}dB　<span class="${ps < 0.3 && ds < 1.5 ? 'vm-good' : ''}">${ps < 0.3 && ds < 1.5 ? R('安定[あんてい]しています') : ''}</span>`;
+    this.drawPitch($('vmPitch'), L.tr, t);
+    this.drawLoud($('vmLoud'), L.tr, t);
+    this.drawSpec($('vmSpec'), L);
+  },
+  /* キャンバスの 大きさを 画面に 合わせる */
+  fit(cv) {
+    const w = cv.clientWidth || 320, h = cv.clientHeight || 150, dpr = window.devicePixelRatio || 1;
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+    const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); return { g, w, h };
+  },
+  prange: null,
+  drawPitch(cv, tr, t, span) {
+    if (!cv) return;
+    const { g, w, h } = this.fit(cv), goal = vmGoal(), W = span || VM_WIN;
+    /* 目もりの 範囲（音名）：はじめは ソ2〜ソ4。はみ出たら 広げる */
+    if (!this.prange) this.prange = [43, 67];
+    const pr = this.prange;
+    tr.forEach(x => { if (!isNaN(x[1])) { const m = vmMidi(x[1]); if (m < pr[0] + 1) pr[0] = Math.floor(m) - 2; if (m > pr[1] - 1) pr[1] = Math.ceil(m) + 2; } });
+    if (goal.lo) pr[0] = Math.min(pr[0], goal.lo - 1); if (goal.hi) pr[1] = Math.max(pr[1], goal.hi + 1);
+    const x0 = 44, Y = m => h - 6 - (m - pr[0]) / (pr[1] - pr[0]) * (h - 12), X = tt => x0 + (w - x0 - 4) * (1 - (t - tt) / W);
+    g.clearRect(0, 0, w, h);
+    if (goal.lo && goal.hi && goal.hi > goal.lo) { g.fillStyle = 'rgba(67,160,71,.16)'; g.fillRect(x0, Y(goal.hi), w - x0, Y(goal.lo) - Y(goal.hi)); }
+    g.font = '11px sans-serif';
+    /* 目もりの 字は 重ならない ように 間引く（1半音の 高さで きめる：広い→ド〜シ、中→ド・ミ・ソ、せまい→ドだけ） */
+    const pxs = (h - 12) / (pr[1] - pr[0]), show = pxs >= 7 ? [0, 2, 4, 5, 7, 9, 11] : pxs >= 4 ? [0, 4, 7] : [0];
+    for (let m = Math.ceil(pr[0]); m <= pr[1]; m++) {
+      const k = m % 12; if ([1, 3, 6, 8, 10].includes(k)) continue;
+      const y = Y(m); g.strokeStyle = k === 0 ? '#b9c8b3' : '#e6ede2'; g.lineWidth = 1; g.beginPath(); g.moveTo(x0, y); g.lineTo(w, y); g.stroke();
+      if (show.includes(k)) { g.fillStyle = k === 0 ? '#4e6b57' : '#9aa79c'; g.fillText(VM_NOTE[k] + (Math.floor(m / 12) - 1), 2, y + 4); }
+    }
+    g.strokeStyle = '#2a78d6'; g.lineWidth = 3.5; g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath(); let pen = false, prev = null;
+    tr.forEach(x => { if (isNaN(x[1]) || (prev && x[0] - prev > 0.12)) pen = false; if (isNaN(x[1])) return; const px = X(x[0]), py = Y(vmMidi(x[1])); if (pen) g.lineTo(px, py); else { g.moveTo(px, py); pen = true; } prev = x[0]; });
+    g.stroke();
+  },
+  drawLoud(cv, tr, t, span) {
+    if (!cv) return;
+    const { g, w, h } = this.fit(cv), goal = vmGoal(), W = span || VM_WIN;
+    const x0 = 44, Y = d => h - 6 - (Math.max(-70, Math.min(0, d)) + 70) / 70 * (h - 12), X = tt => x0 + (w - x0 - 4) * (1 - (t - tt) / W);
+    g.clearRect(0, 0, w, h); g.font = '11px sans-serif';
+    [-60, -40, -20, 0].forEach(d => { const y = Y(d); g.strokeStyle = '#e6ede2'; g.beginPath(); g.moveTo(x0, y); g.lineTo(w, y); g.stroke(); g.fillStyle = '#9aa79c'; g.fillText(d + 'dB', 2, y + 4); });
+    if (goal.loud) { const y = Y(goal.loud); g.fillStyle = 'rgba(67,160,71,.16)'; g.fillRect(x0, Y(0), w - x0, y - Y(0)); g.strokeStyle = '#43a047'; g.lineWidth = 2; g.beginPath(); g.moveTo(x0, y); g.lineTo(w, y); g.stroke(); }
+    g.strokeStyle = '#e08a1e'; g.lineWidth = 2.5; g.beginPath(); let pen = false;
+    tr.forEach(x => { if (x[2] < -90) { pen = false; return; } const px = X(x[0]), py = Y(x[2]); if (pen) g.lineTo(px, py); else { g.moveTo(px, py); pen = true; } });
+    g.stroke();
+  },
+  /* その場の スペクトログラム：1こまずつ 左へ ずらして 右はしに 書きたす */
+  drawSpec(cv, L) {
+    if (!cv) return;
+    const { g, w, h } = this.fit(cv), dpr = window.devicePixelRatio || 1;
+    if (!L.sp || L.sp.width !== cv.width || L.sp.height !== cv.height) { L.sp = document.createElement('canvas'); L.sp.width = cv.width; L.sp.height = cv.height; L.spT = performance.now(); L.spX = 0; }
+    const sc = L.sp.getContext('2d'), now = performance.now(), pxs = (w - 44) / VM_WIN * dpr;
+    const dx = Math.max(1, Math.round((now - L.spT) / 1000 * pxs)); L.spT = now;
+    sc.drawImage(L.sp, -dx, 0);
+    const binHz = L.sr / L.an.fftSize, top = Math.min(L.spec.length, Math.ceil(4000 / binHz)), H = L.sp.height, x = L.sp.width - dx;
+    for (let k = 0; k < top; k++) {
+      const v = Math.max(0, Math.min(1, (L.spec[k] + 100) / 75)), c = Math.round(255 - v * 235);
+      sc.fillStyle = `rgb(${c},${c},${Math.min(255, c + 8)})`;
+      const y0 = H - (k + 1) / top * H, y1 = H - k / top * H; sc.fillRect(x, y0, dx, Math.ceil(y1 - y0) + 1);
+    }
+    g.clearRect(0, 0, w, h); g.drawImage(L.sp, 44 * dpr, 0, L.sp.width - 44 * dpr, L.sp.height, 44, 0, w - 44, h);
+    g.font = '11px sans-serif'; g.fillStyle = '#9aa79c'; [1000, 2000, 3000].forEach(fq => { const y = h - fq / 4000 * h; g.fillText(fq / 1000 + 'k', 2, y + 4); g.strokeStyle = 'rgba(42,120,214,.25)'; g.beginPath(); g.moveTo(44, y); g.lineTo(w, y); g.stroke(); });
+  },
+  drawIdle() {
+    if (this.live) return;
+    const tr = this.lastTr || [], t = this.lastT || VM_WIN;
+    this.drawPitch($('vmPitch'), tr, t, this.lastSpan); this.drawLoud($('vmLoud'), tr, t, this.lastSpan);
+  },
+  /* ---------- とめた あと：録音を しらべる ---------- */
+  async done(take) {
+    const L = this.live; this.stopLive(); this.idleBtn();
+    if (!take) { $('vmState').innerHTML = R('録音[ろくおん]できませんでした。もう一度[いちど] どうぞ'); return; }
+    if (this.take && this.take.url) { try { URL.revokeObjectURL(this.take.url); } catch (e) {} }
+    this.take = take; $('vmPlay').hidden = false;
+    sendVoice(take, '声のモニター（' + (this.takes.length + 1) + '回目）');
+    $('vmRec').disabled = true; $('vmState').innerHTML = R('声[こえ]を くわしく しらべて います…');
+    await new Promise(r => setTimeout(r, 30));
+    let m = null;
+    try {
+      const d = await hsDecode(take.blob), a = analyzeVoice(d.data, d.sr);
+      if (a.segs.length) {
+        const det = voiceDetail(d.data, d.sr, a.segs), q = voiceQuality(d.data, d.sr, det);
+        const spec = spectrogram(d.data, d.sr, 4000);
+        /* 大きさは 声（高さが とれた 所）だけで はかる（出だし・おわりの 小さい 所を 入れない） */
+        const vdb = []; for (let i = 0; i < det.f0.length; i++) if (!isNaN(det.f0[i])) vdb.push(det.db[i]);
+        const vMean = vdb.length ? vdb.reduce((x, y) => x + y, 0) / vdb.length : det.loud.mean;
+        m = { at: Date.now(), dur: a.dur, speech: a.speech, longest: q.longest, f0: det.pitch.mean, lo: det.pitch.lo, hi: det.pitch.hi, range: det.pitch.range, f0sd: det.pitch.sd,
+          voiced: det.pitch.voiced, db: vMean, dbMax: det.loud.max, dbSd: vdb.length > 10 ? vmSd(vdb) : det.loud.sd, jitter: q.jitter, shimmer: q.shimmer, shimmerDb: q.shimmerDb, hnr: q.hnr, cpp: q.cpp, periods: q.periods };
+        this.lastTr = Array.from(det.f0, (f, i) => [i * det.hop, f, det.db[i]]); this.lastT = det.dur; this.lastSpan = Math.max(1, det.dur);
+        this.drawPitch($('vmPitch'), this.lastTr, this.lastT, this.lastSpan); this.drawLoud($('vmLoud'), this.lastTr, this.lastT, this.lastSpan);
+        this.drawTakeSpec($('vmSpec'), spec);
+      }
+    } catch (e) { m = null; }
+    $('vmRec').disabled = false;
+    if (!m) { $('vmState').innerHTML = R('声[こえ]が 聞[き]こえませんでした。マイクに 近[ちか]づいて もう一度[いちど] どうぞ'); return; }
+    $('vmState').innerHTML = R('上[うえ]の 線[せん]は いま 録[と]った 声[こえ] ぜんぶです');
+    const prev = vmHist()[0] || null;
+    this.takes.push(m);
+    const h = vmHist(); h.unshift(m); store.set(vmKey() + '.hist', h.slice(0, 30));
+    this.renderRes(m, prev); this.renderHist();
+  },
+  drawTakeSpec(cv, sp) {
+    if (!cv || !sp || !sp.n) return;
+    const { g, w, h } = this.fit(cv), x0 = 44, ww = w - x0;
+    g.clearRect(0, 0, w, h);
+    const img = g.createImageData(Math.max(1, Math.round(ww)), Math.max(1, Math.round(h)));
+    for (let x = 0; x < img.width; x++) {
+      const f = Math.min(sp.n - 1, Math.floor(x / img.width * sp.n));
+      for (let y = 0; y < img.height; y++) {
+        const k = Math.min(sp.bins - 1, Math.floor((1 - y / img.height) * sp.bins)), v = Math.max(0, Math.min(1, (sp.mag[f * sp.bins + k] - (sp.top - 70)) / 70)), c = Math.round(255 - v * 235), o = (y * img.width + x) * 4;
+        img.data[o] = c; img.data[o + 1] = c; img.data[o + 2] = Math.min(255, c + 8); img.data[o + 3] = 255;
+      }
+    }
+    const dpr = window.devicePixelRatio || 1; g.setTransform(1, 0, 0, 1, 0, 0); g.putImageData(img, x0 * dpr, 0); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (dpr !== 1) { const tmp = document.createElement('canvas'); tmp.width = img.width; tmp.height = img.height; tmp.getContext('2d').putImageData(img, 0, 0); g.clearRect(0, 0, w, h); g.drawImage(tmp, x0, 0, ww, h); }
+    g.font = '11px sans-serif'; g.fillStyle = '#9aa79c'; [1000, 2000, 3000].forEach(fq => { const y = h - fq / sp.fmax * h; g.fillText(fq / 1000 + 'k', 2, y + 4); });
+  },
+  /* 結果の 表：数字・目安・前回との ちがい */
+  renderRes(m, prev) {
+    const nt = vmNote(m.f0), lo = vmNote(m.lo), hi = vmNote(m.hi);
+    const diff = (k, better, dig) => { if (!prev || prev[k] == null || m[k] == null) return ''; const d = m[k] - prev[k]; if (Math.abs(d) < Math.pow(10, -dig) / 2) return '<span class="vm-d">（前回[ぜんかい]と 同[おな]じ）</span>'; const good = better === 0 ? null : (d > 0) === (better > 0); return `<span class="vm-d ${good == null ? '' : good ? 'up' : 'down'}">（前回[ぜんかい]より ${d > 0 ? '+' : ''}${d.toFixed(dig)}）</span>`; };
+    const mark = (ok, warn) => ok ? '<span class="vm-ok">目安[めやす]の 中[なか]</span>' : warn ? '<span class="vm-warn">目安[めやす]より 大[おお]きい</span>' : '';
+    const row = (k, v, u, note, d) => `<tr><th>${R(k)}</th><td><b>${v}</b>${u ? ' ' + R(u) : ''} ${R(d || '')}<div class="vm-n">${R(note || '')}</div></td></tr>`;
+    $('vmRes').innerHTML = `<h3>${R('しらべた 結果[けっか]')}</h3><table class="vm-t">
+      ${row('いちばん 長[なが]く 続[つづ]いた 声[こえ]', f1(m.longest), '秒[びょう]', '最長発声持続時間[さいちょうはっせいじぞくじかん]（MPT）の 目安[めやす]。息[いき]を 吸[す]って「あー」と できるだけ 長[なが]く', diff('longest', 1, 1))}
+      ${row('声[こえ]を 出[だ]していた 時間[じかん]', f1(m.speech) + ' / ' + f1(m.dur), '秒[びょう]', '', '')}
+      ${row('高[たか]さ（平均[へいきん]）', m.f0 ? Math.round(m.f0) : '—', 'Hz', nt ? nt.ja + '（' + nt.en + '）' : '', diff('f0', 0, 0))}
+      ${row('高[たか]さの 幅[はば]', f1(m.range), '半音[はんおん]', lo && hi ? lo.ja + '〜' + hi.ja + '（' + Math.round(m.lo) + '〜' + Math.round(m.hi) + 'Hz）　のばした 声[こえ]では 小[ちい]さいほど 安定[あんてい]' : '', diff('range', 0, 1))}
+      ${row('高[たか]さの ゆれ', f2(m.f0sd), '半音[はんおん]', '標準偏差[ひょうじゅんへんさ]。のばした 声[こえ]では 小[ちい]さいほど 安定[あんてい]', diff('f0sd', -1, 2))}
+      ${row('大[おお]きさ（平均[へいきん]／最大[さいだい]）', f1(m.db) + ' / ' + f1(m.dbMax), 'dB', 'マイクの いちばん 大[おお]きい 音[おと]を 0 と した 目安[めやす]', diff('db', 1, 1))}
+      ${row('大[おお]きさの ゆれ', f1(m.dbSd), 'dB', '小[ちい]さいほど 大[おお]きさが そろっている', diff('dbSd', -1, 1))}
+      ${row('ジッター（高[たか]さの こまかい ゆれ）', f2(m.jitter), '%', (m.jitter == null ? 'のばした 声[こえ]が 短[みじか]いと 出[で]ません　' : '') + '目安[めやす]：1.04% より 小[ちい]さい　' + mark(m.jitter != null && m.jitter < 1.04, m.jitter != null && m.jitter >= 1.04), diff('jitter', -1, 2))}
+      ${row('シマー（大[おお]きさの こまかい ゆれ）', f2(m.shimmer), '%', (m.shimmerDb != null ? f2(m.shimmerDb) + 'dB　' : '') + '目安[めやす]：3.81% より 小[ちい]さい　' + mark(m.shimmer != null && m.shimmer < 3.81, m.shimmer != null && m.shimmer >= 3.81), diff('shimmer', -1, 2))}
+      ${row('HNR（声[こえ]と 雑音[ざつおん]の 比[ひ]）', f1(m.hnr), 'dB', '大[おお]きいほど かすれ・息[いき]もれが 少[すく]ない。目安[めやす]：20dB 以上[いじょう]　' + (m.hnr == null ? '' : m.hnr >= 20 ? '<span class="vm-ok">目安[めやす]の 中[なか]</span>' : '<span class="vm-warn">目安[めやす]より 小[ちい]さい</span>'), diff('hnr', 1, 1))}
+      ${row('CPP（声[こえ]の はっきりさ）', f1(m.cpp), 'dB', '大[おお]きいほど 周期[しゅうき]が はっきりした 声[こえ]。この アプリ どうしで くらべます', diff('cpp', 1, 1))}
+    </table><p class="vm-small">${R('目安[めやす]は「あー」を のばした 声[こえ]を しらべる ときの 一般的[いっぱんてき]な 値[あたい]です（Praat などで 使[つか]われる もの）。話[はな]し声[ごえ]・まわりの 音[おと]・端末[たんまつ]・マイクで 変[か]わるので、同[おな]じ 場所[ばしょ]・同[おな]じ 端末[たんまつ]で くらべて ください。')}</p>`;
+    $('vmRes').hidden = false;
+  },
+  renderHist() {
+    const h = vmHist().slice(0, 8);
+    if (!h.length) { $('vmHist').innerHTML = ''; return; }
+    const d = t => { const x = new Date(t); return (x.getMonth() + 1) + '/' + x.getDate() + ' ' + x.getHours() + ':' + String(x.getMinutes()).padStart(2, '0'); };
+    $('vmHist').innerHTML = `<h3>${R('これまでの 記録[きろく]（この 端末[たんまつ]）')}</h3><div class="vm-tw"><table class="vm-h"><thead><tr><th>${R('日時[にちじ]')}</th><th>${R('続[つづ]いた 声[こえ]')}</th><th>${R('高[たか]さ')}</th><th>${R('大[おお]きさ')}</th><th>${R('ジッター')}</th><th>${R('シマー')}</th><th>HNR</th><th>CPP</th></tr></thead><tbody>
+      ${h.map(m => `<tr><td>${d(m.at)}</td><td>${f1(m.longest)}${R('秒[びょう]')}</td><td>${m.f0 ? Math.round(m.f0) + 'Hz' : '—'}</td><td>${f1(m.db)}dB</td><td>${f2(m.jitter)}%</td><td>${f2(m.shimmer)}%</td><td>${f1(m.hnr)}</td><td>${f1(m.cpp)}</td></tr>`).join('')}
+    </tbody></table></div><button class="vm-clr" type="button" data-vmclr>${R('記録[きろく]を 消[け]す')}</button>`;
+  },
+  /* 成績として メニューに 渡す（点数は なし。1回ずつの 数字） */
+  report() {
+    if (!this.takes.length) return;
+    const it = (m, i) => `${i + 1}回目：続いた声 ${f1(m.longest)}秒・高さ ${m.f0 ? Math.round(m.f0) : '—'}Hz（幅 ${f1(m.range)}半音・ゆれ ${f2(m.f0sd)}）・大きさ ${f1(m.db)}dB（ゆれ ${f1(m.dbSd)}）・ジッター ${f2(m.jitter)}%・シマー ${f2(m.shimmer)}%・HNR ${f1(m.hnr)}dB・CPP ${f1(m.cpp)}dB`;
+    try { window.parent.postMessage({ gg: 'result', typeName: '声のモニター', levelName: '', score: 0, max: 0, marks: '', items: this.takes.map(it), sec: Math.round((Date.now() - this.t0) / 1000) }, '*'); } catch (e) {}
+    this.takes = [];
+  },
+};
+/* 題名の 画面の「声の モニター」は 練習（問題）に しないで モニターを 開く。職員が 宿題で「声の モニター」に したときは すぐ 開く */
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('.level[data-type="free"]'); if (!b) return; e.stopPropagation(); e.preventDefault(); VM.open(false); }, true);
+document.addEventListener('DOMContentLoaded', () => { if (HS_FREE_FIX) VM.open(true); });
+
 
 /* ===== 共通のしくみ ===== */
 /* ===== 共通のしくみ（難しさ → 10問 → 結果）=====
