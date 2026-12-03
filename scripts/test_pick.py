@@ -86,6 +86,22 @@ try:
         if up.locator("#leaveScrim").is_visible(): up.click("#leaveBtn")
         up.wait_for_timeout(800)
         check("アプリ：1回 やると あと1回", "あと 1" in up.inner_text("#hwBig"), up.inner_text("#hwBig"))
+        # ---------- セラピストの 評価（録音の 〇△×）が 成績の グラフに 出る ----------
+        G = sp.evaluate("""() => {
+          const d = (h, m) => new Date(2026, 11, 2, h, m), R = (at, app, score, max, sec) => ({ recv: at, at, user: 'S1', app, type: '', level: '普通', score, max, marks: '', items: '', sec, uid: 'u' + at.getTime(), appId: '' });
+          rows = [R(d(10, 10), '名詞の練習（録音）', 8, 10, 300), R(d(11, 10), '名詞の練習（録音）', 9, 10, 300), R(d(10, 30), '文をつくろう', 0, 0, 200), R(d(11, 30), '文をつくろう', 0, 0, 200)];
+          const A = (at, app, mark) => ({ at, user: 'S1', app, label: 'x', dur: 3, name: 'a.webm', id: 'f' + at.getTime(), text: '', mark, comment: '', fat: mark ? at : null });
+          audios = [A(d(10, 8), '名詞の練習（録音）', '〇'), A(d(10, 9), '名詞の練習（録音）', '×'), A(d(11, 8), '名詞の練習（録音）', '〇'), A(d(11, 9), '名詞の練習（録音）', ''),
+                    A(d(10, 29), '文をつくろう', '△'), A(d(11, 29), '文をつくろう', '〇'), A(d(9, 0), '名詞の練習（録音）', '×')];
+          document.getElementById('range').value = '0'; selected = 'S1'; document.getElementById('t-data').click(); renderDetail();
+          const pr = [...document.querySelectorAll('.prac')].map(p => ({ h: p.querySelector('h3').textContent, st: p.querySelectorAll('.chart .ln.st').length, dia: [...p.querySelectorAll('.chart title')].filter(t => t.textContent.includes('ST評価')).map(t => t.textContent), sub: p.querySelector('.sub').textContent }));
+          return { pr, s1: stOf(rows[0]), s2: stOf(rows[1]) };
+        }""")
+        meishi = next((x for x in G["pr"] if x["h"] == "名詞の練習（録音）"), {}); bun = next((x for x in G["pr"] if x["h"] == "文をつくろう"), {})
+        check("ST評価：その回の 録音の 評価の 平均（〇×→50%・〇と未評価→100%）", G["s1"] and round(G["s1"]["pct"]) == 50 and G["s1"]["n"] == 2 and G["s2"]["pct"] == 100 and G["s2"]["all"] == 2, [G["s1"], G["s2"]])
+        check("ST評価：点数の ある 練習の グラフに 紫の 線と ◆", meishi.get("st") == 1 and len(meishi.get("dia", [])) == 2 and "ST評価" in meishi.get("sub", ""), meishi)
+        check("ST評価：点数の ない 録音の 練習にも グラフが 出る", bun.get("st") == 1 and len(bun.get("dia", [])) == 2 and "平均 75%" in bun.get("sub", ""), bun)
+        sp.locator(".prac", has_text="文をつくろう").first.screenshot(path=f"{SHOTS}/st_graph.png")
         check("ページの エラーなし", not errs, errs[:5])
         b.close()
 finally:

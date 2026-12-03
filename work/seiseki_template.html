@@ -14,7 +14,7 @@
 :root{
   --paper:#f3f7f0; --card:#ffffff; --ink:#1d2d25; --muted:#4d5f55; --line:#d3e3d0;
   --green:#2d5b45; --leaf:#85b348; --soft:#e5f0dc;
-  --lv-easy:#3f8f5a; --lv-normal:#3a6fb5; --lv-hard:#c77d12; --lv-other:#7a857e;
+  --lv-easy:#3f8f5a; --lv-normal:#3a6fb5; --lv-hard:#c77d12; --lv-other:#7a857e; --st:#8a3fc0;
   --warn:#b06a00; --bad:#c0392b;
   --font-display:"Zen Maru Gothic","Hiragino Maru Gothic ProN","BIZ UDPGothic",sans-serif;
   --font-body:"BIZ UDPGothic","Hiragino Sans","Meiryo",sans-serif;
@@ -81,6 +81,8 @@ h1,h2,h3,p{margin:0}
 .chart .grid{stroke:#e3ebe0;stroke-width:1}
 .chart .axis{fill:var(--muted);font-size:11px;font-family:var(--font-body);font-variant-numeric:tabular-nums}
 .chart .ln{fill:none;stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}
+.chart .ln.st{stroke:var(--st);stroke-dasharray:6 4}
+.st-sum{color:var(--st);font-weight:700}
 .chart .pt{stroke:#fff;stroke-width:2}
 .legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;color:var(--muted)}
 .legend span{display:inline-flex;align-items:center;gap:4px}
@@ -757,6 +759,16 @@ function taskLine(u) {
     return it.times ? `<span class="tk${c[i] >= it.times ? ' ok' : ''}">${nm} ${c[i]}/${it.times}${c[i] >= it.times ? ' ✓' : ''}</span>` : `<span class="tk">${nm}</span>`; }).join('')}</span>`;
 }
 
+/* ---------- セラピストの 評価（録音の 〇△×）を その回の 成績に むすぶ ----------
+   その回（練習の 始め〜終わり）に 録った 録音の うち、評価した ものの 平均（〇＝1・△＝0.5・×＝0）を「ST評価」として グラフに 出す */
+const ST_PT = { '〇': 1, '△': 0.5, '×': 0 };
+function stOf(r) {
+  const end = r.at.getTime(), t0 = end - (r.sec || 0) * 1000 - 120000, t1 = end + 15000, app = baseApp(r.app);
+  const au = audios.filter(a => a.user === r.user && baseApp(a.app) === app && a.at.getTime() >= t0 && a.at.getTime() <= t1);
+  const rt = au.filter(a => ST_PT[a.mark] != null);
+  if (!rt.length) return null;
+  return { pct: rt.reduce((s, a) => s + ST_PT[a.mark], 0) / rt.length * 100, n: rt.length, all: au.length, marks: rt.map(a => a.mark).join('') };
+}
 /* ---------- 1人の詳しい記録 ---------- */
 function chartSVG(list) {
   const W = 340, H = 150, L = 46, R = 8, T = 10, B = 22, w = W - L - R, h = H - T - B;
@@ -767,14 +779,19 @@ function chartSVG(list) {
   [0, 50, 100].forEach(v => { g += `<line class="grid" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text class="axis" x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${v}%</text>`; });
   g += `<text class="axis" x="${L}" y="${H - 6}">${fmtD(pts[0].at)}</text>`;
   if (pts.length > 1) g += `<text class="axis" x="${W - R}" y="${H - 6}" text-anchor="end">${fmtD(pts[pts.length - 1].at)}</text>`;
-  LV.forEach(l => {
+  if (pts.some(p => p.max)) LV.forEach(l => {
     const mine = pts.map((p, i) => ({ p, i })).filter(o => lvOf(o.p.level) === l);
     if (mine.length > 1) g += `<polyline class="ln" style="stroke:${l.color}" points="${mine.map(o => `${x(o.i)},${y(o.p.max ? (o.p.score / o.p.max) * 100 : 0)}`).join(' ')}"/>`;
   });
-  pts.forEach((p, i) => {
+  const selfPts = pts.some(p => p.max);
+  if (selfPts) pts.forEach((p, i) => {
     const l = lvOf(p.level), pct = p.max ? (p.score / p.max) * 100 : 0;
     g += marker(l.shape, x(i), y(pct), 5.5, l.color, `${fmtDT(p.at)}　${p.type ? p.type + '・' : ''}${p.level}　${fmtN(p.score)} / ${p.max}点`);
   });
+  /* セラピストの 評価（紫の 点線と ◆） */
+  const st = pts.map((p, i) => ({ i, s: stOf(p), p })).filter(o => o.s);
+  if (st.length > 1) g += `<polyline class="ln st" points="${st.map(o => `${x(o.i)},${y(o.s.pct)}`).join(' ')}"/>`;
+  st.forEach(o => { g += marker('diamond', x(o.i), y(o.s.pct), 6, 'var(--st)', `${fmtDT(o.p.at)}　ST評価 ${Math.round(o.s.pct)}%（${o.s.marks}・評価 ${o.s.n}/${o.s.all}こ）`); });
   return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="点数の移りかわり">${g}</svg>`;
 }
 function marksHTML(s) { return [...s].map(c => `<span class="${c === '〇' ? 'o' : c === '△' ? 't' : 'x'}">${esc(c)}</span>`).join(''); }
@@ -799,14 +816,18 @@ function renderDetail() {
     ${mine.length ? '' : '<p class="empty">この期間の記録はありません。期間を「すべての期間」にすると前の記録も出ます。</p>'}
     <div class="practices">${Object.keys(byApp).sort().map(a => {
       const list = byApp[a], pct = r => (r.max ? (r.score / r.max) * 100 : 0);
-      if (list.every(r => !r.max)) {   // 録音の練習：点数はないので、練習した日と回数
-        return `<div class="prac"><h3>${esc(a)}</h3><p class="sub">${list.length}回 練習（録音の練習なので点数はありません）</p>
-          ${miniCal(mineAll.filter(r => r.app === a))}${pracRecs(list)}</div>`;
+      const sts = list.map(stOf).filter(Boolean), stAvg = sts.length ? sts.reduce((s, x) => s + x.pct, 0) / sts.length : null;
+      const stLine = sts.length ? `<span class="st-sum">ST評価 ${sts.length}回ぶん・平均 ${Math.round(stAvg)}%（さいご ${Math.round(sts[0].pct)}%）</span>` : '';
+      const stLeg = sts.length ? `<span><svg viewBox="0 0 14 14">${marker('diamond', 7, 7, 4.5, 'var(--st)')}</svg>ST評価（録音の 〇△×）</span>` : '';
+      const leg = stLeg ? legend.replace(/<\/div>$/, stLeg + '</div>') : legend;
+      if (list.every(r => !r.max)) {   // 録音の練習：点数はないので、練習した日と回数（評価が あれば ST評価の グラフ）
+        return `<div class="prac"><h3>${esc(a)}</h3><p class="sub">${list.length}回 練習${sts.length ? '　' + stLine : '（評価した 録音が あると、ST評価の グラフが 出ます）'}</p>
+          ${sts.length ? chartSVG(list) + `<div class="legend">${stLeg}</div>` : ''}${miniCal(mineAll.filter(r => r.app === a))}${pracRecs(list)}</div>`;
       }
       const last = list[0], best = list.reduce((m, r) => Math.max(m, pct(r)), 0);
       return `<div class="prac"><h3>${esc(a)}</h3>
-        <p class="sub">${list.length}回　さいご ${fmtN(last.score)}/${last.max}点（${esc(last.level)}）　いちばん良い ${Math.round(best)}%</p>
-        ${chartSVG(list)}${legend}${pracRecs(list)}</div>`; }).join('')}</div>
+        <p class="sub">${list.length}回　さいご ${fmtN(last.score)}/${last.max}点（${esc(last.level)}）　いちばん良い ${Math.round(best)}%${stLine ? '<br>' + stLine : ''}</p>
+        ${chartSVG(list)}${leg}${pracRecs(list)}</div>`; }).join('')}</div>
     ${phonHTML(mine)}
     ${qaHTML(mine)}
     ${recsHTML()}
