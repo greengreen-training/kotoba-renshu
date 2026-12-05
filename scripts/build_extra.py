@@ -116,6 +116,8 @@ AIS = [
   ("  // --- アプリケーションの状態変数 ---\n", "  // --- アプリケーションの状態変数 ---\n  let ggT0 = Date.now(), ggDone = [], ggRecT0 = 0;   // グリーン・グリーン：成績・録音用\n"),
   ("      mediaRecorder.start();\n", "      mediaRecorder.start(); ggRecT0 = Date.now();\n"),
   ("        audioBlob = new Blob(audioChunks, options);\n", """        audioBlob = new Blob(audioChunks, options);
+        /* グリーン・グリーン：iPhone・iPad は マイクを 開いた ままだと 聞き返す 声が 受話口から 出て 聞こえないので、録り おわったら マイクを 閉じる */
+        if (/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) { try { micStream.getTracks().forEach(t => t.stop()); } catch (e) {} micStream = null; }
         /* グリーン・グリーン：録った声をメニューに渡す（職員へ送るかは、メニューが「声も送る」の設定で決める） */
         try { if (audioBlob.size) { const st = currentStageSteps[currentStepIndex];
           window.parent.postMessage({ gg: 'audio', blob: audioBlob, mime: (audioBlob.type || 'audio/webm').split(';')[0], dur: ggRecT0 ? (Date.now() - ggRecT0) / 1000 : 0,

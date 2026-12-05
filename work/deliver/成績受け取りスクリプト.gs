@@ -357,6 +357,18 @@ function doPost(e) {
       return out_({ ok: true, fb: true, id: String(body.id), mark: mark, comment: c, at: mark || c ? now.toISOString() : '' });
     }
 
+    /* 録音を 消す（まちがった 録音など。パスワードが要る。v8）：「録音」シートの 行を 消し、ドライブの ファイルは ごみ箱へ（30日は もどせる） */
+    if (body.action === 'delaudio') {
+      if (!okKey_(body.key)) return out_({ ok: false, error: 'password' });
+      const ash = audioSheet_(), alast = ash.getLastRow();
+      const ids = alast > 1 ? ash.getRange(2, 8, alast - 1, 1).getValues().map(r => String(r[0])) : [];
+      const i = ids.indexOf(String(body.id || ''));
+      if (i < 0) return out_({ ok: false, error: 'notfound' });
+      try { DriveApp.getFileById(String(body.id)).setTrashed(true); } catch (e) {}
+      ash.deleteRow(i + 2);
+      return out_({ ok: true, del: true, id: String(body.id) });
+    }
+
     /* お手本の 声を 保存・消す（パスワードが要る） */
     if (body.action === 'setmodel') {
       if (!okKey_(body.key)) return out_({ ok: false, error: 'password' });
@@ -466,7 +478,7 @@ function doGet(e) {
       if (String(r[2]) === user && (r[10] || r[11])) fb.push({ id: String(r[7]), at: iso_(r[1]), app: String(r[3]), label: String(r[4]), mark: String(r[10] || ''), comment: String(r[11] || ''), fat: iso_(r[12]) }); });
     fb.sort((a, b) => String(b.fat).localeCompare(String(a.fat)));
     return out_({ ok: true, menu: true, user: user, items: m.items, at: m.at, voice: m.voice, due: m.due || '', extra: m.extra || {},
-      done: hw ? doneCounts_(user, m) : [], from: ps ? new Date(ps).toISOString() : '', fb: fb.slice(0, 20), models: modelKeys_(), v: 7 });
+      done: hw ? doneCounts_(user, m) : [], from: ps ? new Date(ps).toISOString() : '', fb: fb.slice(0, 20), models: modelKeys_(), v: 8 });
   }
   if (!okKey_(p.key)) return out_({ ok: false, error: 'password' });
   const ash = audioSheet_(), alast = ash.getLastRow();

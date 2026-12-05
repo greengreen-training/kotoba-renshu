@@ -75,7 +75,7 @@ try:
         r2.locator("[data-mddel]").click(); sp.wait_for_timeout(800)
         check("消すと「まだ ありません」", "まだ ありません" in r2.inner_text(), r2.inner_text())
         mm = get("menu=7")
-        check("受け取り先：利用者の メニューに お手本の 名前（版7）", mm.get("v") == 7 and mm.get("models") == ["ぱぱぱ"], mm.get("models"))
+        check("受け取り先：利用者の メニューに お手本の 名前（版7）", mm.get("v") >= 7 and mm.get("models") == ["ぱぱぱ"], mm.get("models"))
         md = get("model=" + urllib.parse.quote("ぱぱぱ"))
         check("受け取り先：?model= で 声が 読める（パスワード なし）", md.get("ok") and md.get("data"), md)
         check("受け取り先：ない 名前は notfound", get("model=" + urllib.parse.quote("ぴぴぴ")).get("error") == "notfound", "")
