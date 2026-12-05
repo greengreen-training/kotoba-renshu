@@ -555,7 +555,7 @@ h1,h2,h3,p{margin:0}
     </section>
 
     <p class="note">練習の記録（さいこう点・設定など）は、この端末のブラウザに保存されます。職員から受け取った個人用リンク・施設のタブレット用リンクで開いたときは、1回（10問）ごとの成績が職員に自動で送られます。</p>
-    <p class="ver" id="appVer">版 2026-12-04 08:04</p>
+    <p class="ver" id="appVer">版 2026-12-05 17:11</p>
   </div>
 </main>
 
@@ -5238,9 +5238,12 @@ label.big{cursor:pointer;position:relative}
    ・録音はこの端末の中だけで扱い、どこにも送らない。 */
 const REC = (() => {
   const can = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
+  /* iPhone・iPad：マイクを 開いた ままだと、聞き返す 声が 小さい 受話口から 出て 聞こえない（2026-12-05 松本さんの 報告）。
+     そこで 録音を とめたら すぐ マイクを 閉じる。形式も iPhone で 再生できる mp4 を 先に えらぶ */
+  const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   let stream = null, streamRaw = false, mr = null, chunks = [], t0 = 0, stopTimer = 0, tick = 0;
   const pickMime = () => {
-    const c = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/aac'];
+    const c = IOS ? ['audio/mp4', 'audio/aac', 'audio/webm;codecs=opus', 'audio/webm'] : ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/aac'];
     try { for (const m of c) if (MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) return m; } catch (e) {}
     return '';
   };
@@ -5269,6 +5272,7 @@ const REC = (() => {
       const type = (me.mimeType || mime || 'audio/webm').split(';')[0];
       const blob = new Blob(chunks, { type });
       const dur = Math.max(0, (Date.now() - t0) / 1000);
+      if (IOS && stream) { try { stream.getTracks().forEach(t => t.stop()); } catch (e) {} stream = null; }
       if (onDone) onDone(blob.size ? { blob, url: URL.createObjectURL(blob), dur, mime: type } : null);
     };
     t0 = Date.now();
@@ -5281,7 +5285,7 @@ const REC = (() => {
   function release() { stop(); if (stream) { try { stream.getTracks().forEach(t => t.stop()); } catch (e) {} stream = null; } }
   const busy = () => !!(mr && mr.state === 'recording');
   document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); });
-  return { can, start, stop, release, busy, stream: () => stream };
+  return { can, start, stop, release, busy, stream: () => stream, ios: IOS };
 })();
 const REC_ERR = {
   denied: 'マイクが 使えません。ブラウザの 設定で マイクを「許可」に して ください。',
@@ -5875,9 +5879,12 @@ html.gg-big #instr,html.gg-big #stage,html.gg-big #choices,html.gg-big #fb{zoom:
    ・録音はこの端末の中だけで扱い、どこにも送らない。 */
 const REC = (() => {
   const can = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
+  /* iPhone・iPad：マイクを 開いた ままだと、聞き返す 声が 小さい 受話口から 出て 聞こえない（2026-12-05 松本さんの 報告）。
+     そこで 録音を とめたら すぐ マイクを 閉じる。形式も iPhone で 再生できる mp4 を 先に えらぶ */
+  const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   let stream = null, streamRaw = false, mr = null, chunks = [], t0 = 0, stopTimer = 0, tick = 0;
   const pickMime = () => {
-    const c = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/aac'];
+    const c = IOS ? ['audio/mp4', 'audio/aac', 'audio/webm;codecs=opus', 'audio/webm'] : ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/aac'];
     try { for (const m of c) if (MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) return m; } catch (e) {}
     return '';
   };
@@ -5906,6 +5913,7 @@ const REC = (() => {
       const type = (me.mimeType || mime || 'audio/webm').split(';')[0];
       const blob = new Blob(chunks, { type });
       const dur = Math.max(0, (Date.now() - t0) / 1000);
+      if (IOS && stream) { try { stream.getTracks().forEach(t => t.stop()); } catch (e) {} stream = null; }
       if (onDone) onDone(blob.size ? { blob, url: URL.createObjectURL(blob), dur, mime: type } : null);
     };
     t0 = Date.now();
@@ -5918,7 +5926,7 @@ const REC = (() => {
   function release() { stop(); if (stream) { try { stream.getTracks().forEach(t => t.stop()); } catch (e) {} stream = null; } }
   const busy = () => !!(mr && mr.state === 'recording');
   document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); });
-  return { can, start, stop, release, busy, stream: () => stream };
+  return { can, start, stop, release, busy, stream: () => stream, ios: IOS };
 })();
 const REC_ERR = {
   denied: 'マイクが 使えません。ブラウザの 設定で マイクを「許可」に して ください。',
@@ -6833,9 +6841,12 @@ html.gg-big #instr,html.gg-big #stage,html.gg-big #choices,html.gg-big #fb{zoom:
    ・録音はこの端末の中だけで扱い、どこにも送らない。 */
 const REC = (() => {
   const can = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
+  /* iPhone・iPad：マイクを 開いた ままだと、聞き返す 声が 小さい 受話口から 出て 聞こえない（2026-12-05 松本さんの 報告）。
+     そこで 録音を とめたら すぐ マイクを 閉じる。形式も iPhone で 再生できる mp4 を 先に えらぶ */
+  const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   let stream = null, streamRaw = false, mr = null, chunks = [], t0 = 0, stopTimer = 0, tick = 0;
   const pickMime = () => {
-    const c = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/aac'];
+    const c = IOS ? ['audio/mp4', 'audio/aac', 'audio/webm;codecs=opus', 'audio/webm'] : ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/aac'];
     try { for (const m of c) if (MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) return m; } catch (e) {}
     return '';
   };
@@ -6864,6 +6875,7 @@ const REC = (() => {
       const type = (me.mimeType || mime || 'audio/webm').split(';')[0];
       const blob = new Blob(chunks, { type });
       const dur = Math.max(0, (Date.now() - t0) / 1000);
+      if (IOS && stream) { try { stream.getTracks().forEach(t => t.stop()); } catch (e) {} stream = null; }
       if (onDone) onDone(blob.size ? { blob, url: URL.createObjectURL(blob), dur, mime: type } : null);
     };
     t0 = Date.now();
@@ -6876,7 +6888,7 @@ const REC = (() => {
   function release() { stop(); if (stream) { try { stream.getTracks().forEach(t => t.stop()); } catch (e) {} stream = null; } }
   const busy = () => !!(mr && mr.state === 'recording');
   document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); });
-  return { can, start, stop, release, busy, stream: () => stream };
+  return { can, start, stop, release, busy, stream: () => stream, ios: IOS };
 })();
 const REC_ERR = {
   denied: 'マイクが 使えません。ブラウザの 設定で マイクを「許可」に して ください。',
@@ -12890,9 +12902,12 @@ html.gg-big #instr,html.gg-big #stage,html.gg-big #choices,html.gg-big #fb{zoom:
    ・録音はこの端末の中だけで扱い、どこにも送らない。 */
 const REC = (() => {
   const can = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
+  /* iPhone・iPad：マイクを 開いた ままだと、聞き返す 声が 小さい 受話口から 出て 聞こえない（2026-12-05 松本さんの 報告）。
+     そこで 録音を とめたら すぐ マイクを 閉じる。形式も iPhone で 再生できる mp4 を 先に えらぶ */
+  const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   let stream = null, streamRaw = false, mr = null, chunks = [], t0 = 0, stopTimer = 0, tick = 0;
   const pickMime = () => {
-    const c = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/aac'];
+    const c = IOS ? ['audio/mp4', 'audio/aac', 'audio/webm;codecs=opus', 'audio/webm'] : ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/aac'];
     try { for (const m of c) if (MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) return m; } catch (e) {}
     return '';
   };
@@ -12921,6 +12936,7 @@ const REC = (() => {
       const type = (me.mimeType || mime || 'audio/webm').split(';')[0];
       const blob = new Blob(chunks, { type });
       const dur = Math.max(0, (Date.now() - t0) / 1000);
+      if (IOS && stream) { try { stream.getTracks().forEach(t => t.stop()); } catch (e) {} stream = null; }
       if (onDone) onDone(blob.size ? { blob, url: URL.createObjectURL(blob), dur, mime: type } : null);
     };
     t0 = Date.now();
@@ -12933,7 +12949,7 @@ const REC = (() => {
   function release() { stop(); if (stream) { try { stream.getTracks().forEach(t => t.stop()); } catch (e) {} stream = null; } }
   const busy = () => !!(mr && mr.state === 'recording');
   document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); });
-  return { can, start, stop, release, busy, stream: () => stream };
+  return { can, start, stop, release, busy, stream: () => stream, ios: IOS };
 })();
 const REC_ERR = {
   denied: 'マイクが 使えません。ブラウザの 設定で マイクを「許可」に して ください。',
@@ -14374,9 +14390,12 @@ const MS = {
    ・録音はこの端末の中だけで扱い、どこにも送らない。 */
 const REC = (() => {
   const can = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
+  /* iPhone・iPad：マイクを 開いた ままだと、聞き返す 声が 小さい 受話口から 出て 聞こえない（2026-12-05 松本さんの 報告）。
+     そこで 録音を とめたら すぐ マイクを 閉じる。形式も iPhone で 再生できる mp4 を 先に えらぶ */
+  const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   let stream = null, streamRaw = false, mr = null, chunks = [], t0 = 0, stopTimer = 0, tick = 0;
   const pickMime = () => {
-    const c = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/aac'];
+    const c = IOS ? ['audio/mp4', 'audio/aac', 'audio/webm;codecs=opus', 'audio/webm'] : ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/aac'];
     try { for (const m of c) if (MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) return m; } catch (e) {}
     return '';
   };
@@ -14405,6 +14424,7 @@ const REC = (() => {
       const type = (me.mimeType || mime || 'audio/webm').split(';')[0];
       const blob = new Blob(chunks, { type });
       const dur = Math.max(0, (Date.now() - t0) / 1000);
+      if (IOS && stream) { try { stream.getTracks().forEach(t => t.stop()); } catch (e) {} stream = null; }
       if (onDone) onDone(blob.size ? { blob, url: URL.createObjectURL(blob), dur, mime: type } : null);
     };
     t0 = Date.now();
@@ -14417,7 +14437,7 @@ const REC = (() => {
   function release() { stop(); if (stream) { try { stream.getTracks().forEach(t => t.stop()); } catch (e) {} stream = null; } }
   const busy = () => !!(mr && mr.state === 'recording');
   document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); });
-  return { can, start, stop, release, busy, stream: () => stream };
+  return { can, start, stop, release, busy, stream: () => stream, ios: IOS };
 })();
 const REC_ERR = {
   denied: 'マイクが 使えません。ブラウザの 設定で マイクを「許可」に して ください。',
@@ -16980,9 +17000,12 @@ function buildQuestionOrder(dataset) {
    ・録音はこの端末の中だけで扱い、どこにも送らない。 */
 const REC = (() => {
   const can = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
+  /* iPhone・iPad：マイクを 開いた ままだと、聞き返す 声が 小さい 受話口から 出て 聞こえない（2026-12-05 松本さんの 報告）。
+     そこで 録音を とめたら すぐ マイクを 閉じる。形式も iPhone で 再生できる mp4 を 先に えらぶ */
+  const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   let stream = null, streamRaw = false, mr = null, chunks = [], t0 = 0, stopTimer = 0, tick = 0;
   const pickMime = () => {
-    const c = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/aac'];
+    const c = IOS ? ['audio/mp4', 'audio/aac', 'audio/webm;codecs=opus', 'audio/webm'] : ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/aac'];
     try { for (const m of c) if (MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) return m; } catch (e) {}
     return '';
   };
@@ -17011,6 +17034,7 @@ const REC = (() => {
       const type = (me.mimeType || mime || 'audio/webm').split(';')[0];
       const blob = new Blob(chunks, { type });
       const dur = Math.max(0, (Date.now() - t0) / 1000);
+      if (IOS && stream) { try { stream.getTracks().forEach(t => t.stop()); } catch (e) {} stream = null; }
       if (onDone) onDone(blob.size ? { blob, url: URL.createObjectURL(blob), dur, mime: type } : null);
     };
     t0 = Date.now();
@@ -17023,7 +17047,7 @@ const REC = (() => {
   function release() { stop(); if (stream) { try { stream.getTracks().forEach(t => t.stop()); } catch (e) {} stream = null; } }
   const busy = () => !!(mr && mr.state === 'recording');
   document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); });
-  return { can, start, stop, release, busy, stream: () => stream };
+  return { can, start, stop, release, busy, stream: () => stream, ios: IOS };
 })();
 const REC_ERR = {
   denied: 'マイクが 使えません。ブラウザの 設定で マイクを「許可」に して ください。',
@@ -18797,9 +18821,12 @@ html.gg-big #instr,html.gg-big #stage,html.gg-big #choices,html.gg-big #fb{zoom:
    ・録音はこの端末の中だけで扱い、どこにも送らない。 */
 const REC = (() => {
   const can = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
+  /* iPhone・iPad：マイクを 開いた ままだと、聞き返す 声が 小さい 受話口から 出て 聞こえない（2026-12-05 松本さんの 報告）。
+     そこで 録音を とめたら すぐ マイクを 閉じる。形式も iPhone で 再生できる mp4 を 先に えらぶ */
+  const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   let stream = null, streamRaw = false, mr = null, chunks = [], t0 = 0, stopTimer = 0, tick = 0;
   const pickMime = () => {
-    const c = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/aac'];
+    const c = IOS ? ['audio/mp4', 'audio/aac', 'audio/webm;codecs=opus', 'audio/webm'] : ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/aac'];
     try { for (const m of c) if (MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) return m; } catch (e) {}
     return '';
   };
@@ -18828,6 +18855,7 @@ const REC = (() => {
       const type = (me.mimeType || mime || 'audio/webm').split(';')[0];
       const blob = new Blob(chunks, { type });
       const dur = Math.max(0, (Date.now() - t0) / 1000);
+      if (IOS && stream) { try { stream.getTracks().forEach(t => t.stop()); } catch (e) {} stream = null; }
       if (onDone) onDone(blob.size ? { blob, url: URL.createObjectURL(blob), dur, mime: type } : null);
     };
     t0 = Date.now();
@@ -18840,7 +18868,7 @@ const REC = (() => {
   function release() { stop(); if (stream) { try { stream.getTracks().forEach(t => t.stop()); } catch (e) {} stream = null; } }
   const busy = () => !!(mr && mr.state === 'recording');
   document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); });
-  return { can, start, stop, release, busy, stream: () => stream };
+  return { can, start, stop, release, busy, stream: () => stream, ios: IOS };
 })();
 const REC_ERR = {
   denied: 'マイクが 使えません。ブラウザの 設定で マイクを「許可」に して ください。',
@@ -19917,9 +19945,12 @@ html.gg-big #instr,html.gg-big #stage,html.gg-big #choices,html.gg-big #fb{zoom:
    ・録音はこの端末の中だけで扱い、どこにも送らない。 */
 const REC = (() => {
   const can = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
+  /* iPhone・iPad：マイクを 開いた ままだと、聞き返す 声が 小さい 受話口から 出て 聞こえない（2026-12-05 松本さんの 報告）。
+     そこで 録音を とめたら すぐ マイクを 閉じる。形式も iPhone で 再生できる mp4 を 先に えらぶ */
+  const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   let stream = null, streamRaw = false, mr = null, chunks = [], t0 = 0, stopTimer = 0, tick = 0;
   const pickMime = () => {
-    const c = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/aac'];
+    const c = IOS ? ['audio/mp4', 'audio/aac', 'audio/webm;codecs=opus', 'audio/webm'] : ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/aac'];
     try { for (const m of c) if (MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) return m; } catch (e) {}
     return '';
   };
@@ -19948,6 +19979,7 @@ const REC = (() => {
       const type = (me.mimeType || mime || 'audio/webm').split(';')[0];
       const blob = new Blob(chunks, { type });
       const dur = Math.max(0, (Date.now() - t0) / 1000);
+      if (IOS && stream) { try { stream.getTracks().forEach(t => t.stop()); } catch (e) {} stream = null; }
       if (onDone) onDone(blob.size ? { blob, url: URL.createObjectURL(blob), dur, mime: type } : null);
     };
     t0 = Date.now();
@@ -19960,7 +19992,7 @@ const REC = (() => {
   function release() { stop(); if (stream) { try { stream.getTracks().forEach(t => t.stop()); } catch (e) {} stream = null; } }
   const busy = () => !!(mr && mr.state === 'recording');
   document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); });
-  return { can, start, stop, release, busy, stream: () => stream };
+  return { can, start, stop, release, busy, stream: () => stream, ios: IOS };
 })();
 const REC_ERR = {
   denied: 'マイクが 使えません。ブラウザの 設定で マイクを「許可」に して ください。',
@@ -21469,9 +21501,12 @@ html.gg-big #instr,html.gg-big #stage,html.gg-big #choices,html.gg-big #fb{zoom:
    ・録音はこの端末の中だけで扱い、どこにも送らない。 */
 const REC = (() => {
   const can = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
+  /* iPhone・iPad：マイクを 開いた ままだと、聞き返す 声が 小さい 受話口から 出て 聞こえない（2026-12-05 松本さんの 報告）。
+     そこで 録音を とめたら すぐ マイクを 閉じる。形式も iPhone で 再生できる mp4 を 先に えらぶ */
+  const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   let stream = null, streamRaw = false, mr = null, chunks = [], t0 = 0, stopTimer = 0, tick = 0;
   const pickMime = () => {
-    const c = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/aac'];
+    const c = IOS ? ['audio/mp4', 'audio/aac', 'audio/webm;codecs=opus', 'audio/webm'] : ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/aac'];
     try { for (const m of c) if (MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) return m; } catch (e) {}
     return '';
   };
@@ -21500,6 +21535,7 @@ const REC = (() => {
       const type = (me.mimeType || mime || 'audio/webm').split(';')[0];
       const blob = new Blob(chunks, { type });
       const dur = Math.max(0, (Date.now() - t0) / 1000);
+      if (IOS && stream) { try { stream.getTracks().forEach(t => t.stop()); } catch (e) {} stream = null; }
       if (onDone) onDone(blob.size ? { blob, url: URL.createObjectURL(blob), dur, mime: type } : null);
     };
     t0 = Date.now();
@@ -21512,7 +21548,7 @@ const REC = (() => {
   function release() { stop(); if (stream) { try { stream.getTracks().forEach(t => t.stop()); } catch (e) {} stream = null; } }
   const busy = () => !!(mr && mr.state === 'recording');
   document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); });
-  return { can, start, stop, release, busy, stream: () => stream };
+  return { can, start, stop, release, busy, stream: () => stream, ios: IOS };
 })();
 const REC_ERR = {
   denied: 'マイクが 使えません。ブラウザの 設定で マイクを「許可」に して ください。',
@@ -23782,9 +23818,12 @@ function speakJa(text) {
    ・録音はこの端末の中だけで扱い、どこにも送らない。 */
 const REC = (() => {
   const can = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
+  /* iPhone・iPad：マイクを 開いた ままだと、聞き返す 声が 小さい 受話口から 出て 聞こえない（2026-12-05 松本さんの 報告）。
+     そこで 録音を とめたら すぐ マイクを 閉じる。形式も iPhone で 再生できる mp4 を 先に えらぶ */
+  const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   let stream = null, streamRaw = false, mr = null, chunks = [], t0 = 0, stopTimer = 0, tick = 0;
   const pickMime = () => {
-    const c = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/aac'];
+    const c = IOS ? ['audio/mp4', 'audio/aac', 'audio/webm;codecs=opus', 'audio/webm'] : ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/aac'];
     try { for (const m of c) if (MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) return m; } catch (e) {}
     return '';
   };
@@ -23813,6 +23852,7 @@ const REC = (() => {
       const type = (me.mimeType || mime || 'audio/webm').split(';')[0];
       const blob = new Blob(chunks, { type });
       const dur = Math.max(0, (Date.now() - t0) / 1000);
+      if (IOS && stream) { try { stream.getTracks().forEach(t => t.stop()); } catch (e) {} stream = null; }
       if (onDone) onDone(blob.size ? { blob, url: URL.createObjectURL(blob), dur, mime: type } : null);
     };
     t0 = Date.now();
@@ -23825,7 +23865,7 @@ const REC = (() => {
   function release() { stop(); if (stream) { try { stream.getTracks().forEach(t => t.stop()); } catch (e) {} stream = null; } }
   const busy = () => !!(mr && mr.state === 'recording');
   document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); });
-  return { can, start, stop, release, busy, stream: () => stream };
+  return { can, start, stop, release, busy, stream: () => stream, ios: IOS };
 })();
 const REC_ERR = {
   denied: 'マイクが 使えません。ブラウザの 設定で マイクを「許可」に して ください。',
@@ -27342,6 +27382,8 @@ function bindButtonHandlers() {
       mediaRecorder.onstop = () => {
         const options = mediaRecorder.mimeType ? { type: mediaRecorder.mimeType } : { type: 'audio/webm' };
         audioBlob = new Blob(audioChunks, options);
+        /* グリーン・グリーン：iPhone・iPad は マイクを 開いた ままだと 聞き返す 声が 受話口から 出て 聞こえないので、録り おわったら マイクを 閉じる */
+        if (/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) { try { micStream.getTracks().forEach(t => t.stop()); } catch (e) {} micStream = null; }
         /* グリーン・グリーン：録った声をメニューに渡す（職員へ送るかは、メニューが「声も送る」の設定で決める） */
         try { if (audioBlob.size) { const st = currentStageSteps[currentStepIndex];
           window.parent.postMessage({ gg: 'audio', blob: audioBlob, mime: (audioBlob.type || 'audio/webm').split(';')[0], dur: ggRecT0 ? (Date.now() - ggRecT0) / 1000 : 0,
