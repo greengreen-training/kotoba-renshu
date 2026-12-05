@@ -166,6 +166,7 @@ try:
           rows.push({ at, user:'Z9', app:'動詞の練習', appId:'doushi', type:'', level:'普通', score:1, max:1, marks:'〇', sec:3, uid:'t3', items:'ごはんを［食べる］〇（2秒）' });
           rows.push({ at, user:'Z9', app:'名詞の練習', appId:'meishi', type:'', level:'普通', score:0, max:1, marks:'×', sec:3, uid:'t4', items:'［水］を飲む×（4秒・えらんだ：本、服）' });
           selected = 'Z9'; renderDetail(); }""")
+        if sp.locator("#phSel").count(): sp.select_option("#phSel", ""); sp.wait_for_timeout(300)   # はじめは 1つの 練習に しぼるので、混ぜて 見る
         ph = sp.inner_text("#phBox") if sp.locator("#phBox").count() else ""
         row = lambda g, k: sp.locator("#phBox .ph-g", has=sp.locator("h4", has_text=g)).locator("tr", has=sp.locator("th", has_text=k)).first.inner_text().replace("\t", " ")
         check("音の分析：出る", "音の 分析" in ph, ph[:200])
