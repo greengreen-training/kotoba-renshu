@@ -310,6 +310,16 @@ details p{font-size:13px;color:var(--muted);margin-top:4px;word-break:break-all}
 .ph-pairs{display:flex;flex-wrap:wrap;gap:6px 14px;margin:0;font-size:14px}
 /* 問題別の正誤の推移 */
 .qa-ctl{align-items:center;gap:8px}
+.prac-ty{display:inline-block;margin-left:8px;padding:1px 8px;border-radius:999px;background:var(--soft,#eef3ee);font-size:.8em;font-weight:600;vertical-align:middle}
+.mix-warn{color:#b45309;font-size:.85em;font-weight:600}
+.lv-wrap{overflow-x:auto;max-width:100%}
+.lv-t th small{display:block;font-weight:400}
+.lv-t{width:100%;border-collapse:collapse;font-size:.88em;margin:6px 0}
+.lv-t th,.lv-t td{padding:4px 6px;border-bottom:1px solid var(--line);text-align:left}
+.lv-t td.num,.lv-t th.num{text-align:right}
+.lv-t th svg{width:12px;height:12px;margin-right:4px;vertical-align:-1px}
+.lv-t small{color:var(--muted,#666);margin-left:2px}.lv-t small.up{color:#15803d}.lv-t small.down{color:#b91c1c}
+.qa-ctl{flex-wrap:wrap}
 .qa-ctl select{min-height:38px;border:1.5px solid var(--line);border-radius:8px;background:#fff;padding:2px 6px}
 .qa-wrap{max-height:560px;overflow:auto}
 .qa-t{border-collapse:separate;border-spacing:0;background:#fff;width:auto!important;min-width:0}
@@ -819,6 +829,40 @@ function chartSVG(list) {
   return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="点数の移りかわり">${g}</svg>`;
 }
 function marksHTML(s) { return [...s].map(c => `<span class="${c === '〇' ? 'o' : c === '△' ? 't' : 'x'}">${esc(c)}</span>`).join(''); }
+/* ---------- 種類・難しさで 分ける（混ぜると くらべられない） ---------- */
+const lvKey = r => /^宿題（指定/.test(r.level || '') ? '宿題（指定）' : (r.level || '');
+const tyKey = r => r.type || '';
+const ALL = '*';
+/* いちばん新しい 記録の 種類・難しさを 初めに えらぶ。ない値なら 直す */
+function pickCombo(ses, cur) {
+  const tys = [...new Set(ses.map(tyKey))], newest = ses.slice().sort((a, b) => b.at - a.at)[0];
+  let ty = cur.ty; if (ty !== ALL && !tys.includes(ty)) ty = newest ? tyKey(newest) : ALL;
+  const s1 = ses.filter(r => ty === ALL || tyKey(r) === ty);
+  const lvs = [...new Set(s1.map(lvKey))], n1 = s1.slice().sort((a, b) => b.at - a.at)[0];
+  let lv = cur.lv; if (lv !== ALL && !lvs.includes(lv)) lv = n1 ? lvKey(n1) : ALL;
+  const ord = v => { const i = ['簡単', '普通', '難しい'].findIndex(w => v.startsWith(w)); return i < 0 ? 9 : i; };
+  lvs.sort((a, b) => ord(a) - ord(b) || a.localeCompare(b, 'ja'));
+  return { ty, lv, tys, lvs, use: s1.filter(r => lv === ALL || lvKey(r) === lv) };
+}
+function comboSels(pre, c) {
+  const opt = (v, cur, nm) => `<option value="${esc(v)}"${v === cur ? ' selected' : ''}>${esc(nm || v)}</option>`;
+  const ty = c.tys.length > 1 || c.tys[0] ? `<label for="${pre}Ty">種類</label><select id="${pre}Ty">${c.tys.length > 1 ? opt(ALL, c.ty, '混ぜて 見る') : ''}${c.tys.map(v => opt(v, c.ty, v || '（種類なし）')).join('')}</select>` : '';
+  const lv = c.lvs.length > 1 || c.lvs[0] ? `<label for="${pre}Lv">難しさ</label><select id="${pre}Lv">${c.lvs.length > 1 ? opt(ALL, c.lv, '混ぜて 見る') : ''}${c.lvs.map(v => opt(v, c.lv, v || '（なし）')).join('')}</select>` : '';
+  const warn = c.ty === ALL && c.tys.length > 1 || c.lv === ALL && c.lvs.length > 1 ? '<span class="mix-warn">種類・難しさが 混ざっています（くらべるときは 1つに しぼって ください）</span>' : '';
+  return ty + lv + warn;
+}
+/* 難しさごとの まとめ（点数の ある 練習）：回数・平均・はじめ3回 → さいご3回・いちばん良い */
+function lvTable(list) {
+  const g = {}; list.filter(r => r.max).forEach(r => { (g[lvKey(r)] = g[lvKey(r)] || []).push(r); });
+  const ks = Object.keys(g); if (!ks.length) return '';
+  const ord = v => { const i = ['簡単', '普通', '難しい'].findIndex(w => v.startsWith(w)); return i < 0 ? 9 : i; };
+  ks.sort((a, b) => ord(a) - ord(b) || a.localeCompare(b, 'ja'));
+  const pc = r => r.score / r.max * 100, av = a => a.reduce((s, r) => s + pc(r), 0) / a.length;
+  return `<div class="lv-wrap"><table class="lv-t"><thead><tr><th>難しさ</th><th class="num">回数</th><th class="num">平均</th><th class="num" title="はじめの3回の平均 → さいごの3回の平均">はじめ→さいご<small>（3回の平均）</small></th><th class="num">最高</th></tr></thead><tbody>${ks.map(k => {
+    const a = g[k].slice().sort((x, y) => x.at - y.at), l = lvOf(k);
+    const ch = a.length >= 4 ? (() => { const f = av(a.slice(0, 3)), e = av(a.slice(-3)), d = Math.round(e - f); return `${Math.round(f)}% → <b>${Math.round(e)}%</b><small class="${d > 0 ? 'up' : d < 0 ? 'down' : ''}">（${d > 0 ? '+' : ''}${d}）</small>`; })() : '<small>4回から</small>';
+    return `<tr><th><svg viewBox="0 0 14 14" aria-hidden="true">${marker(l.shape, 7, 7, 4.5, l.color)}</svg>${esc(k || '（なし）')}</th><td class="num">${a.length}</td><td class="num"><b>${Math.round(av(a))}%</b></td><td class="num">${ch}</td><td class="num">${Math.round(Math.max(...a.map(pc)))}%</td></tr>`; }).join('')}</tbody></table></div>`;
+}
 function renderDetail() {
   const box = $('detail');
   if (!selected) { box.innerHTML = rows.length ? '<p class="msg">利用者を選ぶと、練習ごとの点数の移りかわりと記録が出ます。</p>' : ''; return; }
@@ -827,8 +871,8 @@ function renderDetail() {
   const nm = names()[selected] || '';
   const total = mine.reduce((a, r) => a + r.sec, 0);
   const days = new Set(mine.map(r => r.at.toDateString())).size;
-  const byApp = {};
-  mine.forEach(r => { (byApp[r.app] = byApp[r.app] || []).push(r); });
+  const byApp = {};   // 練習 ＋ 種類ごとに 分ける（種類が ちがうと 点数を くらべられない）
+  mine.forEach(r => { const k = r.app + '\u0001' + (r.type || ''); (byApp[k] = byApp[k] || []).push(r); });
   const usedLv = LV.filter(l => mine.some(r => lvOf(r.level) === l));
   const legend = `<div class="legend">${usedLv.map(l => `<span><svg viewBox="0 0 14 14">${marker(l.shape, 7, 7, 4.5, l.color)}</svg>${l.name}</span>`).join('')}</div>`;
   box.innerHTML = `<div class="box" style="display:grid;gap:14px">
@@ -838,20 +882,20 @@ function renderDetail() {
     <div class="kpis"><span><b>${mine.length}</b>回</span><span><b>${days}</b>日 練習</span><span>合計 <b>${Math.round(total / 60)}</b>分</span><span>（${$('range').selectedOptions[0].textContent}）</span></div>
     ${calendarHTML(mineAll, audios.filter(a => a.user === selected))}
     ${mine.length ? '' : '<p class="empty">この期間の記録はありません。期間を「すべての期間」にすると前の記録も出ます。</p>'}
-    <div class="practices">${Object.keys(byApp).sort().map(a => {
-      const list = byApp[a], pct = r => (r.max ? (r.score / r.max) * 100 : 0);
+    <div class="practices">${Object.keys(byApp).sort().map(k => {
+      const list = byApp[k], a = list[0].app, ty = list[0].type || '', ttl = esc(a) + (ty ? `<span class="prac-ty">${esc(ty)}</span>` : ''), pct = r => (r.max ? (r.score / r.max) * 100 : 0);
       const sts = list.map(stOf).filter(Boolean), stAvg = sts.length ? sts.reduce((s, x) => s + x.pct, 0) / sts.length : null;
       const stLine = sts.length ? `<span class="st-sum">ST評価 ${sts.length}回ぶん・平均 ${Math.round(stAvg)}%（さいご ${Math.round(sts[0].pct)}%）</span>` : '';
       const stLeg = sts.length ? `<span><svg viewBox="0 0 14 14">${marker('diamond', 7, 7, 4.5, 'var(--st)')}</svg>ST評価（録音の 〇△×）</span>` : '';
       const leg = stLeg ? legend.replace(/<\/div>$/, stLeg + '</div>') : legend;
       if (list.every(r => !r.max)) {   // 録音の練習：点数はないので、練習した日と回数（評価が あれば ST評価の グラフ）
-        return `<div class="prac"><h3>${esc(a)}</h3><p class="sub">${list.length}回 練習${sts.length ? '　' + stLine : '（評価した 録音が あると、ST評価の グラフが 出ます）'}</p>
+        return `<div class="prac"><h3>${ttl}</h3><p class="sub">${list.length}回 練習${sts.length ? '　' + stLine : '（評価した 録音が あると、ST評価の グラフが 出ます）'}</p>
           ${sts.length ? chartSVG(list) + `<div class="legend">${stLeg}</div>` : ''}${miniCal(mineAll.filter(r => r.app === a))}${pracRecs(list)}</div>`;
       }
       const last = list[0], best = list.reduce((m, r) => Math.max(m, pct(r)), 0);
-      return `<div class="prac"><h3>${esc(a)}</h3>
+      return `<div class="prac"><h3>${ttl}</h3>
         <p class="sub">${list.length}回　さいご ${fmtN(last.score)}/${last.max}点（${esc(last.level)}）　いちばん良い ${Math.round(best)}%${stLine ? '<br>' + stLine : ''}</p>
-        ${chartSVG(list)}${leg}${pracRecs(list)}</div>`; }).join('')}</div>
+        ${chartSVG(list)}${leg}${lvTable(list)}${pracRecs(list)}</div>`; }).join('')}</div>
     ${phonHTML(mine)}
     ${qaHTML(mine)}
     ${recsHTML()}
@@ -879,8 +923,11 @@ function renderDetail() {
   box.querySelectorAll('[data-asr]').forEach(b => b.addEventListener('click', () => transcribe(b)));
   box.querySelectorAll('[data-txsave]').forEach(b => b.addEventListener('click', () => saveText(b)));
   box.querySelectorAll('[data-txt]').forEach(t => t.addEventListener('input', () => { txDraft.set(t.dataset.txt, t.value); const m = document.querySelector(`[data-txmsg="${CSS.escape(t.dataset.txt)}"]`); if (m) { m.className = 'tx-msg'; m.textContent = 'まだ 保存していません'; } }));
-  const qs = $('qaSel'); if (qs) qs.addEventListener('change', () => { qaApp = qs.value; renderDetail(); const q = $('qaBox'); if (q) q.scrollIntoView({ block: 'nearest' }); });
-  const ps = $('phSel'); if (ps) ps.addEventListener('change', () => { phApp = ps.value; renderDetail(); const q = $('phBox'); if (q) q.scrollIntoView({ block: 'nearest' }); });
+  const qs = $('qaSel'); if (qs) qs.addEventListener('change', () => { qaApp = qs.value; qaC = { ty: null, lv: null }; renderDetail(); const q = $('qaBox'); if (q) q.scrollIntoView({ block: 'nearest' }); });
+  const ps = $('phSel'); if (ps) ps.addEventListener('change', () => { phApp = ps.value; phC = { ty: null, lv: null }; renderDetail(); const q = $('phBox'); if (q) q.scrollIntoView({ block: 'nearest' }); });
+  const sc = (id, fn, boxId) => { const e = $(id); if (e) e.addEventListener('change', () => { fn(e.value); renderDetail(); const q = $(boxId); if (q) q.scrollIntoView({ block: 'nearest' }); }); };
+  sc('qaTy', v => { qaC.ty = v; qaC.lv = null; }, 'qaBox'); sc('qaLv', v => { qaC.lv = v; }, 'qaBox');
+  sc('phTy', v => { phC.ty = v; phC.lv = null; }, 'phBox'); sc('phLv', v => { phC.lv = v; }, 'phBox');
   const qm = $('qaMiss'); if (qm) qm.addEventListener('change', () => { qaMiss = qm.checked; renderDetail(); const q = $('qaBox'); if (q) q.scrollIntoView({ block: 'nearest' }); });
 }
 
@@ -938,14 +985,16 @@ function phErrType(w) {
   }
   return '子音も 母音も ちがう';
 }
-let phApp = '';
+let phApp = null, phC = { ty: null, lv: null };
 function phonHTML(list) {
   const base = r => baseApp(r.app);
   const recs = list.filter(r => PH_APPS.includes(base(r)) && r.items && /[〇△×]/.test(r.items));
   if (!recs.length) return '';
   const apps = PH_APPS.filter(a => recs.some(r => base(r) === a));
-  if (phApp && !apps.includes(phApp)) phApp = '';
-  const use = recs.filter(r => !phApp || base(r) === phApp);
+  if (phApp === null || (phApp && !apps.includes(phApp))) { const nw = recs.slice().sort((a, b) => b.at - a.at)[0]; phApp = base(nw); }
+  const cb = phApp ? pickCombo(recs.filter(r => base(r) === phApp), phC) : null;
+  if (cb) { phC.ty = cb.ty; phC.lv = cb.lv; }
+  const use = cb ? cb.use : recs;
   const pt = mk => mk === '〇' ? 1 : mk === '△' ? 0.5 : 0;
   const W = {}, C = {}, E = {}, P2 = {};
   const add = (T, group, key, v) => { const g = T[group] = T[group] || {}; const k = g[key] = g[key] || { n: 0, s: 0 }; k.n++; k.s += v; };
@@ -1012,8 +1061,9 @@ function phonHTML(list) {
     + `<div class="ph-g"><h4>よくある 取りちがえ（正しい字 → えらんだ字）</h4><p class="ph-pairs">${Object.entries(P2).sort((a, b) => b[1] - a[1]).slice(0, 12).map(([k, n]) => `<span>${esc(k)}　<b>${n}回</b></span>`).join('') || '—'}</p></div>` : '';
   return `<div class="ph cal" id="phBox">
     <h3 class="sec-h" style="margin:0">音の 分析（音を選ぶ練習・ことば並べ替え・50音ならべ・名詞・動詞・絵合わせ）</h3>
-    <div class="row qa-ctl no-print"><label for="phSel">練習</label><select id="phSel"><option value="">まとめて</option>${apps.map(a => `<option${a === phApp ? ' selected' : ''}>${esc(a)}</option>`).join('')}</select>
-      <span class="note">この期間：ことば ${wordN}問・字 ${charN}字（〇=1、△=0.5、×=0 の 正答率。復習の記録も ふくみます）</span></div>
+    <div class="row qa-ctl no-print"><label for="phSel">練習</label><select id="phSel"><option value=""${phApp ? '' : ' selected'}>全部の 練習を 混ぜて 見る</option>${apps.map(a => `<option${a === phApp ? ' selected' : ''}>${esc(a)}</option>`).join('')}</select>
+      ${cb ? comboSels('ph', cb) : '<span class="mix-warn">練習・種類・難しさが 混ざっています</span>'}
+      <span class="note">この期間：ことば ${wordN}問・字 ${charN}字（〇=1、△=0.5、×=0 の 正答率。復習は 難しさ「復習」で 見られます）</span></div>
     ${wordN ? `<p class="note"><b>ことば単位</b>：問題の ことば（名詞・動詞・絵合わせは 答えの ことば）の 長さや 特殊モーラで 分けた 正答率です。</p><div class="ph-grid">${tbl(W, ['モーラ数', '撥音（ん）', '促音（っ）', '長音（ー）', '拗音（ゃ・ゅ・ょ）'])}</div>` : ''}
     ${charN ? `<p class="note"><b>字単位</b>：聞かれた 字ごとの 正答率です（その字で まちがえて えらんだら 不正解）。50音ならべは 位置なし。</p><div class="ph-grid">${tbl(C, ['構音法', '構音点', '有声・無声', '母音', '位置', '特殊モーラ・拗音'])}</div>`
       : '<p class="note">字単位の 分析は、2026年11月27日より あとの 記録から 出ます（どの字で まちがえたかを 記録するように したため）。</p>'}
@@ -1025,13 +1075,14 @@ function phonHTML(list) {
 }
 
 /* ---------- 問題別の 正誤の 推移（同じ問題の 〇△× が 日付の順に 並ぶ） ---------- */
-let qaApp = null, qaMiss = false;
+let qaApp = null, qaMiss = false, qaC = { ty: null, lv: null };
 function qaHTML(list) {
   const withQ = list.filter(r => r.items && /[〇△×]/.test(r.items)).sort((a, b) => b.at - a.at);
   const apps = [...new Set(withQ.map(r => r.app))];
   if (!apps.length) return '';
   if (!apps.includes(qaApp)) qaApp = apps[0];
-  const ses = withQ.filter(r => r.app === qaApp).sort((a, b) => a.at - b.at).slice(-20);
+  const cb = pickCombo(withQ.filter(r => r.app === qaApp), qaC); qaC.ty = cb.ty; qaC.lv = cb.lv;
+  const ses = cb.use.sort((a, b) => a.at - b.at).slice(-20);
   const map = new Map();
   ses.forEach((r, si) => String(r.items).split('／').filter(Boolean).map(parseItem).forEach(q => {
     if (!q.mk) return;
@@ -1054,6 +1105,7 @@ function qaHTML(list) {
   return `<div class="cal qa" id="qaBox">
     <h3 class="sec-h" style="margin:0">問題別の 正誤の 推移（同じ問題の 〇△× を 日付順に）</h3>
     <div class="row qa-ctl"><label for="qaSel">練習</label><select id="qaSel">${apps.map(a => `<option${a === qaApp ? ' selected' : ''}>${esc(a)}</option>`).join('')}</select>
+      ${comboSels('qa', cb)}
       <label class="m-on"><input type="checkbox" id="qaMiss"${qaMiss ? ' checked' : ''}><span>まちがえたことの ある問題だけ</span></label></div>
     <p class="note">新しい20回分まで。〇△× に 指を あてると、かかった秒数と まちがえて えらんだものが 出ます（赤い点は まちがえて えらんだものが ある問題）。この期間に ${ses.length}回、${map.size}問 出ています。</p>
     ${lines.length ? `<div class="tblwrap qa-wrap"><table class="qa-t"><thead><tr><th class="qa-q">問題</th>${head}<th class="num">正答率</th></tr></thead><tbody>
