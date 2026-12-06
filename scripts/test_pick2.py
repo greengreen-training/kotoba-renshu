@@ -168,7 +168,9 @@ try:
         uc.close()
 
         # ---------- 2. 宿題の 記録を ふだんの 難しさ・種類に ----------
-        mk = [x for x in PK["meishi"] if x[0].startswith("normal:")][:3]; mh = [x for x in PK["meishi"] if x[0].startswith("hard:")][:2]
+        # 名前で さがす 確かめなので、名前が 1つしか ない 問題を つかう（組み立てるたびに 並びが かわり、同じ名前が 普通と 難しいの 両方に ある ことが あるため）
+        _uniq = lambda x: sum(1 for y in PK["meishi"] if y[1] == x[1]) == 1
+        mk = [x for x in PK["meishi"] if x[0].startswith("normal:") and _uniq(x)][:3]; mh = [x for x in PK["meishi"] if x[0].startswith("hard:") and _uniq(x)][:2]
         R = sp.evaluate("""([mk, mh]) => {
           const d = (dd, hh) => new Date(2026, 11, dd, hh, 0);
           const rec = (at, level, items, marks, ex, app) => ({ recv: at, at, user: 'Q1', app: app || '名詞の練習', type: '', level, score: [...marks].filter(c => c === '〇').length, max: marks.length, marks, items: items.join('／'), sec: 100, uid: 'u' + at.getTime() + level, appId: 'meishi', ex: ex || {} });

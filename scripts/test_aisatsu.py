@@ -1,5 +1,6 @@
 """挨拶語のトレーニングのテスト（2026-12-06〜：場面を 8 → 17 に ふやした）
    ・どの主人公でも、どの場面の どのコマでも、絵（images/ の絵）が 出る（電球マークや 描いた絵に ならない）
+   ・準備中（draft: true）の 場面は ふだんは 出ない（localStorage の gg.aisatsu.draft = "1" のときだけ 出る）
    ・ふやした場面を 最後まで 進めると、練習した ことばが 成績として メニューに 渡る（2つの ことばの 場面も）"""
 import os as _os
 ROOT = _os.environ.get("KR_ROOT") or _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__)))
@@ -16,6 +17,15 @@ with sync_playwright() as p:
     b = p.chromium.launch(executable_path=CHROME, args=ARGS); errs = []
     ctx = b.new_context(viewport={"width": 900, "height": 900})
     pg = ctx.new_page(); pg.on("pageerror", lambda e: errs.append(str(e)))
+    pg.goto("http://localhost:8765/index.html"); pg.wait_for_timeout(800)
+    pg.click('.app[data-app="aisatsu"]'); pg.wait_for_timeout(1200)
+    f = [x for x in pg.frames if x != pg.main_frame][0]
+    ids = f.evaluate("STAGES.map(s => s.id)")
+    # 準備中（draft）の場面は ふだんは 出ない
+    check("ふだんは 準備中の 場面を 出さない（8場面）", len(ids) == 8 and not any(x in ids for x in NEW), ids)
+    check("ふだんの カードも 8", f.evaluate("document.querySelectorAll('#stage-grid .stage-card').length") == 8)
+    # 確かめる しるしを つけて 開きなおす
+    pg.evaluate("localStorage.setItem('gg.aisatsu.draft', '1')")
     pg.goto("http://localhost:8765/index.html"); pg.wait_for_timeout(800)
     pg.click('.app[data-app="aisatsu"]'); pg.wait_for_timeout(1200)
     f = [x for x in pg.frames if x != pg.main_frame][0]

@@ -86,7 +86,7 @@ def main():
         ok = r == 2 and not errs; bad += not ok; print("OK " if ok else "NG ", "aisatsu stages", r, errs[:2]); ctx.close()
         ctx, pg, errs = page("aisatsu", {})
         r = pg.evaluate("document.querySelectorAll('#stage-grid .stage-card').length")
-        ok = r == 17 and not errs; bad += not ok; print("OK " if ok else "NG ", "aisatsu all", r, errs[:2]); ctx.close()
+        ok = r == 8 and not errs; bad += not ok; print("OK " if ok else "NG ", "aisatsu all", r, errs[:2]); ctx.close()
         for app in ["fusen", "setsumei"]:
             ctx, pg, errs = page(app, {"lv":"easy","opts":2,"n":4})
             pg.wait_for_timeout(1500)

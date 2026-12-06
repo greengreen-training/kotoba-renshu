@@ -2341,6 +2341,7 @@ var SCENES = (function () {
     // 新しい絵は 人の出ない「共用の絵」（どの主人公でも同じ）と、いまある主人公の絵の 使い回し。
     {
       id: "bedtime",
+      draft: true,   // 準備中（絵が そろうまで 出さない）
       emoji: "🛏️",
       title: "寝る前",
       titleRuby: "<ruby>寝<rt>ね</rt></ruby>る <ruby>前<rt>まえ</rt></ruby>",
@@ -2359,6 +2360,7 @@ var SCENES = (function () {
     },
     {
       id: "goodbye",
+      draft: true,   // 準備中（絵が そろうまで 出さない）
       emoji: "🚐",
       title: "帰りの時間",
       titleRuby: "<ruby>帰<rt>かえ</rt></ruby>りの <ruby>時間<rt>じかん</rt></ruby>",
@@ -2377,6 +2379,7 @@ var SCENES = (function () {
     },
     {
       id: "work",
+      draft: true,   // 準備中（絵が そろうまで 出さない）
       emoji: "💼",
       title: "仕事のあと",
       titleRuby: "<ruby>仕事<rt>しごと</rt></ruby>の あと",
@@ -2395,6 +2398,7 @@ var SCENES = (function () {
     },
     {
       id: "reunion",
+      draft: true,   // 準備中（絵が そろうまで 出さない）
       emoji: "😊",
       title: "久しぶりの再会",
       titleRuby: "<ruby>久<rt>ひさ</rt></ruby>しぶりの <ruby>再会<rt>さいかい</rt></ruby>",
@@ -2422,6 +2426,7 @@ var SCENES = (function () {
     },
     {
       id: "shop",
+      draft: true,   // 準備中（絵が そろうまで 出さない）
       emoji: "🍽️",
       title: "お店で",
       titleRuby: "お<ruby>店<rt>みせ</rt></ruby>で",
@@ -2440,6 +2445,7 @@ var SCENES = (function () {
     },
     {
       id: "sorry",
+      draft: true,   // 準備中（絵が そろうまで 出さない）
       emoji: "💦",
       title: "失敗したとき",
       titleRuby: "<ruby>失敗<rt>しっぱい</rt></ruby>した とき",
@@ -2458,6 +2464,7 @@ var SCENES = (function () {
     },
     {
       id: "offer",
+      draft: true,   // 準備中（絵が そろうまで 出さない）
       emoji: "🍵",
       title: "お客さん",
       titleRuby: "お<ruby>客<rt>きゃく</rt></ruby>さん",
@@ -2476,6 +2483,7 @@ var SCENES = (function () {
     },
     {
       id: "thanks",
+      draft: true,   // 準備中（絵が そろうまで 出さない）
       emoji: "🙏",
       title: "落とし物",
       titleRuby: "<ruby>落<rt>お</rt></ruby>とし<ruby>物<rt>もの</rt></ruby>",
@@ -2494,6 +2502,7 @@ var SCENES = (function () {
     },
     {
       id: "celebrate",
+      draft: true,   // 準備中（絵が そろうまで 出さない）
       emoji: "🎂",
       title: "誕生日会",
       titleRuby: "<ruby>誕生日会<rt>たんじょうびかい</rt></ruby>",
@@ -2511,6 +2520,12 @@ var SCENES = (function () {
       ]
     }
   ];
+  // 準備中の場面（draft: true）は 出さない。確かめるときだけ localStorage の gg.aisatsu.draft を "1" にすると 出る。
+  (function () {
+    var show = false;
+    try { show = localStorage.getItem('gg.aisatsu.draft') === '1'; } catch (e) {}
+    if (!show) for (var i = STAGES.length - 1; i >= 0; i--) if (STAGES[i].draft) STAGES.splice(i, 1);
+  })();
 
 
   // --- アプリケーションの状態変数 ---

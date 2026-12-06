@@ -54,7 +54,7 @@ const out = {
   onseki: { groups: [{ name: '清音の 行', items: os.OS_ROWS.filter(x => !x.hard).map(x => [x.key, x.name]) }, { name: '濁音・半濁音など', items: os.OS_ROWS.filter(x => x.hard).map(x => [x.key, x.name]) }] },
   tango2: { groups: [{ name: 'ことばの 仲間', items: t2.T2_CATS.map(x => [x.key, x.name]) }] },
   aos: { groups: [{ name: 'ねらいの 音', items: aos.AOS_DATA.map(x => [x.key, P(x.name)]) }] },
-  aisatsu: { groups: [{ name: '場面', items: ais.STAGES.map(x => [x.id, x.title]) }] },
+  aisatsu: { groups: [{ name: '場面', items: ais.STAGES.filter(x => !x.draft).map(x => [x.id, x.title]) }] },   // 準備中の場面は 出さない
   kiku: { groups: pwGroups, note: '「ことば」の 種類で 使います' },
   koshou: { groups: pwGroups },
 };
