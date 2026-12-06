@@ -11,7 +11,7 @@ with sync_playwright() as p:
     pg = ctx.new_page(); pg.on("pageerror", lambda e: errs.append(str(e))); pg.on("console", lambda m: errs.append("c:" + m.text) if m.type == "error" else None)
     pg.goto("http://localhost:8765/game.html"); pg.wait_for_timeout(800)
     pg.screenshot(path=f"{SH}/q_title.png")
-    pg.click("#tNew"); pg.wait_for_timeout(300)
+    pg.click('[data-slot="1"]'); pg.wait_for_timeout(300)
     pg.click('[data-look="2"]'); pg.fill("#mName", "たろう"); pg.click('[data-diff="normal"]')
     pg.screenshot(path=f"{SH}/q_make.png")
     pg.click("#mGo"); pg.wait_for_timeout(400); pg.screenshot(path=f"{SH}/q_story.png"); pg.click("#storyGo"); pg.wait_for_timeout(400)
@@ -21,7 +21,7 @@ with sync_playwright() as p:
         cs, ca = pg.evaluate("[curScr, curArea]")
         if cs == "area" and ca != ai: pg.click("#areaBack"); pg.wait_for_timeout(150); cs = "map"
         if cs != "area": pg.click(f'[data-area="{ai}"]'); pg.wait_for_timeout(150)
-        pg.click(f'[data-node="{ni}"]'); pg.wait_for_timeout(150)
+        pg.click(f'[data-node="{ni}"]'); pg.wait_for_timeout(1000)
         for step in range(maxsteps):
             st = pg.evaluate("""() => ({ scr: curScr, msg: !document.getElementById('msg').hidden && !!msgWait, cmds: !document.getElementById('cmds').hidden, q: !document.getElementById('qbox').hidden && document.getElementById('qbox').innerHTML.length > 0,
                say: !!document.getElementById('sOk'), done: document.querySelectorAll('#qch .ch.ok, #qch .ch.reveal').length > 0 })""")
@@ -47,6 +47,30 @@ with sync_playwright() as p:
     pg.screenshot(path=f"{SH}/q_area.png")
     # 負ける：HPを 1に
     pg.evaluate("G.hp = 1"); r = drive(0, 3, "atk", wrong=True); lose = pg.evaluate("[G.hp, maxHP()]"); print("lose ->", r, lose)
+    # 自動セーブ：戦いの とちゅうで ページを 閉じて 開き直すと、同じ 相手・同じ のこり HP から
+    pg.click('[data-node="3"]'); pg.wait_for_timeout(1500)
+    for k in range(40):
+        if pg.evaluate("!document.getElementById('cmds').hidden"): break
+        pg.evaluate("msgWait && document.getElementById('msg').click()"); pg.wait_for_timeout(80)
+    pg.click('[data-cmd="atk"]'); pg.wait_for_timeout(200)
+    pg.evaluate("() => { const b = [...document.querySelectorAll('#qch .ch')].find(x => x._ok); b.click(); }"); pg.wait_for_timeout(800)
+    for k in range(60):
+        if pg.evaluate("!document.getElementById('cmds').hidden"): break
+        pg.evaluate("msgWait && document.getElementById('msg').click()"); pg.wait_for_timeout(80)
+    before = pg.evaluate("[B.E.name, B.E.hp, G.battle && G.battle.hp]")
+    pg.reload(); pg.wait_for_timeout(800)
+    slot = pg.inner_text('[data-slot="1"]')
+    pg.click('[data-slot="1"]'); pg.wait_for_timeout(1500)
+    after = pg.evaluate("[curScr, B.E.name, B.E.hp, document.getElementById('msgText').innerText]")
+    resumed = (before, slot, after)
+    print("resume", resumed)
+    for k in range(60):
+        if pg.evaluate("!document.getElementById('cmds').hidden"): break
+        pg.evaluate("msgWait && document.getElementById('msg').click()"); pg.wait_for_timeout(80)
+    pg.click('[data-cmd="run"]'); pg.wait_for_timeout(300)
+    for k in range(30):
+        if pg.evaluate("curScr") != "battle": break
+        pg.evaluate("msgWait && document.getElementById('msg').click()"); pg.wait_for_timeout(80)
     pg.click("#inn"); pg.wait_for_timeout(200)
     r = drive(0, 3); print("boss ->", r, pg.evaluate("[G.lv, JSON.stringify(G.clear)]"))
     for ai in range(1, 6):
@@ -67,6 +91,9 @@ with sync_playwright() as p:
         if not ok: BAD.append(name)
     end = pg.evaluate("[G.done, Object.keys(G.dex).length, G.log.length, G.lv]")
     check("さいごまで あそべる（エンディング・図鑑 40こ以上・レベル 5以上）", end[0] and end[1] >= 40 and end[3] >= 5, end)
+    check("自動セーブ：戦いの とちゅうで 閉じても、同じ 相手・同じ のこり HP から つづく", resumed[0][1] == resumed[0][2] and resumed[2][0] == "battle" and resumed[2][1] == resumed[0][0] and resumed[2][2] == resumed[0][1] and "戦いの とちゅう" in resumed[1] and "つづきから" in resumed[2][3], resumed)
+    slots = pg.evaluate("[1,2,3].map(i => !!localStorage.getItem('gg.kotonoha.quest.s' + i))")
+    check("データ1に 保存（2・3は 空き）", slots == [True, False, False], slots)
     check("ページの エラーなし", not errs, errs[:8])
     print("BAD", BAD)
     b.close()

@@ -5,7 +5,7 @@
 const path = require('path'), fs = require('fs');
 const { chromium } = require('playwright');
 const ROOT = process.env.KR_ROOT || path.resolve(__dirname, '..');
-const APPS = { eawase: 'eawase', onin: 'oto', oto2: 'oto2', narabe: 'narabe', narabe2: 'narabe2', nakama: 'nakama', meishi: 'meishi', meishirec: 'meishirec', joshi: 'joshi', doushi: 'doushi', doushirec: 'doushirec', doushi2: 'doushi2', serifu: 'serifu', serifu2: 'serifu2', onseki: 'onseki', tango2: 'tango2', bun: 'bun', kiku: 'kiku', koshou: 'koshou', aos: 'aos' };
+const APPS = { eawase: 'eawase', onin: 'oto', oto2: 'oto2', narabe: 'narabe', narabe2: 'narabe2', nakama: 'nakama', meishi: 'meishi', meishirec: 'meishirec', joshi: 'joshi', doushi: 'doushi', doushirec: 'doushirec', doushi2: 'doushi2', serifu: 'serifu', serifu2: 'serifu2', onseki: 'onseki', tango2: 'tango2', bun: 'bun', kiku: 'kiku', shoji: 'shoji', koshou: 'koshou', aos: 'aos' };
 (async () => {
   const exe = process.env.CHROME || undefined;
   const b = await chromium.launch(exe ? { executablePath: exe } : {});

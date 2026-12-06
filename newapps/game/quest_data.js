@@ -32,8 +32,8 @@ const AREAS = [
       ['ビールを 冷蔵庫[れいぞうこ]で ＿＿', '冷[ひ]やす', '燃[も]やす', '読[よ]む'],
       ['おにぎりを 1つ ＿＿', '買[か]う', '泳[およ]ぐ', '走[はし]る'],
     ],
-    mons: [['モヤン', 'blob', ['#3a2a55', '#c9b8ff', '#e84a5f']], ['ハラペコン', 'ghost', ['#2b3a4a', '#f2f2f2', '#e84a5f']], ['モヤモヤン', 'blob', ['#4a2a3a', '#ff9db8', '#7a1f2b']]],
-    boss: ['タベスギーノ', 'boss', ['#3a1f10', '#ff9a3c', '#c0392b', '#ffd23f']] },
+    mons: [['モヤン', 'blob', ['#3a2a55', '#c9b8ff', '#e84a5f'], 'chef'], ['ハラペコン', 'ghost', ['#2b3a4a', '#f2f2f2', '#e84a5f'], 'bib'], ['モヤモヤン', 'blob', ['#4a2a3a', '#ff9db8', '#7a1f2b'], 'chef']],
+    boss: ['タベスギーノ', 'boss', ['#3a1f10', '#ff9a3c', '#c0392b', '#ffd23f'], 'bib'] },
   { id: 'station', name: '駅前[えきまえ]', sky: ['#7fb8ff', '#d4ecff'], ground: '#8c8c8c', icon: '🚉',
     intro: '人[ひと]が 行[い]き交[か]う 駅前[えきまえ]。道[みち]に 迷[まよ]わない ように…',
     words: [
@@ -64,8 +64,8 @@ const AREAS = [
       ['道[みち]に 迷[まよ]ったので 地図[ちず]を ＿＿', '見[み]る', '食[た]べる', '投[な]げる'],
       ['目覚[めざ]まし時計[どけい]で 朝[あさ] ＿＿', '起[お]きる', '泳[およ]ぐ', '焼[や]く'],
     ],
-    mons: [['ノリオクレ', 'bat', ['#1e2a44', '#5b7bd5', '#ffd23f']], ['マイゴン', 'beast', ['#2a3a1e', '#8fd16a', '#c0392b']], ['ノリオクレX', 'bat', ['#2a1e44', '#a06bd5', '#ffd23f']]],
-    boss: ['ラッシュアワー', 'boss', ['#202020', '#9aa5b1', '#e84a5f', '#ffd23f']] },
+    mons: [['ノリオクレ', 'bat', ['#1e2a44', '#5b7bd5', '#ffd23f'], 'cap'], ['マイゴン', 'beast', ['#2a3a1e', '#8fd16a', '#c0392b'], 'q'], ['ノリオクレX', 'bat', ['#2a1e44', '#a06bd5', '#ffd23f'], 'cap']],
+    boss: ['ラッシュアワー', 'boss', ['#202020', '#9aa5b1', '#e84a5f', '#ffd23f'], 'cap'] },
   { id: 'office', name: 'オフィス街[がい]', sky: ['#5d6d8a', '#b8c6db'], ground: '#55606e', icon: '🏢',
     intro: 'ビルが ならぶ オフィス街[がい]。締[し]め切[き]りの 気配[けはい]が する…',
     words: [
@@ -96,8 +96,8 @@ const AREAS = [
       ['電話[でんわ]に ＿＿', '出[で]る', '着[き]る', '焼[や]く'],
       ['ネクタイを ＿＿', 'しめる', '食[た]べる', '読[よ]む'],
     ],
-    mons: [['シメキリン', 'beast', ['#3a2a10', '#ffc94a', '#7a4a10']], ['ザンギョーム', 'ghost', ['#1a1a2e', '#8b8bd8', '#ffd23f']], ['シメキリンZ', 'beast', ['#3a1010', '#ff7a4a', '#2a2a2a']]],
-    boss: ['カイギナガーイ', 'boss', ['#10202a', '#4ab8c9', '#e84a5f', '#ffd23f']] },
+    mons: [['シメキリン', 'beast', ['#3a2a10', '#ffc94a', '#7a4a10'], 'tie'], ['ザンギョーム', 'ghost', ['#1a1a2e', '#8b8bd8', '#ffd23f'], 'glasses'], ['シメキリンZ', 'beast', ['#3a1010', '#ff7a4a', '#2a2a2a'], 'tie']],
+    boss: ['カイギナガーイ', 'boss', ['#10202a', '#4ab8c9', '#e84a5f', '#ffd23f'], 'tie'] },
   { id: 'home', name: '我[わ]が家[や]', sky: ['#ffcfa1', '#fff2dc'], ground: '#a8794e', icon: '🏠',
     intro: 'なつかしい 我[わ]が家[や]。でも 家事[かじ]が たまって いる…',
     words: [
@@ -128,8 +128,8 @@ const AREAS = [
       ['出[で]かける 前[まえ]に 鍵[かぎ]を ＿＿', 'かける', '食[た]べる', '歌[うた]う'],
       ['歯[は]ブラシで 歯[は]を ＿＿', 'みがく', '焼[や]く', '着[き]る'],
     ],
-    mons: [['ホコリン', 'blob', ['#3a3a3a', '#c8c8c8', '#5a5a5a']], ['アライモノン', 'ghost', ['#123a4a', '#7fd3e8', '#e84a5f']], ['ホコリンG', 'blob', ['#2a2a10', '#d8cf7a', '#5a4a10']]],
-    boss: ['ネブソクマ', 'boss', ['#2a1a10', '#a0703a', '#e84a5f', '#ffd23f']] },
+    mons: [['ホコリン', 'blob', ['#3a3a3a', '#c8c8c8', '#5a5a5a'], 'dust'], ['アライモノン', 'ghost', ['#123a4a', '#7fd3e8', '#e84a5f'], 'bubble'], ['ホコリンG', 'blob', ['#2a2a10', '#d8cf7a', '#5a4a10'], 'dust']],
+    boss: ['ネブソクマ', 'boss', ['#2a1a10', '#a0703a', '#e84a5f', '#ffd23f'], 'nightcap'] },
   { id: 'holiday', name: '休日[きゅうじつ]の 公園[こうえん]', sky: ['#59c3ff', '#c9f0ff'], ground: '#5fa84a', icon: '🎡',
     intro: 'まちに まった 休日[きゅうじつ]。思[おも]いきり 遊[あそ]ぼう！',
     words: [
@@ -160,13 +160,13 @@ const AREAS = [
       ['キャンプで テントを ＿＿', 'はる', '飲[の]む', '読[よ]む'],
       ['休[やす]みの 日[ひ]に 釣[つ]りに ＿＿', '行[い]く', '食[た]べる', '着[き]る'],
     ],
-    mons: [['ヒヤケン', 'blob', ['#4a2010', '#ff8a3c', '#c0392b']], ['ムダヅカイ', 'bat', ['#103a20', '#4ad890', '#ffd23f']], ['ヒヤケンR', 'blob', ['#4a1030', '#ff5ca8', '#2a1020']]],
-    boss: ['ゲツヨーブルー', 'boss', ['#0a1a3a', '#3a6ad8', '#9ad0ff', '#ffd23f']] },
+    mons: [['ヒヤケン', 'blob', ['#4a2010', '#ff8a3c', '#c0392b'], 'sunglass'], ['ムダヅカイ', 'bat', ['#103a20', '#4ad890', '#ffd23f'], 'coin'], ['ヒヤケンR', 'blob', ['#4a1030', '#ff5ca8', '#2a1020'], 'sunglass']],
+    boss: ['ゲツヨーブルー', 'boss', ['#0a1a3a', '#3a6ad8', '#9ad0ff', '#ffd23f'], 'tie'] },
   { id: 'castle', name: '霧[きり]の 城[しろ]', sky: ['#2a1f3d', '#6b5a8e'], ground: '#3a3350', icon: '🏰',
     intro: 'ついに 霧[きり]の 城[しろ]へ。町[まち]の 霧[きり]は ここから 出[で]て いる！',
     words: null, fills: null,
-    mons: [['キリガード', 'beast', ['#1a1a2a', '#6a6a9a', '#ff4a6a']], ['ミストン', 'ghost', ['#1a2a2a', '#a8e8e0', '#ff4a6a']], ['キリガードΩ', 'beast', ['#2a0a2a', '#c04ad8', '#ffd23f']]],
-    boss: ['キリノ大魔王[だいまおう]', 'boss', ['#120818', '#7a3ac9', '#ff3a5a', '#ffd23f']] },
+    mons: [['キリガード', 'beast', ['#1a1a2a', '#6a6a9a', '#ff4a6a'], 'helm'], ['ミストン', 'ghost', ['#1a2a2a', '#a8e8e0', '#ff4a6a'], 'mist'], ['キリガードΩ', 'beast', ['#2a0a2a', '#c04ad8', '#ffd23f'], 'helm']],
+    boss: ['キリノ大魔王[だいまおう]', 'boss', ['#120818', '#7a3ac9', '#ff3a5a', '#ffd23f'], 'crown'] },
 ];
 /* 霧の 城は ぜんぶの 場所の ことば・文 */
 AREAS[5].words = AREAS.slice(0, 5).flatMap(a => a.words);
@@ -287,3 +287,23 @@ const HEROES = [
 const WEAPONS = [['木[き]の 剣[けん]', 0, 0], ['鉄[てつ]の 剣[けん]', 3, 80], ['銀[ぎん]の 剣[けん]', 7, 250], ['光[ひかり]の 剣[けん]', 12, 600]];
 const ARMORS = [['布[ぬの]の 服[ふく]', 0, 0], ['革[かわ]の よろい', 0.1, 60], ['鉄[てつ]の よろい', 0.2, 200], ['光[ひかり]の よろい', 0.3, 500]];
 const HERB_PRICE = 10, HERB_HEAL = 30, SPELL_MP = 3;
+
+/* モンスターの 小物（ドット絵の 上に 重ねる）。[x, y（top＝頭の 上・eye＝目の 行・mid＝おなか からの ずれ）, 色]。
+   SPR_AT：絵の 種類ごとの 頭の 上・目・おなかの 行 */
+const SPR_AT = { blob: { top: 2, eye: 6, mid: 10 }, ghost: { top: 1, eye: 5, mid: 9 }, bat: { top: 3, eye: 6, mid: 9 }, beast: { top: 3, eye: 5, mid: 9 }, boss: { top: 2, eye: 5, mid: 8 } };
+const ACC = {
+  chef: { at: 'top', px: ['..wwww..', '.wwwwww.', '.wwwwww.', '..wwww..', '..gggg..'], x: 4, y: -4, col: { w: '#ffffff', g: '#d0d0d0' } },
+  cap: { at: 'top', px: ['..bbbb..', '.bbbbbb.', '.bbbbbbyy'], x: 4, y: -2, col: { b: '#2b59c3', y: '#173a8a' } },
+  tie: { at: 'mid', px: ['.rr.', '.rr.', 'rrrr', '.rr.', '..r.'], x: 6, y: -1, col: { r: '#d7263d' } },
+  glasses: { at: 'eye', px: ['kkkk.kkkk', 'k..kkk..k', 'kkkk.kkkk'], x: 3, y: -1, col: { k: '#111111' } },
+  sunglass: { at: 'eye', px: ['kkkkkkkkkk', '.kkkk.kkkk', '..kw...kw.'], x: 3, y: 0, col: { k: '#111111', w: '#9ad0ff' } },
+  nightcap: { at: 'top', px: ['.......rw', '.....rwr.', '...rwrwr.', '.rwrwrwr.', 'wwwwwwww.'], x: 4, y: -4, col: { r: '#3a6ad8', w: '#ffffff' } },
+  bib: { at: 'mid', px: ['wwwwww', 'wwrwww', '.wwww.'], x: 5, y: 1, col: { w: '#ffffff', r: '#e84a5f' } },
+  q: { at: 'top', px: ['.yyy.', 'y...y', '...y.', '..y..', '.....', '..y..'], x: 11, y: -5, col: { y: '#ffd23f' } },
+  dust: { at: 'top', px: ['g.g...g', '.g..g..', 'g....g.'], x: 4, y: -2, col: { g: '#9a9a9a' } },
+  bubble: { at: 'top', px: ['.w...ww', 'w.w.w..', '.w...ww'], x: 9, y: -3, col: { w: '#dff7ff' } },
+  coin: { at: 'mid', px: ['.yy.', 'yooy', 'yooy', '.yy.'], x: 11, y: -1, col: { y: '#ffd23f', o: '#e0a000' } },
+  helm: { at: 'top', px: ['..ssss..', '.ssssss.', 'ssssssss', 's.s..s.s'], x: 4, y: -2, col: { s: '#a8b0c0' } },
+  mist: { at: 'mid', px: ['ww..ww..ww', '..ww..ww..'], x: 3, y: 3, col: { w: '#e8f4ff' } },
+  crown: { at: 'top', px: ['y..y..y..y', 'yy.yy.yy.y', 'yyyyyyyyyy', 'yryyyyyyry'], x: 3, y: -2, col: { y: '#ffd23f', r: '#ff3a5a' } },
+};
