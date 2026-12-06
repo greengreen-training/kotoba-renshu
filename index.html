@@ -555,7 +555,7 @@ h1,h2,h3,p{margin:0}
     </section>
 
     <p class="note">練習の記録（さいこう点・設定など）は、この端末のブラウザに保存されます。職員から受け取った個人用リンク・施設のタブレット用リンクで開いたときは、1回（10問）ごとの成績が職員に自動で送られます。</p>
-    <p class="ver" id="appVer">版 2026-12-05 17:11</p>
+    <p class="ver" id="appVer">版 2026-12-06 10:22</p>
   </div>
 </main>
 
@@ -859,7 +859,7 @@ function source(id, fix, review) {
   /* 個人別メニューで決めた難しさ・しゅるい（GG_FIX）も知らせる */
   const fx = fix && (fix.lv || fix.type || (fix.topics && fix.topics.length) || fix.n || fix.opts != null || fix.tries || fix.hint || fix.limit || fix.big || (fix.pick && fix.pick.length))
     ? { lv: fix.lv || '', type: fix.type || '', topics: (fix.topics || []).slice(), n: fix.n || 0, opts: fix.opts == null ? null : fix.opts,
-        tries: fix.tries || 0, hint: !!fix.hint, limit: fix.limit || 0, big: !!fix.big, pick: (fix.pick || []).slice() } : null;
+        tries: fix.tries || 0, hint: !!fix.hint, limit: fix.limit || 0, big: !!fix.big, pick: (fix.pick || []).slice(), pickx: (fix.pickx || []).slice(), ord: !!fix.ord } : null;
   html = html.replace(/<head>/i, m => m + '<scr' + 'ipt>window.GG_USER=' + JSON.stringify(SEND.who() || '') + ';window.GG_FIX=' + JSON.stringify(fx) + ';window.GG_VOICE=' + (voiceOn(SEND.who()) ? 'true' : 'false') + ';window.GG_REVIEW=' + (review ? 'true' : 'false') + ';' + modelScript(id) + '</scr' + 'ipt>');
   /* 練習画面はいつも明るい配色にそろえる */
   html = html.replace(/<html(?=[\s>])/i, '<html data-theme="light"');
@@ -922,8 +922,14 @@ const PLAN = (() => {
       if ([10, 20, 30, 45, 60].includes(Number(x.limit))) it.limit = Number(x.limit);
       if (x.big === true) it.big = true;
       /* 指定の 宿題：職員が 1問ずつ えらんだ 問題（「難しさ:種類:しるし」） */
-      const pk = (Array.isArray(x.pick) ? x.pick : []).map(String).filter(k => /^(easy|normal|hard):[A-Za-z0-9_-]{0,20}:[0-9a-z]{1,8}$/.test(k)).slice(0, 30);
-      if (pk.length) { it.pick = pk; it.n = pk.length; }
+      /* pickx：1問ずつの 細かい 決め方（空白の 場所・カード など。'' は おまかせ）。pick と 同じ 順・同じ 数 */
+      const px = Array.isArray(x.pickx) ? x.pickx : [];
+      const pk = (Array.isArray(x.pick) ? x.pick : []).map((k, j) => [String(k), String(px[j] == null ? '' : px[j])])
+        .filter(p => /^(easy|normal|hard):[A-Za-z0-9_-]{0,20}:[0-9a-z]{1,8}$/.test(p[0])).slice(0, 30)
+        .map(p => [p[0], /^[0-9A-Za-z.:_\-ぁ-ゖー]{0,40}$/.test(p[1]) ? p[1] : '']);
+      if (pk.length) { it.pick = pk.map(p => p[0]); it.n = pk.length; if (pk.some(p => p[1])) it.pickx = pk.map(p => p[1]); }
+      /* ord：えらんだ お題を、えらんだ 順に 1つずつ 出す（語想起 など お題で 出す 練習） */
+      if (x.ord === true && it.topics) it.ord = true;
       out.push(it); cnt.push(Math.max(0, Math.floor(Number(d[i]) || 0)));
     });
     return { items: out, done: cnt };
@@ -990,7 +996,7 @@ function activePlan() { const id = SEND.who(); const p = id ? PLAN.get(id) : nul
 /* 名前のメモに「さん」などが付いていなければ「さん」を付ける */
 const honor = n => /(さん|様|さま|くん|君|ちゃん)$/.test(n) ? n : n + ' さん';
 const sameTopics = (a, b) => (a.topics || []).join('\n') === (b.topics || []).join('\n');
-const samePick = (a, b) => (a.pick || []).join(',') === (b.pick || []).join(',');
+const samePick = (a, b) => (a.pick || []).join(',') === (b.pick || []).join(',') && (a.pickx || []).join(',') === (b.pickx || []).join(',') && !a.ord === !b.ord;
 const sameFix = (a, b) => a.app === b.app && samePick(a, b) && (a.lv || '') === (b.lv || '') && (a.type || '') === (b.type || '') && sameTopics(a, b) && (a.n || 0) === (b.n || 0) && (a.opts == null ? -1 : a.opts) === (b.opts == null ? -1 : b.opts);
 function fixLabel(it) { if (it.pick && it.pick.length) return '宿題 ' + it.pick.length + '問'; return [it.type ? TYPENAME[it.app][it.type] : '', it.lv ? LVNAME[it.lv] : ''].filter(Boolean).join('・'); }
 /* お題のチップ：3つまでは名前、それより多いときは数 */
@@ -1303,6 +1309,9 @@ window.addEventListener('message', e => {
     marks: str(d.marks, 60),
     items: (Array.isArray(d.items) ? d.items : []).map(x => str(x, 80)).join('／').slice(0, 1800),
     sec: Number(d.sec) || 0,
+    /* 1問ごとの しるし（難しさ:種類:名前の しるし）。宿題・復習の 記録を 成績一覧で ふだんの 難しさ・種類に 分けるのに 使う（受け取り版8から 残る） */
+    /* pmiss：指定の 宿題で 見つからなかった 問題の 数（練習が 新しく なって なくなった 問題など） */
+    extra: (q => Object.assign(q.some(Boolean) ? { qk: q } : {}, d.pmiss > 0 ? { pmiss: Math.min(30, Math.floor(Number(d.pmiss)) || 0) } : {}))((Array.isArray(d.qk) ? d.qk : []).slice(0, 60).map(k => /^(easy|normal|hard):[A-Za-z0-9_-]{0,20}:[0-9a-z]{1,8}$/.test(String(k)) ? String(k) : '')),
   });
 });
 $('backBtn').addEventListener('click', requestLeave);
@@ -1819,6 +1828,7 @@ const APP = {
     if (q.type === 'shape') return '形:' + (SHAPE_JP[q.target] || q.target);
     return '色:' + (COLOR_JP[q.target] || q.target);
   },
+  qType(q) { return q.type; },
 };
 
 /* ===== 共通のしくみ ===== */
@@ -1842,8 +1852,12 @@ const PER = (() => {
     topics: Array.isArray(f.topics) ? f.topics.map(t => String(t)).filter(Boolean) : [],
     /* 利用者ごとの くわしい 設定（成績一覧の［詳細設定］）：答えられる回数（1＝1回だけ）・ヒント・制限時間（秒）・文字の大きさ */
     tries: Number(f.tries) === 1 ? 1 : 0, hint: f.hint === true, limit: [10, 20, 30, 45, 60].includes(lim) ? lim : 0, big: f.big === true,
-    /* 指定の 宿題：職員が 1問ずつ えらんだ 問題（「難しさ:種類:問題の名前の しるし」の 一覧。成績一覧の 組み立てで 作る 一覧と 同じ） */
-    pick: Array.isArray(f.pick) ? f.pick.map(String).filter(k => /^(easy|normal|hard):[A-Za-z0-9_-]{0,20}:[0-9a-z]{1,8}$/.test(k)).slice(0, 30) : [] };
+    /* 指定の 宿題：職員が 1問ずつ えらんだ 問題（「難しさ:種類:問題の名前の しるし」の 一覧。成績一覧の 組み立てで 作る 一覧と 同じ）。
+       pickx：1問ずつの 細かい 決め方（空白の 場所・カード など。'' は いつもどおり おまかせ） */
+    ...(pk => ({ pick: pk.map(p => p[0]), pickx: pk.map(p => p[1]) }))((Array.isArray(f.pick) ? f.pick : [])
+      .map((k, i) => [String(k), Array.isArray(f.pickx) ? String(f.pickx[i] == null ? '' : f.pickx[i]) : ''])
+      .filter(p => /^(easy|normal|hard):[A-Za-z0-9_-]{0,20}:[0-9a-z]{1,8}$/.test(p[0]))
+      .map(p => [p[0], /^[0-9A-Za-z.:_\-ぁ-ゖー]{0,40}$/.test(p[1]) ? p[1] : '']).slice(0, 30)) };
 })();
 /* 問題の 名前の しるし（FNV-1a。scripts/build_picks.js も この 計算を 使う） */
 function ggHash(s) { let h = 0x811c9dc5; s = String(s); for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); } return (h >>> 0).toString(36); }
@@ -1969,18 +1983,29 @@ function renderTitle() {
   }).join('');
 }
 
-/* 指定の 宿題：えらばれた 問題を、えらばれた 順に 作る（同じ 練習の 問題の 作り方を くり返して さがす） */
+/* 指定の 宿題：えらばれた 問題を、えらばれた 順に 作る（同じ 練習の 問題の 作り方を くり返して さがす）。
+   細かい 決め方（PER.pickx）が ある ときは、APP.fromSpec（その 決め方だけで 作る）か APP.applySpec（見つけた 問題を 決め方に 合わせる）を 使う。
+   見つからなかった 問題の 数は PICK_MISS（成績に 付けて 送る） */
+let PICK_MISS = 0;
 function pickQs() {
   const cache = {}, out = [], keep = curType;
-  PER.pick.forEach(k => {
-    const [lv, ty, h] = k.split(':'), c = cache[lv + ':' + ty] = cache[lv + ':' + ty] || { m: new Map(), n: 0 };
-    while (!c.m.has(h) && c.n < 300) {
-      c.n++; let qs = [];
-      try { if (APP.types) curType = ty || APP.types[0].key; qs = APP.make(lv, APP.types ? curType : null) || []; } catch (e) { c.n = 300; }
-      qs.forEach(q => { let l = ''; try { l = APP.itemLabel(q); } catch (e) {} const hh = ggHash(l); if (l && !c.m.has(hh)) c.m.set(hh, q); });
+  PER.pick.forEach((k, i) => {
+    const [lv, ty, h] = k.split(':'), sp = PER.pickx[i] || '';
+    if (APP.types) curType = ty || APP.types[0].key;
+    let q = null;
+    if (sp && APP.fromSpec) { try { q = APP.fromSpec(lv, ty || null, sp) || null; } catch (e) { q = null; } }
+    if (!q) {
+      const c = cache[lv + ':' + ty] = cache[lv + ':' + ty] || { m: new Map(), n: 0 };
+      while (!c.m.has(h) && c.n < 300) {
+        c.n++; let qs = [];
+        try { qs = APP.make(lv, APP.types ? curType : null) || []; } catch (e) { c.n = 300; }
+        qs.forEach(q2 => { let l = ''; try { l = APP.itemLabel(q2); } catch (e) {} const hh = ggHash(l); if (l && !c.m.has(hh)) c.m.set(hh, q2); });
+      }
+      q = c.m.get(h) ? JSON.parse(JSON.stringify(c.m.get(h))) : null;
+      if (q && sp && APP.applySpec) { try { q = APP.applySpec(q, sp, lv, ty || null) || q; } catch (e) {} }
     }
-    const q = c.m.get(h);
-    if (q) out.push(Object.assign(JSON.parse(JSON.stringify(q)), { _fk: { lv, type: ty || null } }));
+    if (q) out.push(Object.assign(q, { _fk: { lv, type: ty || null } }));
+    else PICK_MISS++;
   });
   curType = keep;
   return out;
@@ -2141,6 +2166,18 @@ function finish() {
 }
 
 /* 成績をメニュー（ことばの練習アプリ）へ渡す。個人用リンクで開いているときは、メニューが自動で送る */
+/* 1問の しるし「難しさ:種類:名前の しるし」（指定の 宿題の 一覧 PICKDEF と 同じ 形）。
+   成績に 付けて 送り、宿題・復習の 記録を ふだんの 難しさ・種類に 分けて 見られるように する。まぜるの ときは 問題の 種類（APP.qType） */
+function qKeyOf(q) {
+  let l = ''; try { l = APP.itemLabel ? String(APP.itemLabel(q, S) || '') : ''; } catch (e) {}
+  if (!l) return '';
+  let ty = '';
+  if (APP.types) {
+    ty = (q && q._fk && q._fk.type) || S.type || '';
+    if (ty === 'mix') { try { ty = APP.qType ? String(APP.qType(q) || '') : ''; } catch (e) { ty = ''; } }
+  }
+  return lvOf(q) + ':' + ty + ':' + ggHash(l);
+}
 function report(score, n) {
   const mk = r => r === 1 ? '〇' : r === 0.5 ? '△' : '×';
   try {
@@ -2157,6 +2194,8 @@ function report(score, n) {
         return String(l || ('問' + (i + 1))).replace(/[／]/g, '/') + mk(S.res[i]) + more;
       }),
       sec: Math.round((Date.now() - S.t0) / 1000),
+      qk: S.qs.map(q => { try { return qKeyOf(q); } catch (e) { return ''; } }),
+      pmiss: S.pick ? PICK_MISS : 0,
     }, '*');
   } catch (e) {}
 }
@@ -2770,8 +2809,12 @@ const PER = (() => {
     topics: Array.isArray(f.topics) ? f.topics.map(t => String(t)).filter(Boolean) : [],
     /* 利用者ごとの くわしい 設定（成績一覧の［詳細設定］）：答えられる回数（1＝1回だけ）・ヒント・制限時間（秒）・文字の大きさ */
     tries: Number(f.tries) === 1 ? 1 : 0, hint: f.hint === true, limit: [10, 20, 30, 45, 60].includes(lim) ? lim : 0, big: f.big === true,
-    /* 指定の 宿題：職員が 1問ずつ えらんだ 問題（「難しさ:種類:問題の名前の しるし」の 一覧。成績一覧の 組み立てで 作る 一覧と 同じ） */
-    pick: Array.isArray(f.pick) ? f.pick.map(String).filter(k => /^(easy|normal|hard):[A-Za-z0-9_-]{0,20}:[0-9a-z]{1,8}$/.test(k)).slice(0, 30) : [] };
+    /* 指定の 宿題：職員が 1問ずつ えらんだ 問題（「難しさ:種類:問題の名前の しるし」の 一覧。成績一覧の 組み立てで 作る 一覧と 同じ）。
+       pickx：1問ずつの 細かい 決め方（空白の 場所・カード など。'' は いつもどおり おまかせ） */
+    ...(pk => ({ pick: pk.map(p => p[0]), pickx: pk.map(p => p[1]) }))((Array.isArray(f.pick) ? f.pick : [])
+      .map((k, i) => [String(k), Array.isArray(f.pickx) ? String(f.pickx[i] == null ? '' : f.pickx[i]) : ''])
+      .filter(p => /^(easy|normal|hard):[A-Za-z0-9_-]{0,20}:[0-9a-z]{1,8}$/.test(p[0]))
+      .map(p => [p[0], /^[0-9A-Za-z.:_\-ぁ-ゖー]{0,40}$/.test(p[1]) ? p[1] : '']).slice(0, 30)) };
 })();
 /* 問題の 名前の しるし（FNV-1a。scripts/build_picks.js も この 計算を 使う） */
 function ggHash(s) { let h = 0x811c9dc5; s = String(s); for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); } return (h >>> 0).toString(36); }
@@ -2897,18 +2940,29 @@ function renderTitle() {
   }).join('');
 }
 
-/* 指定の 宿題：えらばれた 問題を、えらばれた 順に 作る（同じ 練習の 問題の 作り方を くり返して さがす） */
+/* 指定の 宿題：えらばれた 問題を、えらばれた 順に 作る（同じ 練習の 問題の 作り方を くり返して さがす）。
+   細かい 決め方（PER.pickx）が ある ときは、APP.fromSpec（その 決め方だけで 作る）か APP.applySpec（見つけた 問題を 決め方に 合わせる）を 使う。
+   見つからなかった 問題の 数は PICK_MISS（成績に 付けて 送る） */
+let PICK_MISS = 0;
 function pickQs() {
   const cache = {}, out = [], keep = curType;
-  PER.pick.forEach(k => {
-    const [lv, ty, h] = k.split(':'), c = cache[lv + ':' + ty] = cache[lv + ':' + ty] || { m: new Map(), n: 0 };
-    while (!c.m.has(h) && c.n < 300) {
-      c.n++; let qs = [];
-      try { if (APP.types) curType = ty || APP.types[0].key; qs = APP.make(lv, APP.types ? curType : null) || []; } catch (e) { c.n = 300; }
-      qs.forEach(q => { let l = ''; try { l = APP.itemLabel(q); } catch (e) {} const hh = ggHash(l); if (l && !c.m.has(hh)) c.m.set(hh, q); });
+  PER.pick.forEach((k, i) => {
+    const [lv, ty, h] = k.split(':'), sp = PER.pickx[i] || '';
+    if (APP.types) curType = ty || APP.types[0].key;
+    let q = null;
+    if (sp && APP.fromSpec) { try { q = APP.fromSpec(lv, ty || null, sp) || null; } catch (e) { q = null; } }
+    if (!q) {
+      const c = cache[lv + ':' + ty] = cache[lv + ':' + ty] || { m: new Map(), n: 0 };
+      while (!c.m.has(h) && c.n < 300) {
+        c.n++; let qs = [];
+        try { qs = APP.make(lv, APP.types ? curType : null) || []; } catch (e) { c.n = 300; }
+        qs.forEach(q2 => { let l = ''; try { l = APP.itemLabel(q2); } catch (e) {} const hh = ggHash(l); if (l && !c.m.has(hh)) c.m.set(hh, q2); });
+      }
+      q = c.m.get(h) ? JSON.parse(JSON.stringify(c.m.get(h))) : null;
+      if (q && sp && APP.applySpec) { try { q = APP.applySpec(q, sp, lv, ty || null) || q; } catch (e) {} }
     }
-    const q = c.m.get(h);
-    if (q) out.push(Object.assign(JSON.parse(JSON.stringify(q)), { _fk: { lv, type: ty || null } }));
+    if (q) out.push(Object.assign(q, { _fk: { lv, type: ty || null } }));
+    else PICK_MISS++;
   });
   curType = keep;
   return out;
@@ -3069,6 +3123,18 @@ function finish() {
 }
 
 /* 成績をメニュー（ことばの練習アプリ）へ渡す。個人用リンクで開いているときは、メニューが自動で送る */
+/* 1問の しるし「難しさ:種類:名前の しるし」（指定の 宿題の 一覧 PICKDEF と 同じ 形）。
+   成績に 付けて 送り、宿題・復習の 記録を ふだんの 難しさ・種類に 分けて 見られるように する。まぜるの ときは 問題の 種類（APP.qType） */
+function qKeyOf(q) {
+  let l = ''; try { l = APP.itemLabel ? String(APP.itemLabel(q, S) || '') : ''; } catch (e) {}
+  if (!l) return '';
+  let ty = '';
+  if (APP.types) {
+    ty = (q && q._fk && q._fk.type) || S.type || '';
+    if (ty === 'mix') { try { ty = APP.qType ? String(APP.qType(q) || '') : ''; } catch (e) { ty = ''; } }
+  }
+  return lvOf(q) + ':' + ty + ':' + ggHash(l);
+}
 function report(score, n) {
   const mk = r => r === 1 ? '〇' : r === 0.5 ? '△' : '×';
   try {
@@ -3085,6 +3151,8 @@ function report(score, n) {
         return String(l || ('問' + (i + 1))).replace(/[／]/g, '/') + mk(S.res[i]) + more;
       }),
       sec: Math.round((Date.now() - S.t0) / 1000),
+      qk: S.qs.map(q => { try { return qKeyOf(q); } catch (e) { return ''; } }),
+      pmiss: S.pick ? PICK_MISS : 0,
     }, '*');
   } catch (e) {}
 }
@@ -3647,31 +3715,40 @@ function pickBlanks(len, apart) {
   return pairs[randInt(pairs.length)];
 }
 
+/* 1問を 作る：空白（blanks：0から 数えた 場所）と 選択肢 */
+function o2Build(q, blanks, lv) {
+  const L = O2[lv] || O2.normal, morae = [...q.word];
+  const ans = [...new Set(blanks.map(i => morae[i]))];
+  const used = new Set(ans);
+  const take = (list, k) => { const got = []; for (const m of shuffle(list)) { if (got.length >= k) break; if (!used.has(m)) { used.add(m); got.push(m); } } return got; };
+  const simPool = [].concat(...ans.map(similar));
+  const n = Math.max(optN(L.n, ans.length + 1, 8), ans.length + 1);
+  const near = take(simPool, Math.min(L.sim, n - ans.length - 1));
+  const far = take(q.dist.concat(shuffle(simPool)), n - ans.length - near.length);
+  return Object.assign({}, q, { blanks, opts: shuffle(ans.concat(near, far)) });
+}
 const APP = {
   id:'gg.oto2',
   levelDesc(lv) { return { easy:'3文字[もじ]の ことば・はなれた 空白[くうはく]・6択', normal:'3〜4文字[もじ]・にた 音[おと]も まざる・6択', hard:'長[なが]い ことば・となり合[あ]う 空白[くうはく]も・8択' }[lv]; },
   make(lv) {
     const L = O2[lv];
-    return sample(ALLW.filter(L.pool), SET_SIZE).map(q => {
-      const morae = [...q.word], blanks = pickBlanks(morae.length, L.apart);
-      const ans = [...new Set(blanks.map(i => morae[i]))];
-      const used = new Set(ans);
-      const take = (list, k) => { const got = []; for (const m of shuffle(list)) { if (got.length >= k) break; if (!used.has(m)) { used.add(m); got.push(m); } } return got; };
-      const simPool = [].concat(...ans.map(similar));
-      const n = optN(L.n, ans.length + 1, 8);
-      const near = take(simPool, Math.min(L.sim, n - ans.length - 1));
-      const far = take(q.dist.concat(shuffle(simPool)), n - ans.length - near.length);
-      return Object.assign({}, q, { blanks, opts: shuffle(ans.concat(near, far)) });
-    });
+    return sample(ALLW.filter(L.pool), SET_SIZE).map(q => o2Build(q, pickBlanks([...q.word].length, L.apart), lv));
   },
-  instr() { return '？に 入[はい]る 音[おと]を 2つ えらんで ください'; },
+  /* 指定の 宿題：職員が 空白の 場所を 決めた とき（「b1.3」＝1文字目と 3文字目）。決めて いなければ いつもどおり おまかせ */
+  applySpec(q, sp, lv) {
+    const m = /^b([0-9.]+)$/.exec(sp || ''); if (!m) return null;
+    const len = [...q.word].length, bl = [...new Set(m[1].split('.').filter(Boolean).map(x => Number(x) - 1))].filter(i => i >= 0 && i < len).sort((a, b) => a - b);
+    if (!bl.length || bl.length >= len) return null;
+    return o2Build(q, bl, lv);
+  },
+  instr(q) { return '？に 入[はい]る 音[おと]を ' + ((q && q.blanks.length) || 2) + 'つ えらんで ください'; },
   render(q, lv, api) {
     const morae = [...q.word], left = q.blanks.slice();
     const ill = q.img ? `<img src="${q.img}" alt="">` : q.svg ? SVGS[q.svg] : `<span class="emo">${q.emoji}</span>`;
     $('stage').innerHTML = `<div class="stim"><div class="pic-card">${ill}</div><div class="kanji${q.kanji.length >= 3 ? ' long' : ''}">${q.kanji}</div></div>
       <div class="mora-row${morae.length >= 5 ? ' many' : ''}">${morae.map((m, i) =>
         q.blanks.includes(i) ? `<span class="mora blank-cell current" id="oc${i}">？</span>` : `<span class="mora">${m}</span>`).join('')}</div>
-      <p class="left-note" id="leftNote">${R('のこり')} <b>2</b></p>`;
+      <p class="left-note" id="leftNote">${R('のこり')} <b>${left.length}</b></p>`;
     const box = $('choices');
     box.dataset.n = q.opts.length;
     q.opts.forEach(o => {
@@ -3726,8 +3803,12 @@ const PER = (() => {
     topics: Array.isArray(f.topics) ? f.topics.map(t => String(t)).filter(Boolean) : [],
     /* 利用者ごとの くわしい 設定（成績一覧の［詳細設定］）：答えられる回数（1＝1回だけ）・ヒント・制限時間（秒）・文字の大きさ */
     tries: Number(f.tries) === 1 ? 1 : 0, hint: f.hint === true, limit: [10, 20, 30, 45, 60].includes(lim) ? lim : 0, big: f.big === true,
-    /* 指定の 宿題：職員が 1問ずつ えらんだ 問題（「難しさ:種類:問題の名前の しるし」の 一覧。成績一覧の 組み立てで 作る 一覧と 同じ） */
-    pick: Array.isArray(f.pick) ? f.pick.map(String).filter(k => /^(easy|normal|hard):[A-Za-z0-9_-]{0,20}:[0-9a-z]{1,8}$/.test(k)).slice(0, 30) : [] };
+    /* 指定の 宿題：職員が 1問ずつ えらんだ 問題（「難しさ:種類:問題の名前の しるし」の 一覧。成績一覧の 組み立てで 作る 一覧と 同じ）。
+       pickx：1問ずつの 細かい 決め方（空白の 場所・カード など。'' は いつもどおり おまかせ） */
+    ...(pk => ({ pick: pk.map(p => p[0]), pickx: pk.map(p => p[1]) }))((Array.isArray(f.pick) ? f.pick : [])
+      .map((k, i) => [String(k), Array.isArray(f.pickx) ? String(f.pickx[i] == null ? '' : f.pickx[i]) : ''])
+      .filter(p => /^(easy|normal|hard):[A-Za-z0-9_-]{0,20}:[0-9a-z]{1,8}$/.test(p[0]))
+      .map(p => [p[0], /^[0-9A-Za-z.:_\-ぁ-ゖー]{0,40}$/.test(p[1]) ? p[1] : '']).slice(0, 30)) };
 })();
 /* 問題の 名前の しるし（FNV-1a。scripts/build_picks.js も この 計算を 使う） */
 function ggHash(s) { let h = 0x811c9dc5; s = String(s); for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); } return (h >>> 0).toString(36); }
@@ -3853,18 +3934,29 @@ function renderTitle() {
   }).join('');
 }
 
-/* 指定の 宿題：えらばれた 問題を、えらばれた 順に 作る（同じ 練習の 問題の 作り方を くり返して さがす） */
+/* 指定の 宿題：えらばれた 問題を、えらばれた 順に 作る（同じ 練習の 問題の 作り方を くり返して さがす）。
+   細かい 決め方（PER.pickx）が ある ときは、APP.fromSpec（その 決め方だけで 作る）か APP.applySpec（見つけた 問題を 決め方に 合わせる）を 使う。
+   見つからなかった 問題の 数は PICK_MISS（成績に 付けて 送る） */
+let PICK_MISS = 0;
 function pickQs() {
   const cache = {}, out = [], keep = curType;
-  PER.pick.forEach(k => {
-    const [lv, ty, h] = k.split(':'), c = cache[lv + ':' + ty] = cache[lv + ':' + ty] || { m: new Map(), n: 0 };
-    while (!c.m.has(h) && c.n < 300) {
-      c.n++; let qs = [];
-      try { if (APP.types) curType = ty || APP.types[0].key; qs = APP.make(lv, APP.types ? curType : null) || []; } catch (e) { c.n = 300; }
-      qs.forEach(q => { let l = ''; try { l = APP.itemLabel(q); } catch (e) {} const hh = ggHash(l); if (l && !c.m.has(hh)) c.m.set(hh, q); });
+  PER.pick.forEach((k, i) => {
+    const [lv, ty, h] = k.split(':'), sp = PER.pickx[i] || '';
+    if (APP.types) curType = ty || APP.types[0].key;
+    let q = null;
+    if (sp && APP.fromSpec) { try { q = APP.fromSpec(lv, ty || null, sp) || null; } catch (e) { q = null; } }
+    if (!q) {
+      const c = cache[lv + ':' + ty] = cache[lv + ':' + ty] || { m: new Map(), n: 0 };
+      while (!c.m.has(h) && c.n < 300) {
+        c.n++; let qs = [];
+        try { qs = APP.make(lv, APP.types ? curType : null) || []; } catch (e) { c.n = 300; }
+        qs.forEach(q2 => { let l = ''; try { l = APP.itemLabel(q2); } catch (e) {} const hh = ggHash(l); if (l && !c.m.has(hh)) c.m.set(hh, q2); });
+      }
+      q = c.m.get(h) ? JSON.parse(JSON.stringify(c.m.get(h))) : null;
+      if (q && sp && APP.applySpec) { try { q = APP.applySpec(q, sp, lv, ty || null) || q; } catch (e) {} }
     }
-    const q = c.m.get(h);
-    if (q) out.push(Object.assign(JSON.parse(JSON.stringify(q)), { _fk: { lv, type: ty || null } }));
+    if (q) out.push(Object.assign(q, { _fk: { lv, type: ty || null } }));
+    else PICK_MISS++;
   });
   curType = keep;
   return out;
@@ -4025,6 +4117,18 @@ function finish() {
 }
 
 /* 成績をメニュー（ことばの練習アプリ）へ渡す。個人用リンクで開いているときは、メニューが自動で送る */
+/* 1問の しるし「難しさ:種類:名前の しるし」（指定の 宿題の 一覧 PICKDEF と 同じ 形）。
+   成績に 付けて 送り、宿題・復習の 記録を ふだんの 難しさ・種類に 分けて 見られるように する。まぜるの ときは 問題の 種類（APP.qType） */
+function qKeyOf(q) {
+  let l = ''; try { l = APP.itemLabel ? String(APP.itemLabel(q, S) || '') : ''; } catch (e) {}
+  if (!l) return '';
+  let ty = '';
+  if (APP.types) {
+    ty = (q && q._fk && q._fk.type) || S.type || '';
+    if (ty === 'mix') { try { ty = APP.qType ? String(APP.qType(q) || '') : ''; } catch (e) { ty = ''; } }
+  }
+  return lvOf(q) + ':' + ty + ':' + ggHash(l);
+}
 function report(score, n) {
   const mk = r => r === 1 ? '〇' : r === 0.5 ? '△' : '×';
   try {
@@ -4041,6 +4145,8 @@ function report(score, n) {
         return String(l || ('問' + (i + 1))).replace(/[／]/g, '/') + mk(S.res[i]) + more;
       }),
       sec: Math.round((Date.now() - S.t0) / 1000),
+      qk: S.qs.map(q => { try { return qKeyOf(q); } catch (e) { return ''; } }),
+      pmiss: S.pick ? PICK_MISS : 0,
     }, '*');
   } catch (e) {}
 }
@@ -4472,6 +4578,18 @@ const APP = {
     }
     return qs;
   },
+  /* 指定の 宿題：職員が 作った 問題「w2-かさ」＝ 左から 3つめの 行（さ行。0から 数える）から 見せて、か・さ を あける。
+     見せる 行の 数は 難しさで 決まる（簡単 2・普通 3・難しい 5） */
+  fromSpec(lv, ty, sp) {
+    const m = /^w([0-9a-z])-([ぁ-ゖ]{1,10})$/.exec(sp || ''); if (!m) return null;
+    const L = GJ[lv] || GJ.normal, start = parseInt(m[1], 36);
+    if (!(start >= 0 && start + L.k <= GOJUON.length)) return null;
+    const ks = [...new Set([...m[2]])];
+    if (ks.some(k => !pos[k] || pos[k][0] < start || pos[k][0] >= start + L.k)) return null;
+    const blanks = ks.map(k => pos[k]).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    const ans = blanks.map(([c, r]) => GOJUON[c][r]);
+    return { start, k: L.k, blanks, ans, opts: shuffle(ans.concat(gjDistractors(lv, ans, start, L.k))) };
+  },
   instr(q) { return q.ans.length > 1 ? '？の マスに 入[はい]る 字[じ]を 右[みぎ]から じゅんに えらんで ください' : 'あいている マスに 入[はい]る 字[じ]を えらんで ください'; },
   render(q, lv, api) {
     let cur = 0;
@@ -4537,8 +4655,12 @@ const PER = (() => {
     topics: Array.isArray(f.topics) ? f.topics.map(t => String(t)).filter(Boolean) : [],
     /* 利用者ごとの くわしい 設定（成績一覧の［詳細設定］）：答えられる回数（1＝1回だけ）・ヒント・制限時間（秒）・文字の大きさ */
     tries: Number(f.tries) === 1 ? 1 : 0, hint: f.hint === true, limit: [10, 20, 30, 45, 60].includes(lim) ? lim : 0, big: f.big === true,
-    /* 指定の 宿題：職員が 1問ずつ えらんだ 問題（「難しさ:種類:問題の名前の しるし」の 一覧。成績一覧の 組み立てで 作る 一覧と 同じ） */
-    pick: Array.isArray(f.pick) ? f.pick.map(String).filter(k => /^(easy|normal|hard):[A-Za-z0-9_-]{0,20}:[0-9a-z]{1,8}$/.test(k)).slice(0, 30) : [] };
+    /* 指定の 宿題：職員が 1問ずつ えらんだ 問題（「難しさ:種類:問題の名前の しるし」の 一覧。成績一覧の 組み立てで 作る 一覧と 同じ）。
+       pickx：1問ずつの 細かい 決め方（空白の 場所・カード など。'' は いつもどおり おまかせ） */
+    ...(pk => ({ pick: pk.map(p => p[0]), pickx: pk.map(p => p[1]) }))((Array.isArray(f.pick) ? f.pick : [])
+      .map((k, i) => [String(k), Array.isArray(f.pickx) ? String(f.pickx[i] == null ? '' : f.pickx[i]) : ''])
+      .filter(p => /^(easy|normal|hard):[A-Za-z0-9_-]{0,20}:[0-9a-z]{1,8}$/.test(p[0]))
+      .map(p => [p[0], /^[0-9A-Za-z.:_\-ぁ-ゖー]{0,40}$/.test(p[1]) ? p[1] : '']).slice(0, 30)) };
 })();
 /* 問題の 名前の しるし（FNV-1a。scripts/build_picks.js も この 計算を 使う） */
 function ggHash(s) { let h = 0x811c9dc5; s = String(s); for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); } return (h >>> 0).toString(36); }
@@ -4664,18 +4786,29 @@ function renderTitle() {
   }).join('');
 }
 
-/* 指定の 宿題：えらばれた 問題を、えらばれた 順に 作る（同じ 練習の 問題の 作り方を くり返して さがす） */
+/* 指定の 宿題：えらばれた 問題を、えらばれた 順に 作る（同じ 練習の 問題の 作り方を くり返して さがす）。
+   細かい 決め方（PER.pickx）が ある ときは、APP.fromSpec（その 決め方だけで 作る）か APP.applySpec（見つけた 問題を 決め方に 合わせる）を 使う。
+   見つからなかった 問題の 数は PICK_MISS（成績に 付けて 送る） */
+let PICK_MISS = 0;
 function pickQs() {
   const cache = {}, out = [], keep = curType;
-  PER.pick.forEach(k => {
-    const [lv, ty, h] = k.split(':'), c = cache[lv + ':' + ty] = cache[lv + ':' + ty] || { m: new Map(), n: 0 };
-    while (!c.m.has(h) && c.n < 300) {
-      c.n++; let qs = [];
-      try { if (APP.types) curType = ty || APP.types[0].key; qs = APP.make(lv, APP.types ? curType : null) || []; } catch (e) { c.n = 300; }
-      qs.forEach(q => { let l = ''; try { l = APP.itemLabel(q); } catch (e) {} const hh = ggHash(l); if (l && !c.m.has(hh)) c.m.set(hh, q); });
+  PER.pick.forEach((k, i) => {
+    const [lv, ty, h] = k.split(':'), sp = PER.pickx[i] || '';
+    if (APP.types) curType = ty || APP.types[0].key;
+    let q = null;
+    if (sp && APP.fromSpec) { try { q = APP.fromSpec(lv, ty || null, sp) || null; } catch (e) { q = null; } }
+    if (!q) {
+      const c = cache[lv + ':' + ty] = cache[lv + ':' + ty] || { m: new Map(), n: 0 };
+      while (!c.m.has(h) && c.n < 300) {
+        c.n++; let qs = [];
+        try { qs = APP.make(lv, APP.types ? curType : null) || []; } catch (e) { c.n = 300; }
+        qs.forEach(q2 => { let l = ''; try { l = APP.itemLabel(q2); } catch (e) {} const hh = ggHash(l); if (l && !c.m.has(hh)) c.m.set(hh, q2); });
+      }
+      q = c.m.get(h) ? JSON.parse(JSON.stringify(c.m.get(h))) : null;
+      if (q && sp && APP.applySpec) { try { q = APP.applySpec(q, sp, lv, ty || null) || q; } catch (e) {} }
     }
-    const q = c.m.get(h);
-    if (q) out.push(Object.assign(JSON.parse(JSON.stringify(q)), { _fk: { lv, type: ty || null } }));
+    if (q) out.push(Object.assign(q, { _fk: { lv, type: ty || null } }));
+    else PICK_MISS++;
   });
   curType = keep;
   return out;
@@ -4836,6 +4969,18 @@ function finish() {
 }
 
 /* 成績をメニュー（ことばの練習アプリ）へ渡す。個人用リンクで開いているときは、メニューが自動で送る */
+/* 1問の しるし「難しさ:種類:名前の しるし」（指定の 宿題の 一覧 PICKDEF と 同じ 形）。
+   成績に 付けて 送り、宿題・復習の 記録を ふだんの 難しさ・種類に 分けて 見られるように する。まぜるの ときは 問題の 種類（APP.qType） */
+function qKeyOf(q) {
+  let l = ''; try { l = APP.itemLabel ? String(APP.itemLabel(q, S) || '') : ''; } catch (e) {}
+  if (!l) return '';
+  let ty = '';
+  if (APP.types) {
+    ty = (q && q._fk && q._fk.type) || S.type || '';
+    if (ty === 'mix') { try { ty = APP.qType ? String(APP.qType(q) || '') : ''; } catch (e) { ty = ''; } }
+  }
+  return lvOf(q) + ':' + ty + ':' + ggHash(l);
+}
 function report(score, n) {
   const mk = r => r === 1 ? '〇' : r === 0.5 ? '△' : '×';
   try {
@@ -4852,6 +4997,8 @@ function report(score, n) {
         return String(l || ('問' + (i + 1))).replace(/[／]/g, '/') + mk(S.res[i]) + more;
       }),
       sec: Math.round((Date.now() - S.t0) / 1000),
+      qk: S.qs.map(q => { try { return qKeyOf(q); } catch (e) { return ''; } }),
+      pmiss: S.pick ? PICK_MISS : 0,
     }, '*');
   } catch (e) {}
 }
@@ -5361,7 +5508,8 @@ const VROWS = new Map();   // ランダムで 作った 行（その場だけ）
 const row = id => ROWS.find(r => r.id === id) || VROWS.get(id);
 /* 職員が決めた行（宿題のお題）だけを出す。ランダム（rnd1・rnd2）も えらべる */
 const FIXT = (f => (f && Array.isArray(f.topics) ? f.topics.map(String) : []))(window.GG_FIX);
-const MYROWS = ROWS.filter(r => FIXT.includes(r.id));
+/* ord：職員が「えらんだ 順に」に した とき、えらんだ 順に ならべる */
+const MYROWS = window.GG_FIX && window.GG_FIX.ord === true ? FIXT.map(id => ROWS.find(r => r.id === id)).filter(Boolean) : ROWS.filter(r => FIXT.includes(r.id));
 const MYRND = RND.filter(x => FIXT.includes(x.id));
 const visible = () => { const cur = row(S.rowId), dan = !!(cur && cur.dan), base = MYROWS.length ? MYROWS : ROWS.filter(r => S.daku || !r.daku || r.dan); return base.filter(r => !!r.dan === dan); };
 /* ランダムの 元に する 行：決められた 行が あれば その中、なければ 清音（濁音を 出して いれば 濁音も）の 行 */
@@ -6111,8 +6259,12 @@ const PER = (() => {
     topics: Array.isArray(f.topics) ? f.topics.map(t => String(t)).filter(Boolean) : [],
     /* 利用者ごとの くわしい 設定（成績一覧の［詳細設定］）：答えられる回数（1＝1回だけ）・ヒント・制限時間（秒）・文字の大きさ */
     tries: Number(f.tries) === 1 ? 1 : 0, hint: f.hint === true, limit: [10, 20, 30, 45, 60].includes(lim) ? lim : 0, big: f.big === true,
-    /* 指定の 宿題：職員が 1問ずつ えらんだ 問題（「難しさ:種類:問題の名前の しるし」の 一覧。成績一覧の 組み立てで 作る 一覧と 同じ） */
-    pick: Array.isArray(f.pick) ? f.pick.map(String).filter(k => /^(easy|normal|hard):[A-Za-z0-9_-]{0,20}:[0-9a-z]{1,8}$/.test(k)).slice(0, 30) : [] };
+    /* 指定の 宿題：職員が 1問ずつ えらんだ 問題（「難しさ:種類:問題の名前の しるし」の 一覧。成績一覧の 組み立てで 作る 一覧と 同じ）。
+       pickx：1問ずつの 細かい 決め方（空白の 場所・カード など。'' は いつもどおり おまかせ） */
+    ...(pk => ({ pick: pk.map(p => p[0]), pickx: pk.map(p => p[1]) }))((Array.isArray(f.pick) ? f.pick : [])
+      .map((k, i) => [String(k), Array.isArray(f.pickx) ? String(f.pickx[i] == null ? '' : f.pickx[i]) : ''])
+      .filter(p => /^(easy|normal|hard):[A-Za-z0-9_-]{0,20}:[0-9a-z]{1,8}$/.test(p[0]))
+      .map(p => [p[0], /^[0-9A-Za-z.:_\-ぁ-ゖー]{0,40}$/.test(p[1]) ? p[1] : '']).slice(0, 30)) };
 })();
 /* 問題の 名前の しるし（FNV-1a。scripts/build_picks.js も この 計算を 使う） */
 function ggHash(s) { let h = 0x811c9dc5; s = String(s); for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); } return (h >>> 0).toString(36); }
@@ -6238,18 +6390,29 @@ function renderTitle() {
   }).join('');
 }
 
-/* 指定の 宿題：えらばれた 問題を、えらばれた 順に 作る（同じ 練習の 問題の 作り方を くり返して さがす） */
+/* 指定の 宿題：えらばれた 問題を、えらばれた 順に 作る（同じ 練習の 問題の 作り方を くり返して さがす）。
+   細かい 決め方（PER.pickx）が ある ときは、APP.fromSpec（その 決め方だけで 作る）か APP.applySpec（見つけた 問題を 決め方に 合わせる）を 使う。
+   見つからなかった 問題の 数は PICK_MISS（成績に 付けて 送る） */
+let PICK_MISS = 0;
 function pickQs() {
   const cache = {}, out = [], keep = curType;
-  PER.pick.forEach(k => {
-    const [lv, ty, h] = k.split(':'), c = cache[lv + ':' + ty] = cache[lv + ':' + ty] || { m: new Map(), n: 0 };
-    while (!c.m.has(h) && c.n < 300) {
-      c.n++; let qs = [];
-      try { if (APP.types) curType = ty || APP.types[0].key; qs = APP.make(lv, APP.types ? curType : null) || []; } catch (e) { c.n = 300; }
-      qs.forEach(q => { let l = ''; try { l = APP.itemLabel(q); } catch (e) {} const hh = ggHash(l); if (l && !c.m.has(hh)) c.m.set(hh, q); });
+  PER.pick.forEach((k, i) => {
+    const [lv, ty, h] = k.split(':'), sp = PER.pickx[i] || '';
+    if (APP.types) curType = ty || APP.types[0].key;
+    let q = null;
+    if (sp && APP.fromSpec) { try { q = APP.fromSpec(lv, ty || null, sp) || null; } catch (e) { q = null; } }
+    if (!q) {
+      const c = cache[lv + ':' + ty] = cache[lv + ':' + ty] || { m: new Map(), n: 0 };
+      while (!c.m.has(h) && c.n < 300) {
+        c.n++; let qs = [];
+        try { qs = APP.make(lv, APP.types ? curType : null) || []; } catch (e) { c.n = 300; }
+        qs.forEach(q2 => { let l = ''; try { l = APP.itemLabel(q2); } catch (e) {} const hh = ggHash(l); if (l && !c.m.has(hh)) c.m.set(hh, q2); });
+      }
+      q = c.m.get(h) ? JSON.parse(JSON.stringify(c.m.get(h))) : null;
+      if (q && sp && APP.applySpec) { try { q = APP.applySpec(q, sp, lv, ty || null) || q; } catch (e) {} }
     }
-    const q = c.m.get(h);
-    if (q) out.push(Object.assign(JSON.parse(JSON.stringify(q)), { _fk: { lv, type: ty || null } }));
+    if (q) out.push(Object.assign(q, { _fk: { lv, type: ty || null } }));
+    else PICK_MISS++;
   });
   curType = keep;
   return out;
@@ -6410,6 +6573,18 @@ function finish() {
 }
 
 /* 成績をメニュー（ことばの練習アプリ）へ渡す。個人用リンクで開いているときは、メニューが自動で送る */
+/* 1問の しるし「難しさ:種類:名前の しるし」（指定の 宿題の 一覧 PICKDEF と 同じ 形）。
+   成績に 付けて 送り、宿題・復習の 記録を ふだんの 難しさ・種類に 分けて 見られるように する。まぜるの ときは 問題の 種類（APP.qType） */
+function qKeyOf(q) {
+  let l = ''; try { l = APP.itemLabel ? String(APP.itemLabel(q, S) || '') : ''; } catch (e) {}
+  if (!l) return '';
+  let ty = '';
+  if (APP.types) {
+    ty = (q && q._fk && q._fk.type) || S.type || '';
+    if (ty === 'mix') { try { ty = APP.qType ? String(APP.qType(q) || '') : ''; } catch (e) { ty = ''; } }
+  }
+  return lvOf(q) + ':' + ty + ':' + ggHash(l);
+}
 function report(score, n) {
   const mk = r => r === 1 ? '〇' : r === 0.5 ? '△' : '×';
   try {
@@ -6426,6 +6601,8 @@ function report(score, n) {
         return String(l || ('問' + (i + 1))).replace(/[／]/g, '/') + mk(S.res[i]) + more;
       }),
       sec: Math.round((Date.now() - S.t0) / 1000),
+      qk: S.qs.map(q => { try { return qKeyOf(q); } catch (e) { return ''; } }),
+      pmiss: S.pick ? PICK_MISS : 0,
     }, '*');
   } catch (e) {}
 }
@@ -7075,8 +7252,12 @@ const PER = (() => {
     topics: Array.isArray(f.topics) ? f.topics.map(t => String(t)).filter(Boolean) : [],
     /* 利用者ごとの くわしい 設定（成績一覧の［詳細設定］）：答えられる回数（1＝1回だけ）・ヒント・制限時間（秒）・文字の大きさ */
     tries: Number(f.tries) === 1 ? 1 : 0, hint: f.hint === true, limit: [10, 20, 30, 45, 60].includes(lim) ? lim : 0, big: f.big === true,
-    /* 指定の 宿題：職員が 1問ずつ えらんだ 問題（「難しさ:種類:問題の名前の しるし」の 一覧。成績一覧の 組み立てで 作る 一覧と 同じ） */
-    pick: Array.isArray(f.pick) ? f.pick.map(String).filter(k => /^(easy|normal|hard):[A-Za-z0-9_-]{0,20}:[0-9a-z]{1,8}$/.test(k)).slice(0, 30) : [] };
+    /* 指定の 宿題：職員が 1問ずつ えらんだ 問題（「難しさ:種類:問題の名前の しるし」の 一覧。成績一覧の 組み立てで 作る 一覧と 同じ）。
+       pickx：1問ずつの 細かい 決め方（空白の 場所・カード など。'' は いつもどおり おまかせ） */
+    ...(pk => ({ pick: pk.map(p => p[0]), pickx: pk.map(p => p[1]) }))((Array.isArray(f.pick) ? f.pick : [])
+      .map((k, i) => [String(k), Array.isArray(f.pickx) ? String(f.pickx[i] == null ? '' : f.pickx[i]) : ''])
+      .filter(p => /^(easy|normal|hard):[A-Za-z0-9_-]{0,20}:[0-9a-z]{1,8}$/.test(p[0]))
+      .map(p => [p[0], /^[0-9A-Za-z.:_\-ぁ-ゖー]{0,40}$/.test(p[1]) ? p[1] : '']).slice(0, 30)) };
 })();
 /* 問題の 名前の しるし（FNV-1a。scripts/build_picks.js も この 計算を 使う） */
 function ggHash(s) { let h = 0x811c9dc5; s = String(s); for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); } return (h >>> 0).toString(36); }
@@ -7202,18 +7383,29 @@ function renderTitle() {
   }).join('');
 }
 
-/* 指定の 宿題：えらばれた 問題を、えらばれた 順に 作る（同じ 練習の 問題の 作り方を くり返して さがす） */
+/* 指定の 宿題：えらばれた 問題を、えらばれた 順に 作る（同じ 練習の 問題の 作り方を くり返して さがす）。
+   細かい 決め方（PER.pickx）が ある ときは、APP.fromSpec（その 決め方だけで 作る）か APP.applySpec（見つけた 問題を 決め方に 合わせる）を 使う。
+   見つからなかった 問題の 数は PICK_MISS（成績に 付けて 送る） */
+let PICK_MISS = 0;
 function pickQs() {
   const cache = {}, out = [], keep = curType;
-  PER.pick.forEach(k => {
-    const [lv, ty, h] = k.split(':'), c = cache[lv + ':' + ty] = cache[lv + ':' + ty] || { m: new Map(), n: 0 };
-    while (!c.m.has(h) && c.n < 300) {
-      c.n++; let qs = [];
-      try { if (APP.types) curType = ty || APP.types[0].key; qs = APP.make(lv, APP.types ? curType : null) || []; } catch (e) { c.n = 300; }
-      qs.forEach(q => { let l = ''; try { l = APP.itemLabel(q); } catch (e) {} const hh = ggHash(l); if (l && !c.m.has(hh)) c.m.set(hh, q); });
+  PER.pick.forEach((k, i) => {
+    const [lv, ty, h] = k.split(':'), sp = PER.pickx[i] || '';
+    if (APP.types) curType = ty || APP.types[0].key;
+    let q = null;
+    if (sp && APP.fromSpec) { try { q = APP.fromSpec(lv, ty || null, sp) || null; } catch (e) { q = null; } }
+    if (!q) {
+      const c = cache[lv + ':' + ty] = cache[lv + ':' + ty] || { m: new Map(), n: 0 };
+      while (!c.m.has(h) && c.n < 300) {
+        c.n++; let qs = [];
+        try { qs = APP.make(lv, APP.types ? curType : null) || []; } catch (e) { c.n = 300; }
+        qs.forEach(q2 => { let l = ''; try { l = APP.itemLabel(q2); } catch (e) {} const hh = ggHash(l); if (l && !c.m.has(hh)) c.m.set(hh, q2); });
+      }
+      q = c.m.get(h) ? JSON.parse(JSON.stringify(c.m.get(h))) : null;
+      if (q && sp && APP.applySpec) { try { q = APP.applySpec(q, sp, lv, ty || null) || q; } catch (e) {} }
     }
-    const q = c.m.get(h);
-    if (q) out.push(Object.assign(JSON.parse(JSON.stringify(q)), { _fk: { lv, type: ty || null } }));
+    if (q) out.push(Object.assign(q, { _fk: { lv, type: ty || null } }));
+    else PICK_MISS++;
   });
   curType = keep;
   return out;
@@ -7374,6 +7566,18 @@ function finish() {
 }
 
 /* 成績をメニュー（ことばの練習アプリ）へ渡す。個人用リンクで開いているときは、メニューが自動で送る */
+/* 1問の しるし「難しさ:種類:名前の しるし」（指定の 宿題の 一覧 PICKDEF と 同じ 形）。
+   成績に 付けて 送り、宿題・復習の 記録を ふだんの 難しさ・種類に 分けて 見られるように する。まぜるの ときは 問題の 種類（APP.qType） */
+function qKeyOf(q) {
+  let l = ''; try { l = APP.itemLabel ? String(APP.itemLabel(q, S) || '') : ''; } catch (e) {}
+  if (!l) return '';
+  let ty = '';
+  if (APP.types) {
+    ty = (q && q._fk && q._fk.type) || S.type || '';
+    if (ty === 'mix') { try { ty = APP.qType ? String(APP.qType(q) || '') : ''; } catch (e) { ty = ''; } }
+  }
+  return lvOf(q) + ':' + ty + ':' + ggHash(l);
+}
 function report(score, n) {
   const mk = r => r === 1 ? '〇' : r === 0.5 ? '△' : '×';
   try {
@@ -7390,6 +7594,8 @@ function report(score, n) {
         return String(l || ('問' + (i + 1))).replace(/[／]/g, '/') + mk(S.res[i]) + more;
       }),
       sec: Math.round((Date.now() - S.t0) / 1000),
+      qk: S.qs.map(q => { try { return qKeyOf(q); } catch (e) { return ''; } }),
+      pmiss: S.pick ? PICK_MISS : 0,
     }, '*');
   } catch (e) {}
 }
@@ -7854,8 +8060,12 @@ const PER = (() => {
     topics: Array.isArray(f.topics) ? f.topics.map(t => String(t)).filter(Boolean) : [],
     /* 利用者ごとの くわしい 設定（成績一覧の［詳細設定］）：答えられる回数（1＝1回だけ）・ヒント・制限時間（秒）・文字の大きさ */
     tries: Number(f.tries) === 1 ? 1 : 0, hint: f.hint === true, limit: [10, 20, 30, 45, 60].includes(lim) ? lim : 0, big: f.big === true,
-    /* 指定の 宿題：職員が 1問ずつ えらんだ 問題（「難しさ:種類:問題の名前の しるし」の 一覧。成績一覧の 組み立てで 作る 一覧と 同じ） */
-    pick: Array.isArray(f.pick) ? f.pick.map(String).filter(k => /^(easy|normal|hard):[A-Za-z0-9_-]{0,20}:[0-9a-z]{1,8}$/.test(k)).slice(0, 30) : [] };
+    /* 指定の 宿題：職員が 1問ずつ えらんだ 問題（「難しさ:種類:問題の名前の しるし」の 一覧。成績一覧の 組み立てで 作る 一覧と 同じ）。
+       pickx：1問ずつの 細かい 決め方（空白の 場所・カード など。'' は いつもどおり おまかせ） */
+    ...(pk => ({ pick: pk.map(p => p[0]), pickx: pk.map(p => p[1]) }))((Array.isArray(f.pick) ? f.pick : [])
+      .map((k, i) => [String(k), Array.isArray(f.pickx) ? String(f.pickx[i] == null ? '' : f.pickx[i]) : ''])
+      .filter(p => /^(easy|normal|hard):[A-Za-z0-9_-]{0,20}:[0-9a-z]{1,8}$/.test(p[0]))
+      .map(p => [p[0], /^[0-9A-Za-z.:_\-ぁ-ゖー]{0,40}$/.test(p[1]) ? p[1] : '']).slice(0, 30)) };
 })();
 /* 問題の 名前の しるし（FNV-1a。scripts/build_picks.js も この 計算を 使う） */
 function ggHash(s) { let h = 0x811c9dc5; s = String(s); for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); } return (h >>> 0).toString(36); }
@@ -7981,18 +8191,29 @@ function renderTitle() {
   }).join('');
 }
 
-/* 指定の 宿題：えらばれた 問題を、えらばれた 順に 作る（同じ 練習の 問題の 作り方を くり返して さがす） */
+/* 指定の 宿題：えらばれた 問題を、えらばれた 順に 作る（同じ 練習の 問題の 作り方を くり返して さがす）。
+   細かい 決め方（PER.pickx）が ある ときは、APP.fromSpec（その 決め方だけで 作る）か APP.applySpec（見つけた 問題を 決め方に 合わせる）を 使う。
+   見つからなかった 問題の 数は PICK_MISS（成績に 付けて 送る） */
+let PICK_MISS = 0;
 function pickQs() {
   const cache = {}, out = [], keep = curType;
-  PER.pick.forEach(k => {
-    const [lv, ty, h] = k.split(':'), c = cache[lv + ':' + ty] = cache[lv + ':' + ty] || { m: new Map(), n: 0 };
-    while (!c.m.has(h) && c.n < 300) {
-      c.n++; let qs = [];
-      try { if (APP.types) curType = ty || APP.types[0].key; qs = APP.make(lv, APP.types ? curType : null) || []; } catch (e) { c.n = 300; }
-      qs.forEach(q => { let l = ''; try { l = APP.itemLabel(q); } catch (e) {} const hh = ggHash(l); if (l && !c.m.has(hh)) c.m.set(hh, q); });
+  PER.pick.forEach((k, i) => {
+    const [lv, ty, h] = k.split(':'), sp = PER.pickx[i] || '';
+    if (APP.types) curType = ty || APP.types[0].key;
+    let q = null;
+    if (sp && APP.fromSpec) { try { q = APP.fromSpec(lv, ty || null, sp) || null; } catch (e) { q = null; } }
+    if (!q) {
+      const c = cache[lv + ':' + ty] = cache[lv + ':' + ty] || { m: new Map(), n: 0 };
+      while (!c.m.has(h) && c.n < 300) {
+        c.n++; let qs = [];
+        try { qs = APP.make(lv, APP.types ? curType : null) || []; } catch (e) { c.n = 300; }
+        qs.forEach(q2 => { let l = ''; try { l = APP.itemLabel(q2); } catch (e) {} const hh = ggHash(l); if (l && !c.m.has(hh)) c.m.set(hh, q2); });
+      }
+      q = c.m.get(h) ? JSON.parse(JSON.stringify(c.m.get(h))) : null;
+      if (q && sp && APP.applySpec) { try { q = APP.applySpec(q, sp, lv, ty || null) || q; } catch (e) {} }
     }
-    const q = c.m.get(h);
-    if (q) out.push(Object.assign(JSON.parse(JSON.stringify(q)), { _fk: { lv, type: ty || null } }));
+    if (q) out.push(Object.assign(q, { _fk: { lv, type: ty || null } }));
+    else PICK_MISS++;
   });
   curType = keep;
   return out;
@@ -8153,6 +8374,18 @@ function finish() {
 }
 
 /* 成績をメニュー（ことばの練習アプリ）へ渡す。個人用リンクで開いているときは、メニューが自動で送る */
+/* 1問の しるし「難しさ:種類:名前の しるし」（指定の 宿題の 一覧 PICKDEF と 同じ 形）。
+   成績に 付けて 送り、宿題・復習の 記録を ふだんの 難しさ・種類に 分けて 見られるように する。まぜるの ときは 問題の 種類（APP.qType） */
+function qKeyOf(q) {
+  let l = ''; try { l = APP.itemLabel ? String(APP.itemLabel(q, S) || '') : ''; } catch (e) {}
+  if (!l) return '';
+  let ty = '';
+  if (APP.types) {
+    ty = (q && q._fk && q._fk.type) || S.type || '';
+    if (ty === 'mix') { try { ty = APP.qType ? String(APP.qType(q) || '') : ''; } catch (e) { ty = ''; } }
+  }
+  return lvOf(q) + ':' + ty + ':' + ggHash(l);
+}
 function report(score, n) {
   const mk = r => r === 1 ? '〇' : r === 0.5 ? '△' : '×';
   try {
@@ -8169,6 +8402,8 @@ function report(score, n) {
         return String(l || ('問' + (i + 1))).replace(/[／]/g, '/') + mk(S.res[i]) + more;
       }),
       sec: Math.round((Date.now() - S.t0) / 1000),
+      qk: S.qs.map(q => { try { return qKeyOf(q); } catch (e) { return ''; } }),
+      pmiss: S.pick ? PICK_MISS : 0,
     }, '*');
   } catch (e) {}
 }
@@ -8650,8 +8885,12 @@ const PER = (() => {
     topics: Array.isArray(f.topics) ? f.topics.map(t => String(t)).filter(Boolean) : [],
     /* 利用者ごとの くわしい 設定（成績一覧の［詳細設定］）：答えられる回数（1＝1回だけ）・ヒント・制限時間（秒）・文字の大きさ */
     tries: Number(f.tries) === 1 ? 1 : 0, hint: f.hint === true, limit: [10, 20, 30, 45, 60].includes(lim) ? lim : 0, big: f.big === true,
-    /* 指定の 宿題：職員が 1問ずつ えらんだ 問題（「難しさ:種類:問題の名前の しるし」の 一覧。成績一覧の 組み立てで 作る 一覧と 同じ） */
-    pick: Array.isArray(f.pick) ? f.pick.map(String).filter(k => /^(easy|normal|hard):[A-Za-z0-9_-]{0,20}:[0-9a-z]{1,8}$/.test(k)).slice(0, 30) : [] };
+    /* 指定の 宿題：職員が 1問ずつ えらんだ 問題（「難しさ:種類:問題の名前の しるし」の 一覧。成績一覧の 組み立てで 作る 一覧と 同じ）。
+       pickx：1問ずつの 細かい 決め方（空白の 場所・カード など。'' は いつもどおり おまかせ） */
+    ...(pk => ({ pick: pk.map(p => p[0]), pickx: pk.map(p => p[1]) }))((Array.isArray(f.pick) ? f.pick : [])
+      .map((k, i) => [String(k), Array.isArray(f.pickx) ? String(f.pickx[i] == null ? '' : f.pickx[i]) : ''])
+      .filter(p => /^(easy|normal|hard):[A-Za-z0-9_-]{0,20}:[0-9a-z]{1,8}$/.test(p[0]))
+      .map(p => [p[0], /^[0-9A-Za-z.:_\-ぁ-ゖー]{0,40}$/.test(p[1]) ? p[1] : '']).slice(0, 30)) };
 })();
 /* 問題の 名前の しるし（FNV-1a。scripts/build_picks.js も この 計算を 使う） */
 function ggHash(s) { let h = 0x811c9dc5; s = String(s); for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); } return (h >>> 0).toString(36); }
@@ -8777,18 +9016,29 @@ function renderTitle() {
   }).join('');
 }
 
-/* 指定の 宿題：えらばれた 問題を、えらばれた 順に 作る（同じ 練習の 問題の 作り方を くり返して さがす） */
+/* 指定の 宿題：えらばれた 問題を、えらばれた 順に 作る（同じ 練習の 問題の 作り方を くり返して さがす）。
+   細かい 決め方（PER.pickx）が ある ときは、APP.fromSpec（その 決め方だけで 作る）か APP.applySpec（見つけた 問題を 決め方に 合わせる）を 使う。
+   見つからなかった 問題の 数は PICK_MISS（成績に 付けて 送る） */
+let PICK_MISS = 0;
 function pickQs() {
   const cache = {}, out = [], keep = curType;
-  PER.pick.forEach(k => {
-    const [lv, ty, h] = k.split(':'), c = cache[lv + ':' + ty] = cache[lv + ':' + ty] || { m: new Map(), n: 0 };
-    while (!c.m.has(h) && c.n < 300) {
-      c.n++; let qs = [];
-      try { if (APP.types) curType = ty || APP.types[0].key; qs = APP.make(lv, APP.types ? curType : null) || []; } catch (e) { c.n = 300; }
-      qs.forEach(q => { let l = ''; try { l = APP.itemLabel(q); } catch (e) {} const hh = ggHash(l); if (l && !c.m.has(hh)) c.m.set(hh, q); });
+  PER.pick.forEach((k, i) => {
+    const [lv, ty, h] = k.split(':'), sp = PER.pickx[i] || '';
+    if (APP.types) curType = ty || APP.types[0].key;
+    let q = null;
+    if (sp && APP.fromSpec) { try { q = APP.fromSpec(lv, ty || null, sp) || null; } catch (e) { q = null; } }
+    if (!q) {
+      const c = cache[lv + ':' + ty] = cache[lv + ':' + ty] || { m: new Map(), n: 0 };
+      while (!c.m.has(h) && c.n < 300) {
+        c.n++; let qs = [];
+        try { qs = APP.make(lv, APP.types ? curType : null) || []; } catch (e) { c.n = 300; }
+        qs.forEach(q2 => { let l = ''; try { l = APP.itemLabel(q2); } catch (e) {} const hh = ggHash(l); if (l && !c.m.has(hh)) c.m.set(hh, q2); });
+      }
+      q = c.m.get(h) ? JSON.parse(JSON.stringify(c.m.get(h))) : null;
+      if (q && sp && APP.applySpec) { try { q = APP.applySpec(q, sp, lv, ty || null) || q; } catch (e) {} }
     }
-    const q = c.m.get(h);
-    if (q) out.push(Object.assign(JSON.parse(JSON.stringify(q)), { _fk: { lv, type: ty || null } }));
+    if (q) out.push(Object.assign(q, { _fk: { lv, type: ty || null } }));
+    else PICK_MISS++;
   });
   curType = keep;
   return out;
@@ -8949,6 +9199,18 @@ function finish() {
 }
 
 /* 成績をメニュー（ことばの練習アプリ）へ渡す。個人用リンクで開いているときは、メニューが自動で送る */
+/* 1問の しるし「難しさ:種類:名前の しるし」（指定の 宿題の 一覧 PICKDEF と 同じ 形）。
+   成績に 付けて 送り、宿題・復習の 記録を ふだんの 難しさ・種類に 分けて 見られるように する。まぜるの ときは 問題の 種類（APP.qType） */
+function qKeyOf(q) {
+  let l = ''; try { l = APP.itemLabel ? String(APP.itemLabel(q, S) || '') : ''; } catch (e) {}
+  if (!l) return '';
+  let ty = '';
+  if (APP.types) {
+    ty = (q && q._fk && q._fk.type) || S.type || '';
+    if (ty === 'mix') { try { ty = APP.qType ? String(APP.qType(q) || '') : ''; } catch (e) { ty = ''; } }
+  }
+  return lvOf(q) + ':' + ty + ':' + ggHash(l);
+}
 function report(score, n) {
   const mk = r => r === 1 ? '〇' : r === 0.5 ? '△' : '×';
   try {
@@ -8965,6 +9227,8 @@ function report(score, n) {
         return String(l || ('問' + (i + 1))).replace(/[／]/g, '/') + mk(S.res[i]) + more;
       }),
       sec: Math.round((Date.now() - S.t0) / 1000),
+      qk: S.qs.map(q => { try { return qKeyOf(q); } catch (e) { return ''; } }),
+      pmiss: S.pick ? PICK_MISS : 0,
     }, '*');
   } catch (e) {}
 }
@@ -9356,41 +9620,56 @@ const NK = {
   hard:  { n:9, t:4, near:3, pics:false, cats:Object.keys(CATS) },
 };
 
+/* 1問を 作る（c：お題の 仲間）。tg：職員が 決めた 仲間の カード、fixed：決めた まちがいの カード（足りない ぶんは いつもどおり 足す） */
+function nkBuild(c, lv, tg, fixed) {
+  const L0 = NK[lv] || NK.normal, n = optN(L0.n, 4, 10);
+  const t = tg ? Math.min(tg.length, n - 1) : Math.min(L0.t, n - 2), L = Object.assign({}, L0, { n, t, near: Math.min(L0.near, n - t) });   // 仲間（正答）は カードの数より2つ以上 少なく
+  const C = CATS[c];
+  const targets = tg ? tg.slice(0, t) : sample(C.items, L.t);
+  const skip = new Set([c].concat(NOT_WITH[c] || []));
+  const usable = it => !(it[2] && it[2].includes(c));
+  const near = [], far = [];
+  for (const k of Object.keys(CATS)) {
+    if (skip.has(k)) continue;
+    const isNear = C.near.includes(k);
+    if (lv === 'easy' && CATS[k].fam === C.fam) continue;      // 簡単はまったくちがう仲間だけ
+    CATS[k].items.filter(usable).forEach(it => (isNear ? near : far).push(it));
+  }
+  const ds = (fixed || []).filter(it => !targets.some(x => P(x[1]) === P(it[1]))).slice(0, L.n - L.t);
+  ds.push(...sample(near.filter(it => !ds.includes(it) && !targets.some(x => P(x[1]) === P(it[1]))), Math.max(0, Math.min(L.near, L.n - L.t) - ds.length)));
+  /* 遠い仲間は、なるべくちがう仲間から1つずつ */
+  const farByCat = shuffle(far);
+  const seenCat = new Set();
+  for (const it of farByCat) {
+    if (ds.length >= L.n - L.t) break;
+    const k = Object.keys(CATS).find(x => CATS[x].items.includes(it));
+    if (seenCat.has(k) || ds.concat(targets).some(x => P(x[1]) === P(it[1]))) continue;
+    seenCat.add(k); ds.push(it);
+  }
+  for (const it of farByCat) { if (ds.length >= L.n - L.t) break; if (!ds.includes(it) && !ds.concat(targets).some(x => P(x[1]) === P(it[1]))) ds.push(it); }
+  const cards = shuffle(targets.map(it => ({ it, hit:true })).concat(ds.map(it => ({ it, hit:false }))));
+  return { c, cards, pics: L.pics };
+}
 const APP = {
   id:'gg.nakama',
   levelDesc(lv) {
     return { easy:'絵[え]と ことば・6まいから 3つ', normal:'絵[え]と ことば・8まいから 4つ・にた 仲間[なかま]も まざる', hard:'ことばだけ・9まいから 4つ・にた 仲間[なかま]も まざる' }[lv];
   },
   make(lv) {
-    const L0 = NK[lv], n = optN(L0.n, 4, 10);
-    const t = Math.min(L0.t, n - 2), L = Object.assign({}, L0, { n, t, near: Math.min(L0.near, n - t) });   // 仲間（正答）は カードの数より2つ以上 少なく
     const mine = topicPool(Object.keys(CATS), k => k);
-    return (mine ? fillTo(mine, SET_SIZE) : sample(L.cats, SET_SIZE)).map(c => {
-      const C = CATS[c];
-      const targets = sample(C.items, L.t);
-      const skip = new Set([c].concat(NOT_WITH[c] || []));
-      const usable = it => !(it[2] && it[2].includes(c));
-      const near = [], far = [];
-      for (const k of Object.keys(CATS)) {
-        if (skip.has(k)) continue;
-        const isNear = C.near.includes(k);
-        if (lv === 'easy' && CATS[k].fam === C.fam) continue;      // 簡単はまったくちがう仲間だけ
-        CATS[k].items.filter(usable).forEach(it => (isNear ? near : far).push(it));
-      }
-      const ds = sample(near, Math.min(L.near, near.length));
-      /* 遠い仲間は、なるべくちがう仲間から1つずつ */
-      const farByCat = shuffle(far);
-      const seenCat = new Set();
-      for (const it of farByCat) {
-        if (ds.length >= L.n - L.t) break;
-        const k = Object.keys(CATS).find(x => CATS[x].items.includes(it));
-        if (seenCat.has(k) || ds.concat(targets).some(x => P(x[1]) === P(it[1]))) continue;
-        seenCat.add(k); ds.push(it);
-      }
-      for (const it of farByCat) { if (ds.length >= L.n - L.t) break; if (!ds.includes(it) && !ds.concat(targets).some(x => P(x[1]) === P(it[1]))) ds.push(it); }
-      const cards = shuffle(targets.map(it => ({ it, hit:true })).concat(ds.map(it => ({ it, hit:false }))));
-      return { c, cards, pics: L.pics };
-    });
+    return (mine ? fillTo(mine, SET_SIZE) : sample(NK[lv].cats, SET_SIZE)).map(c => nkBuild(c, lv));
+  },
+  /* 指定の 宿題：職員が カードを 決めた とき「t03a-5a7b」
+     t の あと：お題の 仲間の カード（仲間の 中の 番号。0〜9・a〜z）。- の あと：まちがいの カード（仲間の 番号＋カードの 番号 の 2字ずつ）。
+     決めて いない ところは いつもどおり おまかせ */
+  applySpec(q, sp, lv) {
+    const m = /^t([0-9a-z]*)(?:-([0-9a-z]*))?$/.exec(sp || ''); if (!m || !CATS[q.c]) return null;
+    const C = CATS[q.c], ks = Object.keys(CATS);
+    const tg = [...new Set([...m[1]].map(x => parseInt(x, 36)))].map(i => C.items[i]).filter(Boolean);
+    const ds = [];
+    for (let j = 0; j + 1 < (m[2] || '').length; j += 2) { const k = ks[parseInt(m[2][j], 36)], it = k && k !== q.c && CATS[k].items[parseInt(m[2][j + 1], 36)]; if (it && !ds.includes(it)) ds.push(it); }
+    if (!tg.length && !ds.length) return null;
+    return nkBuild(q.c, lv, tg.length ? tg : null, ds);
   },
   instr() { return 'お題[だい]の 仲間[なかま]を ぜんぶ えらんで ください'; },
   render(q, lv, api) {
@@ -9439,8 +9718,12 @@ const PER = (() => {
     topics: Array.isArray(f.topics) ? f.topics.map(t => String(t)).filter(Boolean) : [],
     /* 利用者ごとの くわしい 設定（成績一覧の［詳細設定］）：答えられる回数（1＝1回だけ）・ヒント・制限時間（秒）・文字の大きさ */
     tries: Number(f.tries) === 1 ? 1 : 0, hint: f.hint === true, limit: [10, 20, 30, 45, 60].includes(lim) ? lim : 0, big: f.big === true,
-    /* 指定の 宿題：職員が 1問ずつ えらんだ 問題（「難しさ:種類:問題の名前の しるし」の 一覧。成績一覧の 組み立てで 作る 一覧と 同じ） */
-    pick: Array.isArray(f.pick) ? f.pick.map(String).filter(k => /^(easy|normal|hard):[A-Za-z0-9_-]{0,20}:[0-9a-z]{1,8}$/.test(k)).slice(0, 30) : [] };
+    /* 指定の 宿題：職員が 1問ずつ えらんだ 問題（「難しさ:種類:問題の名前の しるし」の 一覧。成績一覧の 組み立てで 作る 一覧と 同じ）。
+       pickx：1問ずつの 細かい 決め方（空白の 場所・カード など。'' は いつもどおり おまかせ） */
+    ...(pk => ({ pick: pk.map(p => p[0]), pickx: pk.map(p => p[1]) }))((Array.isArray(f.pick) ? f.pick : [])
+      .map((k, i) => [String(k), Array.isArray(f.pickx) ? String(f.pickx[i] == null ? '' : f.pickx[i]) : ''])
+      .filter(p => /^(easy|normal|hard):[A-Za-z0-9_-]{0,20}:[0-9a-z]{1,8}$/.test(p[0]))
+      .map(p => [p[0], /^[0-9A-Za-z.:_\-ぁ-ゖー]{0,40}$/.test(p[1]) ? p[1] : '']).slice(0, 30)) };
 })();
 /* 問題の 名前の しるし（FNV-1a。scripts/build_picks.js も この 計算を 使う） */
 function ggHash(s) { let h = 0x811c9dc5; s = String(s); for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); } return (h >>> 0).toString(36); }
@@ -9566,18 +9849,29 @@ function renderTitle() {
   }).join('');
 }
 
-/* 指定の 宿題：えらばれた 問題を、えらばれた 順に 作る（同じ 練習の 問題の 作り方を くり返して さがす） */
+/* 指定の 宿題：えらばれた 問題を、えらばれた 順に 作る（同じ 練習の 問題の 作り方を くり返して さがす）。
+   細かい 決め方（PER.pickx）が ある ときは、APP.fromSpec（その 決め方だけで 作る）か APP.applySpec（見つけた 問題を 決め方に 合わせる）を 使う。
+   見つからなかった 問題の 数は PICK_MISS（成績に 付けて 送る） */
+let PICK_MISS = 0;
 function pickQs() {
   const cache = {}, out = [], keep = curType;
-  PER.pick.forEach(k => {
-    const [lv, ty, h] = k.split(':'), c = cache[lv + ':' + ty] = cache[lv + ':' + ty] || { m: new Map(), n: 0 };
-    while (!c.m.has(h) && c.n < 300) {
-      c.n++; let qs = [];
-      try { if (APP.types) curType = ty || APP.types[0].key; qs = APP.make(lv, APP.types ? curType : null) || []; } catch (e) { c.n = 300; }
-      qs.forEach(q => { let l = ''; try { l = APP.itemLabel(q); } catch (e) {} const hh = ggHash(l); if (l && !c.m.has(hh)) c.m.set(hh, q); });
+  PER.pick.forEach((k, i) => {
+    const [lv, ty, h] = k.split(':'), sp = PER.pickx[i] || '';
+    if (APP.types) curType = ty || APP.types[0].key;
+    let q = null;
+    if (sp && APP.fromSpec) { try { q = APP.fromSpec(lv, ty || null, sp) || null; } catch (e) { q = null; } }
+    if (!q) {
+      const c = cache[lv + ':' + ty] = cache[lv + ':' + ty] || { m: new Map(), n: 0 };
+      while (!c.m.has(h) && c.n < 300) {
+        c.n++; let qs = [];
+        try { qs = APP.make(lv, APP.types ? curType : null) || []; } catch (e) { c.n = 300; }
+        qs.forEach(q2 => { let l = ''; try { l = APP.itemLabel(q2); } catch (e) {} const hh = ggHash(l); if (l && !c.m.has(hh)) c.m.set(hh, q2); });
+      }
+      q = c.m.get(h) ? JSON.parse(JSON.stringify(c.m.get(h))) : null;
+      if (q && sp && APP.applySpec) { try { q = APP.applySpec(q, sp, lv, ty || null) || q; } catch (e) {} }
     }
-    const q = c.m.get(h);
-    if (q) out.push(Object.assign(JSON.parse(JSON.stringify(q)), { _fk: { lv, type: ty || null } }));
+    if (q) out.push(Object.assign(q, { _fk: { lv, type: ty || null } }));
+    else PICK_MISS++;
   });
   curType = keep;
   return out;
@@ -9738,6 +10032,18 @@ function finish() {
 }
 
 /* 成績をメニュー（ことばの練習アプリ）へ渡す。個人用リンクで開いているときは、メニューが自動で送る */
+/* 1問の しるし「難しさ:種類:名前の しるし」（指定の 宿題の 一覧 PICKDEF と 同じ 形）。
+   成績に 付けて 送り、宿題・復習の 記録を ふだんの 難しさ・種類に 分けて 見られるように する。まぜるの ときは 問題の 種類（APP.qType） */
+function qKeyOf(q) {
+  let l = ''; try { l = APP.itemLabel ? String(APP.itemLabel(q, S) || '') : ''; } catch (e) {}
+  if (!l) return '';
+  let ty = '';
+  if (APP.types) {
+    ty = (q && q._fk && q._fk.type) || S.type || '';
+    if (ty === 'mix') { try { ty = APP.qType ? String(APP.qType(q) || '') : ''; } catch (e) { ty = ''; } }
+  }
+  return lvOf(q) + ':' + ty + ':' + ggHash(l);
+}
 function report(score, n) {
   const mk = r => r === 1 ? '〇' : r === 0.5 ? '△' : '×';
   try {
@@ -9754,6 +10060,8 @@ function report(score, n) {
         return String(l || ('問' + (i + 1))).replace(/[／]/g, '/') + mk(S.res[i]) + more;
       }),
       sec: Math.round((Date.now() - S.t0) / 1000),
+      qk: S.qs.map(q => { try { return qKeyOf(q); } catch (e) { return ''; } }),
+      pmiss: S.pick ? PICK_MISS : 0,
     }, '*');
   } catch (e) {}
 }
@@ -10302,7 +10610,7 @@ tr.off td:last-child{opacity:1}
 
 /* ================= 設定 ================= */
 const TIME_LIMIT = 15;          // 1問の制限時間（秒）
-const SET_SIZE = (function () { var f = window.GG_FIX, n = f && Math.floor(Number(f.n)); return n >= 1 && n <= 30 ? n : 10; })();            // 1セットの問題数
+let SET_SIZE = (function () { var f = window.GG_FIX, n = f && Math.floor(Number(f.n)); return n >= 1 && n <= 30 ? n : 10; })();            // 1セットの問題数
 const KEY_SET = 'fk.settings.v1', KEY_HIST = 'fk.history.v1' + (typeof window.GG_USER === 'string' && window.GG_USER ? '.' + window.GG_USER : ''), KEY_WORDS = 'fk.words.v1';
 const RM = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 const BALLOON_COLORS = ['#E5484D','#F08A24','#2E9C8E','#3B78DA','#8B5CD6','#E5539A','#E3B027','#46A157'];
@@ -10951,19 +11259,37 @@ $('#resetWords').addEventListener('click', e => {
 });
 
 /* ================= ゲーム進行 ================= */
+/* グリーン・グリーン：指定の 宿題（職員が 1問ずつ えらんだ ことば）。しるしは 元の 表記の ggHash（成績一覧の 一覧と 同じ）。
+   難しさ（頻度帯）は ことばごとに ちがって よい。選択肢は いつもどおり、えらんだ 難しさの ことばから */
+function ggHash(s) { let h = 0x811c9dc5; s = String(s); for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); } return (h >>> 0).toString(36); }
+const GG_LVB = {1: 'easy', 2: 'normal', 3: 'hard'};
+const GG_PICK = (function () { var F = window.GG_FIX; return F && Array.isArray(F.pick) ? F.pick.map(String).filter(function (k) { return /^(easy|normal|hard):[A-Za-z0-9_-]{0,20}:[0-9a-z]{1,8}$/.test(k); }).slice(0, 30) : []; })();
+let ggPickMiss = 0;
+function ggPickT() {
+  if (!GG_PICK.length) return null;
+  const all = words().filter(w => w.text);
+  const out = GG_PICK.map(k => { const hh = k.split(':')[2]; return all.find(w => ggHash(w.base) === hh); });
+  ggPickMiss = out.filter(x => !x).length;
+  return out.some(Boolean) ? out.filter(Boolean) : null;
+}
+/* 1問の しるし（成績に 付けて 送る。宿題・復習の 記録を 成績一覧で 難しさごとに 分けるのに 使う） */
+function ggQk(t) { if (!t) return ''; const b = BASE.find(x => x.text === (t.base || t.text)); return (GG_LVB[(b || t).band] || 'normal') + '::' + ggHash(t.base || t.text); }
+/* たしかめ用（テスト）：いまの 問題の ことば・数・しるし */
+window.ggPeek = () => ({ t: G.items.map(it => it.target.text), set: SET_SIZE, opt: G.items.map(it => it.options.length), qk: G.items.map(it => ggQk(it.target)) });
 function startSet() {
   const {band, n} = G.set;
   const seen = new Set();
   const pool = words().filter(w => w.on && w.text && w.band === band && !seen.has(w.text) && seen.add(w.text));
-  const need = Math.max(SET_SIZE, n);
+  const ggT = ggPickT(); if (ggT) SET_SIZE = ggT.length;
+  const need = ggT ? n : Math.max(SET_SIZE, n);
   if (pool.length < need) {
     const err = $('#startErr');
     err.textContent = `${BAND_NAME[band]}語で使える語が${pool.length}語しかありません。設定の「使う言葉と表記」で、${need}語以上に「使う」の印を付けてください。`;
     err.hidden = false; return;
   }
   Snd.on = G.set.sound; if (Snd.on) Snd.init();
-  const targets = shuffle(pool).slice(0, SET_SIZE), off = Math.floor(Math.random() * BALLOON_COLORS.length);
-  G.items = targets.map((t, i) => ({ target: t, options: shuffle([t, ...shuffle(pool.filter(w => w.id !== t.id)).slice(0, n - 1)]), color: BALLOON_COLORS[(off + i) % BALLOON_COLORS.length] }));
+  const targets = ggT || shuffle(pool).slice(0, SET_SIZE), off = Math.floor(Math.random() * BALLOON_COLORS.length);
+  G.items = targets.map((t, i) => ({ target: t, options: shuffle([t, ...shuffle(pool.filter(w => w.id !== t.id && w.text !== t.text)).slice(0, n - 1)]), color: BALLOON_COLORS[(off + i) % BALLOON_COLORS.length] }));
   G.idx = 0; G.res = []; G.score = 0; G.paused = false; G.startedAt = Date.now();
   $('#playSet').textContent = setLabel(band, n);
   $('#copyNote').hidden = true; $('#copyArea').hidden = true;
@@ -11160,7 +11486,8 @@ function finish() {
   hist.push({at: G.startedAt, band, n, ok: ok.length, ng, late, avg, score: G.score});
   store.set(KEY_HIST, hist.slice(-50));
   /* グリーン・グリーン：成績をメニューへ渡す（個人用リンクのときは自動で送られる） */
-  try { const pr = PRESETS.find(p => p.band === band && p.n === n); window.parent.postMessage({ gg:'result', typeName:'', levelName:(pr ? pr.name + '（' : '（') + setLabel(band, n) + '）', score: ok.length, max: SET_SIZE,
+  try { const pr = PRESETS.find(p => p.band === band && p.n === n), ggPk = typeof GG_PICK !== 'undefined' && GG_PICK.length; window.parent.postMessage({ gg:'result', typeName:'', levelName: ggPk ? '宿題（指定 ' + SET_SIZE + '問）' : (pr ? pr.name + '（' : '（') + setLabel(band, n) + '）', score: ok.length, max: SET_SIZE,
+    qk: typeof ggQk === 'function' ? G.res.map(r => ggQk(r.it && r.it.target)) : [], pmiss: ggPk ? ggPickMiss : 0,
     marks: G.res.map(r => r.result === 'ok' ? '〇' : '×').join(''),
     items: G.res.map(r => ((r.it && r.it.target && r.it.target.text) || '') + (r.result === 'ok' ? '〇（' + Math.round(r.rt * 10) / 10 + '秒）' : r.result === 'late' ? '×（時間切れ）' : '×（' + Math.round(r.rt * 10) / 10 + '秒・えらんだ：' + ((r.chosen && (r.chosen.text || r.chosen.word)) || '') + '）')),
     sec: Math.round((Date.now() - G.startedAt) / 1000) }, '*'); } catch (e) {}
@@ -11285,8 +11612,10 @@ requestAnimationFrame(loop);
 <script>
 /* グリーン・グリーン：個人別メニューで決めた難しさで、すぐに始める（結果の「設定を変える」は「メニューへ もどる」に） */
 (function () {
-  var F = window.GG_FIX; if (!F || !F.lv) return;
-  var b = document.getElementById('lv-' + F.lv), s = document.getElementById('startBtn'); if (!b || !s) return;
+  var F = window.GG_FIX; if (!F) return;
+  /* 指定の 宿題で 難しさを 決めて いない ときは、はじめの 問題の 難しさ */
+  var lv = F.lv || (Array.isArray(F.pick) && F.pick.length ? String(F.pick[0]).split(':')[0] : ''); if (!lv) return;
+  var b = document.getElementById('lv-' + lv), s = document.getElementById('startBtn'); if (!b || !s) return;
   document.documentElement.classList.add('gg-fixed');
   b.click();
   /* 職員が決めた選択肢の数（2・3・4・6択） */
@@ -11819,7 +12148,7 @@ tr.off td:last-child{opacity:1}
 'use strict';
 
 /* ================= 設定 ================= */
-const SET_SIZE = (function () { var f = window.GG_FIX, n = f && Math.floor(Number(f.n)); return n >= 1 && n <= 30 ? n : 10; })();
+let SET_SIZE = (function () { var f = window.GG_FIX, n = f && Math.floor(Number(f.n)); return n >= 1 && n <= 30 ? n : 10; })();
 const KEY_SET = 'sk.settings.v1', KEY_HIST = 'sk.history.v1' + (typeof window.GG_USER === 'string' && window.GG_USER ? '.' + window.GG_USER : ''), KEY_WORDS = 'sk.words.v1';
 const RM = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 const BAND_NAME = {1:'高頻度', 2:'中頻度', 3:'低頻度'};
@@ -12264,6 +12593,23 @@ function pickOptions(t, all, n, mode) {
   }
   return shuffle([t, ...chosen]);
 }
+/* グリーン・グリーン：指定の 宿題（職員が 1問ずつ えらんだ ことば）。しるしは 元の 表記の ggHash（成績一覧の 一覧と 同じ）。
+   難しさ（頻度帯）は ことばごとに ちがって よい。選択肢は いつもどおり、えらんだ 難しさの ことばから */
+function ggHash(s) { let h = 0x811c9dc5; s = String(s); for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); } return (h >>> 0).toString(36); }
+const GG_LVB = {1: 'easy', 2: 'normal', 3: 'hard'};
+const GG_PICK = (function () { var F = window.GG_FIX; return F && Array.isArray(F.pick) ? F.pick.map(String).filter(function (k) { return /^(easy|normal|hard):[A-Za-z0-9_-]{0,20}:[0-9a-z]{1,8}$/.test(k); }).slice(0, 30) : []; })();
+let ggPickMiss = 0;
+function ggPickT() {
+  if (!GG_PICK.length) return null;
+  const all = words().filter(w => w.text);
+  const out = GG_PICK.map(k => { const hh = k.split(':')[2]; return all.find(w => ggHash(w.base) === hh); });
+  ggPickMiss = out.filter(x => !x).length;
+  return out.some(Boolean) ? out.filter(Boolean) : null;
+}
+/* 1問の しるし（成績に 付けて 送る。宿題・復習の 記録を 成績一覧で 難しさごとに 分けるのに 使う） */
+function ggQk(t) { if (!t) return ''; const b = BASE.find(x => x.text === (t.base || t.text)); return (GG_LVB[(b || t).band] || 'normal') + '::' + ggHash(t.base || t.text); }
+/* たしかめ用（テスト）：いまの 問題の ことば・数・しるし */
+window.ggPeek = () => ({ t: G.items.map(it => it.target.text), set: SET_SIZE, opt: G.items.map(it => it.options.length), qk: G.items.map(it => ggQk(it.target)) });
 function startSet(retryItems) {
   const {band, n, dist} = G.set;
   let items;
@@ -12273,12 +12619,13 @@ function startSet(retryItems) {
     const all = words().filter(usable);
     const seen = new Set();
     const pool = all.filter(w => w.band === band && !seen.has(w.text) && seen.add(w.text));
-    if (pool.length < SET_SIZE || all.length < n) {
+    const ggT = ggPickT(); if (ggT) SET_SIZE = ggT.length;
+    if ((!ggT && pool.length < SET_SIZE) || all.length < n) {
       const err = $('#startErr');
       err.textContent = `${BAND_NAME[band]}語で使える語が${pool.length}語しかありません。設定の「使う言葉と説明」で、${SET_SIZE}語以上に「使う」の印を付けてください。`;
       err.hidden = false; return;
     }
-    items = shuffle(pool).slice(0, SET_SIZE).map(t => ({target: t, options: pickOptions(t, all, n, dist)}));
+    items = (ggT || shuffle(pool).slice(0, SET_SIZE)).map(t => ({target: t, options: pickOptions(t, all, n, dist)}));
     G.lastSet = {band, n, dist};
   }
   Snd.on = G.set.sound; if (Snd.on) Snd.init();
@@ -12462,7 +12809,8 @@ function finish() {
   hist.push({at: G.startedAt, band: cfg.band, n: cfg.n, dist: cfg.dist, ok: s.ok, total: s.total, avg: s.avg, retry: G.retry});
   store.set(KEY_HIST, hist.slice(-50));
   /* グリーン・グリーン：成績をメニューへ渡す（個人用リンクのときは自動で送られる） */
-  try { const pr = PRESETS.find(p => p.band === cfg.band && p.n === cfg.n); window.parent.postMessage({ gg:'result', typeName: G.retry ? 'まちがえた問題の復習' : '', levelName:(pr ? pr.name + '（' : '（') + setLabel(cfg.band, cfg.n) + '）', score: s.ok, max: s.total,
+  try { const pr = PRESETS.find(p => p.band === cfg.band && p.n === cfg.n), ggPk = !G.retry && typeof GG_PICK !== 'undefined' && GG_PICK.length; window.parent.postMessage({ gg:'result', typeName: G.retry ? 'まちがえた問題の復習' : '', levelName: ggPk ? '宿題（指定 ' + s.total + '問）' : (pr ? pr.name + '（' : '（') + setLabel(cfg.band, cfg.n) + '）', score: s.ok, max: s.total,
+    qk: typeof ggQk === 'function' ? G.res.map(r => ggQk(r.it && r.it.target)) : [], pmiss: ggPk ? ggPickMiss : 0,
     marks: G.res.map(r => r.result === 'ok' ? '〇' : '×').join(''),
     items: G.res.map(r => ((r.it && r.it.target && (r.it.target.text || r.it.target.word)) || '') + (r.result === 'ok' ? '〇' : '×') + '（' + (typeof r.rt === 'number' ? Math.round(r.rt * 10) / 10 + '秒' : '') + (r.result !== 'ok' && r.chosen ? '・えらんだ：' + (r.chosen.text || r.chosen.word || '') : '') + '）'),
     sec: Math.round((Date.now() - G.startedAt) / 1000) }, '*'); } catch (e) {}
@@ -12541,8 +12889,10 @@ renderLevels(); syncSettings(); renderHistory(); renderWords(); syncSpeakUI(); s
 <script>
 /* グリーン・グリーン：個人別メニューで決めた難しさで、すぐに始める（結果の「設定を変える」は「メニューへ もどる」に） */
 (function () {
-  var F = window.GG_FIX; if (!F || !F.lv) return;
-  var b = document.getElementById('lv-' + F.lv), s = document.getElementById('startBtn'); if (!b || !s) return;
+  var F = window.GG_FIX; if (!F) return;
+  /* 指定の 宿題で 難しさを 決めて いない ときは、はじめの 問題の 難しさ */
+  var lv = F.lv || (Array.isArray(F.pick) && F.pick.length ? String(F.pick[0]).split(':')[0] : ''); if (!lv) return;
+  var b = document.getElementById('lv-' + lv), s = document.getElementById('startBtn'); if (!b || !s) return;
   document.documentElement.classList.add('gg-fixed');
   b.click();
   /* 職員が決めた選択肢の数（2・3・4・6択） */
@@ -13042,7 +13392,8 @@ function startSet(lv) {
   const mine = MY.filter(o => o.type === curType).map(o => curType === 'cat' ? all.find(c => P(c.w) === o.w) : { type: 'onset', w: o.w }).filter(Boolean);
   const pool = mine.length ? mine : curType === 'cat' ? CATS[lv].map(c => ({ type: 'cat', w: c[0], ex: c[1] })) : ONSETS[lv].map(k => ({ type: 'onset', w: k }));
   const n = NFIX || N;
-  G = { type: curType, lv, items: (mine.length ? fillToN(mine, n) : shuffle(pool).slice(0, n)), i: 0, takes: [], t0: Date.now() };
+  /* ord：職員が「えらんだ 順に 1つずつ」に した とき、えらんだ お題を その 順に 1回ずつ */
+  G = { type: curType, lv, items: (mine.length ? (GGF.ord === true ? mine.slice(0, 30) : fillToN(mine, n)) : shuffle(pool).slice(0, n)), i: 0, takes: [], t0: Date.now() };
   show('play'); renderOdai();
 }
 
@@ -13590,8 +13941,12 @@ const PER = (() => {
     topics: Array.isArray(f.topics) ? f.topics.map(t => String(t)).filter(Boolean) : [],
     /* 利用者ごとの くわしい 設定（成績一覧の［詳細設定］）：答えられる回数（1＝1回だけ）・ヒント・制限時間（秒）・文字の大きさ */
     tries: Number(f.tries) === 1 ? 1 : 0, hint: f.hint === true, limit: [10, 20, 30, 45, 60].includes(lim) ? lim : 0, big: f.big === true,
-    /* 指定の 宿題：職員が 1問ずつ えらんだ 問題（「難しさ:種類:問題の名前の しるし」の 一覧。成績一覧の 組み立てで 作る 一覧と 同じ） */
-    pick: Array.isArray(f.pick) ? f.pick.map(String).filter(k => /^(easy|normal|hard):[A-Za-z0-9_-]{0,20}:[0-9a-z]{1,8}$/.test(k)).slice(0, 30) : [] };
+    /* 指定の 宿題：職員が 1問ずつ えらんだ 問題（「難しさ:種類:問題の名前の しるし」の 一覧。成績一覧の 組み立てで 作る 一覧と 同じ）。
+       pickx：1問ずつの 細かい 決め方（空白の 場所・カード など。'' は いつもどおり おまかせ） */
+    ...(pk => ({ pick: pk.map(p => p[0]), pickx: pk.map(p => p[1]) }))((Array.isArray(f.pick) ? f.pick : [])
+      .map((k, i) => [String(k), Array.isArray(f.pickx) ? String(f.pickx[i] == null ? '' : f.pickx[i]) : ''])
+      .filter(p => /^(easy|normal|hard):[A-Za-z0-9_-]{0,20}:[0-9a-z]{1,8}$/.test(p[0]))
+      .map(p => [p[0], /^[0-9A-Za-z.:_\-ぁ-ゖー]{0,40}$/.test(p[1]) ? p[1] : '']).slice(0, 30)) };
 })();
 /* 問題の 名前の しるし（FNV-1a。scripts/build_picks.js も この 計算を 使う） */
 function ggHash(s) { let h = 0x811c9dc5; s = String(s); for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); } return (h >>> 0).toString(36); }
@@ -13717,18 +14072,29 @@ function renderTitle() {
   }).join('');
 }
 
-/* 指定の 宿題：えらばれた 問題を、えらばれた 順に 作る（同じ 練習の 問題の 作り方を くり返して さがす） */
+/* 指定の 宿題：えらばれた 問題を、えらばれた 順に 作る（同じ 練習の 問題の 作り方を くり返して さがす）。
+   細かい 決め方（PER.pickx）が ある ときは、APP.fromSpec（その 決め方だけで 作る）か APP.applySpec（見つけた 問題を 決め方に 合わせる）を 使う。
+   見つからなかった 問題の 数は PICK_MISS（成績に 付けて 送る） */
+let PICK_MISS = 0;
 function pickQs() {
   const cache = {}, out = [], keep = curType;
-  PER.pick.forEach(k => {
-    const [lv, ty, h] = k.split(':'), c = cache[lv + ':' + ty] = cache[lv + ':' + ty] || { m: new Map(), n: 0 };
-    while (!c.m.has(h) && c.n < 300) {
-      c.n++; let qs = [];
-      try { if (APP.types) curType = ty || APP.types[0].key; qs = APP.make(lv, APP.types ? curType : null) || []; } catch (e) { c.n = 300; }
-      qs.forEach(q => { let l = ''; try { l = APP.itemLabel(q); } catch (e) {} const hh = ggHash(l); if (l && !c.m.has(hh)) c.m.set(hh, q); });
+  PER.pick.forEach((k, i) => {
+    const [lv, ty, h] = k.split(':'), sp = PER.pickx[i] || '';
+    if (APP.types) curType = ty || APP.types[0].key;
+    let q = null;
+    if (sp && APP.fromSpec) { try { q = APP.fromSpec(lv, ty || null, sp) || null; } catch (e) { q = null; } }
+    if (!q) {
+      const c = cache[lv + ':' + ty] = cache[lv + ':' + ty] || { m: new Map(), n: 0 };
+      while (!c.m.has(h) && c.n < 300) {
+        c.n++; let qs = [];
+        try { qs = APP.make(lv, APP.types ? curType : null) || []; } catch (e) { c.n = 300; }
+        qs.forEach(q2 => { let l = ''; try { l = APP.itemLabel(q2); } catch (e) {} const hh = ggHash(l); if (l && !c.m.has(hh)) c.m.set(hh, q2); });
+      }
+      q = c.m.get(h) ? JSON.parse(JSON.stringify(c.m.get(h))) : null;
+      if (q && sp && APP.applySpec) { try { q = APP.applySpec(q, sp, lv, ty || null) || q; } catch (e) {} }
     }
-    const q = c.m.get(h);
-    if (q) out.push(Object.assign(JSON.parse(JSON.stringify(q)), { _fk: { lv, type: ty || null } }));
+    if (q) out.push(Object.assign(q, { _fk: { lv, type: ty || null } }));
+    else PICK_MISS++;
   });
   curType = keep;
   return out;
@@ -13889,6 +14255,18 @@ function finish() {
 }
 
 /* 成績をメニュー（ことばの練習アプリ）へ渡す。個人用リンクで開いているときは、メニューが自動で送る */
+/* 1問の しるし「難しさ:種類:名前の しるし」（指定の 宿題の 一覧 PICKDEF と 同じ 形）。
+   成績に 付けて 送り、宿題・復習の 記録を ふだんの 難しさ・種類に 分けて 見られるように する。まぜるの ときは 問題の 種類（APP.qType） */
+function qKeyOf(q) {
+  let l = ''; try { l = APP.itemLabel ? String(APP.itemLabel(q, S) || '') : ''; } catch (e) {}
+  if (!l) return '';
+  let ty = '';
+  if (APP.types) {
+    ty = (q && q._fk && q._fk.type) || S.type || '';
+    if (ty === 'mix') { try { ty = APP.qType ? String(APP.qType(q) || '') : ''; } catch (e) { ty = ''; } }
+  }
+  return lvOf(q) + ':' + ty + ':' + ggHash(l);
+}
 function report(score, n) {
   const mk = r => r === 1 ? '〇' : r === 0.5 ? '△' : '×';
   try {
@@ -13905,6 +14283,8 @@ function report(score, n) {
         return String(l || ('問' + (i + 1))).replace(/[／]/g, '/') + mk(S.res[i]) + more;
       }),
       sec: Math.round((Date.now() - S.t0) / 1000),
+      qk: S.qs.map(q => { try { return qKeyOf(q); } catch (e) { return ''; } }),
+      pmiss: S.pick ? PICK_MISS : 0,
     }, '*');
   } catch (e) {}
 }
@@ -14608,8 +14988,12 @@ const PER = (() => {
     topics: Array.isArray(f.topics) ? f.topics.map(t => String(t)).filter(Boolean) : [],
     /* 利用者ごとの くわしい 設定（成績一覧の［詳細設定］）：答えられる回数（1＝1回だけ）・ヒント・制限時間（秒）・文字の大きさ */
     tries: Number(f.tries) === 1 ? 1 : 0, hint: f.hint === true, limit: [10, 20, 30, 45, 60].includes(lim) ? lim : 0, big: f.big === true,
-    /* 指定の 宿題：職員が 1問ずつ えらんだ 問題（「難しさ:種類:問題の名前の しるし」の 一覧。成績一覧の 組み立てで 作る 一覧と 同じ） */
-    pick: Array.isArray(f.pick) ? f.pick.map(String).filter(k => /^(easy|normal|hard):[A-Za-z0-9_-]{0,20}:[0-9a-z]{1,8}$/.test(k)).slice(0, 30) : [] };
+    /* 指定の 宿題：職員が 1問ずつ えらんだ 問題（「難しさ:種類:問題の名前の しるし」の 一覧。成績一覧の 組み立てで 作る 一覧と 同じ）。
+       pickx：1問ずつの 細かい 決め方（空白の 場所・カード など。'' は いつもどおり おまかせ） */
+    ...(pk => ({ pick: pk.map(p => p[0]), pickx: pk.map(p => p[1]) }))((Array.isArray(f.pick) ? f.pick : [])
+      .map((k, i) => [String(k), Array.isArray(f.pickx) ? String(f.pickx[i] == null ? '' : f.pickx[i]) : ''])
+      .filter(p => /^(easy|normal|hard):[A-Za-z0-9_-]{0,20}:[0-9a-z]{1,8}$/.test(p[0]))
+      .map(p => [p[0], /^[0-9A-Za-z.:_\-ぁ-ゖー]{0,40}$/.test(p[1]) ? p[1] : '']).slice(0, 30)) };
 })();
 /* 問題の 名前の しるし（FNV-1a。scripts/build_picks.js も この 計算を 使う） */
 function ggHash(s) { let h = 0x811c9dc5; s = String(s); for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); } return (h >>> 0).toString(36); }
@@ -14735,18 +15119,29 @@ function renderTitle() {
   }).join('');
 }
 
-/* 指定の 宿題：えらばれた 問題を、えらばれた 順に 作る（同じ 練習の 問題の 作り方を くり返して さがす） */
+/* 指定の 宿題：えらばれた 問題を、えらばれた 順に 作る（同じ 練習の 問題の 作り方を くり返して さがす）。
+   細かい 決め方（PER.pickx）が ある ときは、APP.fromSpec（その 決め方だけで 作る）か APP.applySpec（見つけた 問題を 決め方に 合わせる）を 使う。
+   見つからなかった 問題の 数は PICK_MISS（成績に 付けて 送る） */
+let PICK_MISS = 0;
 function pickQs() {
   const cache = {}, out = [], keep = curType;
-  PER.pick.forEach(k => {
-    const [lv, ty, h] = k.split(':'), c = cache[lv + ':' + ty] = cache[lv + ':' + ty] || { m: new Map(), n: 0 };
-    while (!c.m.has(h) && c.n < 300) {
-      c.n++; let qs = [];
-      try { if (APP.types) curType = ty || APP.types[0].key; qs = APP.make(lv, APP.types ? curType : null) || []; } catch (e) { c.n = 300; }
-      qs.forEach(q => { let l = ''; try { l = APP.itemLabel(q); } catch (e) {} const hh = ggHash(l); if (l && !c.m.has(hh)) c.m.set(hh, q); });
+  PER.pick.forEach((k, i) => {
+    const [lv, ty, h] = k.split(':'), sp = PER.pickx[i] || '';
+    if (APP.types) curType = ty || APP.types[0].key;
+    let q = null;
+    if (sp && APP.fromSpec) { try { q = APP.fromSpec(lv, ty || null, sp) || null; } catch (e) { q = null; } }
+    if (!q) {
+      const c = cache[lv + ':' + ty] = cache[lv + ':' + ty] || { m: new Map(), n: 0 };
+      while (!c.m.has(h) && c.n < 300) {
+        c.n++; let qs = [];
+        try { qs = APP.make(lv, APP.types ? curType : null) || []; } catch (e) { c.n = 300; }
+        qs.forEach(q2 => { let l = ''; try { l = APP.itemLabel(q2); } catch (e) {} const hh = ggHash(l); if (l && !c.m.has(hh)) c.m.set(hh, q2); });
+      }
+      q = c.m.get(h) ? JSON.parse(JSON.stringify(c.m.get(h))) : null;
+      if (q && sp && APP.applySpec) { try { q = APP.applySpec(q, sp, lv, ty || null) || q; } catch (e) {} }
     }
-    const q = c.m.get(h);
-    if (q) out.push(Object.assign(JSON.parse(JSON.stringify(q)), { _fk: { lv, type: ty || null } }));
+    if (q) out.push(Object.assign(q, { _fk: { lv, type: ty || null } }));
+    else PICK_MISS++;
   });
   curType = keep;
   return out;
@@ -14907,6 +15302,18 @@ function finish() {
 }
 
 /* 成績をメニュー（ことばの練習アプリ）へ渡す。個人用リンクで開いているときは、メニューが自動で送る */
+/* 1問の しるし「難しさ:種類:名前の しるし」（指定の 宿題の 一覧 PICKDEF と 同じ 形）。
+   成績に 付けて 送り、宿題・復習の 記録を ふだんの 難しさ・種類に 分けて 見られるように する。まぜるの ときは 問題の 種類（APP.qType） */
+function qKeyOf(q) {
+  let l = ''; try { l = APP.itemLabel ? String(APP.itemLabel(q, S) || '') : ''; } catch (e) {}
+  if (!l) return '';
+  let ty = '';
+  if (APP.types) {
+    ty = (q && q._fk && q._fk.type) || S.type || '';
+    if (ty === 'mix') { try { ty = APP.qType ? String(APP.qType(q) || '') : ''; } catch (e) { ty = ''; } }
+  }
+  return lvOf(q) + ':' + ty + ':' + ggHash(l);
+}
 function report(score, n) {
   const mk = r => r === 1 ? '〇' : r === 0.5 ? '△' : '×';
   try {
@@ -14923,6 +15330,8 @@ function report(score, n) {
         return String(l || ('問' + (i + 1))).replace(/[／]/g, '/') + mk(S.res[i]) + more;
       }),
       sec: Math.round((Date.now() - S.t0) / 1000),
+      qk: S.qs.map(q => { try { return qKeyOf(q); } catch (e) { return ''; } }),
+      pmiss: S.pick ? PICK_MISS : 0,
     }, '*');
   } catch (e) {}
 }
@@ -15323,8 +15732,12 @@ const PER = (() => {
     topics: Array.isArray(f.topics) ? f.topics.map(t => String(t)).filter(Boolean) : [],
     /* 利用者ごとの くわしい 設定（成績一覧の［詳細設定］）：答えられる回数（1＝1回だけ）・ヒント・制限時間（秒）・文字の大きさ */
     tries: Number(f.tries) === 1 ? 1 : 0, hint: f.hint === true, limit: [10, 20, 30, 45, 60].includes(lim) ? lim : 0, big: f.big === true,
-    /* 指定の 宿題：職員が 1問ずつ えらんだ 問題（「難しさ:種類:問題の名前の しるし」の 一覧。成績一覧の 組み立てで 作る 一覧と 同じ） */
-    pick: Array.isArray(f.pick) ? f.pick.map(String).filter(k => /^(easy|normal|hard):[A-Za-z0-9_-]{0,20}:[0-9a-z]{1,8}$/.test(k)).slice(0, 30) : [] };
+    /* 指定の 宿題：職員が 1問ずつ えらんだ 問題（「難しさ:種類:問題の名前の しるし」の 一覧。成績一覧の 組み立てで 作る 一覧と 同じ）。
+       pickx：1問ずつの 細かい 決め方（空白の 場所・カード など。'' は いつもどおり おまかせ） */
+    ...(pk => ({ pick: pk.map(p => p[0]), pickx: pk.map(p => p[1]) }))((Array.isArray(f.pick) ? f.pick : [])
+      .map((k, i) => [String(k), Array.isArray(f.pickx) ? String(f.pickx[i] == null ? '' : f.pickx[i]) : ''])
+      .filter(p => /^(easy|normal|hard):[A-Za-z0-9_-]{0,20}:[0-9a-z]{1,8}$/.test(p[0]))
+      .map(p => [p[0], /^[0-9A-Za-z.:_\-ぁ-ゖー]{0,40}$/.test(p[1]) ? p[1] : '']).slice(0, 30)) };
 })();
 /* 問題の 名前の しるし（FNV-1a。scripts/build_picks.js も この 計算を 使う） */
 function ggHash(s) { let h = 0x811c9dc5; s = String(s); for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); } return (h >>> 0).toString(36); }
@@ -15450,18 +15863,29 @@ function renderTitle() {
   }).join('');
 }
 
-/* 指定の 宿題：えらばれた 問題を、えらばれた 順に 作る（同じ 練習の 問題の 作り方を くり返して さがす） */
+/* 指定の 宿題：えらばれた 問題を、えらばれた 順に 作る（同じ 練習の 問題の 作り方を くり返して さがす）。
+   細かい 決め方（PER.pickx）が ある ときは、APP.fromSpec（その 決め方だけで 作る）か APP.applySpec（見つけた 問題を 決め方に 合わせる）を 使う。
+   見つからなかった 問題の 数は PICK_MISS（成績に 付けて 送る） */
+let PICK_MISS = 0;
 function pickQs() {
   const cache = {}, out = [], keep = curType;
-  PER.pick.forEach(k => {
-    const [lv, ty, h] = k.split(':'), c = cache[lv + ':' + ty] = cache[lv + ':' + ty] || { m: new Map(), n: 0 };
-    while (!c.m.has(h) && c.n < 300) {
-      c.n++; let qs = [];
-      try { if (APP.types) curType = ty || APP.types[0].key; qs = APP.make(lv, APP.types ? curType : null) || []; } catch (e) { c.n = 300; }
-      qs.forEach(q => { let l = ''; try { l = APP.itemLabel(q); } catch (e) {} const hh = ggHash(l); if (l && !c.m.has(hh)) c.m.set(hh, q); });
+  PER.pick.forEach((k, i) => {
+    const [lv, ty, h] = k.split(':'), sp = PER.pickx[i] || '';
+    if (APP.types) curType = ty || APP.types[0].key;
+    let q = null;
+    if (sp && APP.fromSpec) { try { q = APP.fromSpec(lv, ty || null, sp) || null; } catch (e) { q = null; } }
+    if (!q) {
+      const c = cache[lv + ':' + ty] = cache[lv + ':' + ty] || { m: new Map(), n: 0 };
+      while (!c.m.has(h) && c.n < 300) {
+        c.n++; let qs = [];
+        try { qs = APP.make(lv, APP.types ? curType : null) || []; } catch (e) { c.n = 300; }
+        qs.forEach(q2 => { let l = ''; try { l = APP.itemLabel(q2); } catch (e) {} const hh = ggHash(l); if (l && !c.m.has(hh)) c.m.set(hh, q2); });
+      }
+      q = c.m.get(h) ? JSON.parse(JSON.stringify(c.m.get(h))) : null;
+      if (q && sp && APP.applySpec) { try { q = APP.applySpec(q, sp, lv, ty || null) || q; } catch (e) {} }
     }
-    const q = c.m.get(h);
-    if (q) out.push(Object.assign(JSON.parse(JSON.stringify(q)), { _fk: { lv, type: ty || null } }));
+    if (q) out.push(Object.assign(q, { _fk: { lv, type: ty || null } }));
+    else PICK_MISS++;
   });
   curType = keep;
   return out;
@@ -15622,6 +16046,18 @@ function finish() {
 }
 
 /* 成績をメニュー（ことばの練習アプリ）へ渡す。個人用リンクで開いているときは、メニューが自動で送る */
+/* 1問の しるし「難しさ:種類:名前の しるし」（指定の 宿題の 一覧 PICKDEF と 同じ 形）。
+   成績に 付けて 送り、宿題・復習の 記録を ふだんの 難しさ・種類に 分けて 見られるように する。まぜるの ときは 問題の 種類（APP.qType） */
+function qKeyOf(q) {
+  let l = ''; try { l = APP.itemLabel ? String(APP.itemLabel(q, S) || '') : ''; } catch (e) {}
+  if (!l) return '';
+  let ty = '';
+  if (APP.types) {
+    ty = (q && q._fk && q._fk.type) || S.type || '';
+    if (ty === 'mix') { try { ty = APP.qType ? String(APP.qType(q) || '') : ''; } catch (e) { ty = ''; } }
+  }
+  return lvOf(q) + ':' + ty + ':' + ggHash(l);
+}
 function report(score, n) {
   const mk = r => r === 1 ? '〇' : r === 0.5 ? '△' : '×';
   try {
@@ -15638,6 +16074,8 @@ function report(score, n) {
         return String(l || ('問' + (i + 1))).replace(/[／]/g, '/') + mk(S.res[i]) + more;
       }),
       sec: Math.round((Date.now() - S.t0) / 1000),
+      qk: S.qs.map(q => { try { return qKeyOf(q); } catch (e) { return ''; } }),
+      pmiss: S.pick ? PICK_MISS : 0,
     }, '*');
   } catch (e) {}
 }
@@ -16162,8 +16600,12 @@ const PER = (() => {
     topics: Array.isArray(f.topics) ? f.topics.map(t => String(t)).filter(Boolean) : [],
     /* 利用者ごとの くわしい 設定（成績一覧の［詳細設定］）：答えられる回数（1＝1回だけ）・ヒント・制限時間（秒）・文字の大きさ */
     tries: Number(f.tries) === 1 ? 1 : 0, hint: f.hint === true, limit: [10, 20, 30, 45, 60].includes(lim) ? lim : 0, big: f.big === true,
-    /* 指定の 宿題：職員が 1問ずつ えらんだ 問題（「難しさ:種類:問題の名前の しるし」の 一覧。成績一覧の 組み立てで 作る 一覧と 同じ） */
-    pick: Array.isArray(f.pick) ? f.pick.map(String).filter(k => /^(easy|normal|hard):[A-Za-z0-9_-]{0,20}:[0-9a-z]{1,8}$/.test(k)).slice(0, 30) : [] };
+    /* 指定の 宿題：職員が 1問ずつ えらんだ 問題（「難しさ:種類:問題の名前の しるし」の 一覧。成績一覧の 組み立てで 作る 一覧と 同じ）。
+       pickx：1問ずつの 細かい 決め方（空白の 場所・カード など。'' は いつもどおり おまかせ） */
+    ...(pk => ({ pick: pk.map(p => p[0]), pickx: pk.map(p => p[1]) }))((Array.isArray(f.pick) ? f.pick : [])
+      .map((k, i) => [String(k), Array.isArray(f.pickx) ? String(f.pickx[i] == null ? '' : f.pickx[i]) : ''])
+      .filter(p => /^(easy|normal|hard):[A-Za-z0-9_-]{0,20}:[0-9a-z]{1,8}$/.test(p[0]))
+      .map(p => [p[0], /^[0-9A-Za-z.:_\-ぁ-ゖー]{0,40}$/.test(p[1]) ? p[1] : '']).slice(0, 30)) };
 })();
 /* 問題の 名前の しるし（FNV-1a。scripts/build_picks.js も この 計算を 使う） */
 function ggHash(s) { let h = 0x811c9dc5; s = String(s); for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); } return (h >>> 0).toString(36); }
@@ -16289,18 +16731,29 @@ function renderTitle() {
   }).join('');
 }
 
-/* 指定の 宿題：えらばれた 問題を、えらばれた 順に 作る（同じ 練習の 問題の 作り方を くり返して さがす） */
+/* 指定の 宿題：えらばれた 問題を、えらばれた 順に 作る（同じ 練習の 問題の 作り方を くり返して さがす）。
+   細かい 決め方（PER.pickx）が ある ときは、APP.fromSpec（その 決め方だけで 作る）か APP.applySpec（見つけた 問題を 決め方に 合わせる）を 使う。
+   見つからなかった 問題の 数は PICK_MISS（成績に 付けて 送る） */
+let PICK_MISS = 0;
 function pickQs() {
   const cache = {}, out = [], keep = curType;
-  PER.pick.forEach(k => {
-    const [lv, ty, h] = k.split(':'), c = cache[lv + ':' + ty] = cache[lv + ':' + ty] || { m: new Map(), n: 0 };
-    while (!c.m.has(h) && c.n < 300) {
-      c.n++; let qs = [];
-      try { if (APP.types) curType = ty || APP.types[0].key; qs = APP.make(lv, APP.types ? curType : null) || []; } catch (e) { c.n = 300; }
-      qs.forEach(q => { let l = ''; try { l = APP.itemLabel(q); } catch (e) {} const hh = ggHash(l); if (l && !c.m.has(hh)) c.m.set(hh, q); });
+  PER.pick.forEach((k, i) => {
+    const [lv, ty, h] = k.split(':'), sp = PER.pickx[i] || '';
+    if (APP.types) curType = ty || APP.types[0].key;
+    let q = null;
+    if (sp && APP.fromSpec) { try { q = APP.fromSpec(lv, ty || null, sp) || null; } catch (e) { q = null; } }
+    if (!q) {
+      const c = cache[lv + ':' + ty] = cache[lv + ':' + ty] || { m: new Map(), n: 0 };
+      while (!c.m.has(h) && c.n < 300) {
+        c.n++; let qs = [];
+        try { qs = APP.make(lv, APP.types ? curType : null) || []; } catch (e) { c.n = 300; }
+        qs.forEach(q2 => { let l = ''; try { l = APP.itemLabel(q2); } catch (e) {} const hh = ggHash(l); if (l && !c.m.has(hh)) c.m.set(hh, q2); });
+      }
+      q = c.m.get(h) ? JSON.parse(JSON.stringify(c.m.get(h))) : null;
+      if (q && sp && APP.applySpec) { try { q = APP.applySpec(q, sp, lv, ty || null) || q; } catch (e) {} }
     }
-    const q = c.m.get(h);
-    if (q) out.push(Object.assign(JSON.parse(JSON.stringify(q)), { _fk: { lv, type: ty || null } }));
+    if (q) out.push(Object.assign(q, { _fk: { lv, type: ty || null } }));
+    else PICK_MISS++;
   });
   curType = keep;
   return out;
@@ -16461,6 +16914,18 @@ function finish() {
 }
 
 /* 成績をメニュー（ことばの練習アプリ）へ渡す。個人用リンクで開いているときは、メニューが自動で送る */
+/* 1問の しるし「難しさ:種類:名前の しるし」（指定の 宿題の 一覧 PICKDEF と 同じ 形）。
+   成績に 付けて 送り、宿題・復習の 記録を ふだんの 難しさ・種類に 分けて 見られるように する。まぜるの ときは 問題の 種類（APP.qType） */
+function qKeyOf(q) {
+  let l = ''; try { l = APP.itemLabel ? String(APP.itemLabel(q, S) || '') : ''; } catch (e) {}
+  if (!l) return '';
+  let ty = '';
+  if (APP.types) {
+    ty = (q && q._fk && q._fk.type) || S.type || '';
+    if (ty === 'mix') { try { ty = APP.qType ? String(APP.qType(q) || '') : ''; } catch (e) { ty = ''; } }
+  }
+  return lvOf(q) + ':' + ty + ':' + ggHash(l);
+}
 function report(score, n) {
   const mk = r => r === 1 ? '〇' : r === 0.5 ? '△' : '×';
   try {
@@ -16477,6 +16942,8 @@ function report(score, n) {
         return String(l || ('問' + (i + 1))).replace(/[／]/g, '/') + mk(S.res[i]) + more;
       }),
       sec: Math.round((Date.now() - S.t0) / 1000),
+      qk: S.qs.map(q => { try { return qKeyOf(q); } catch (e) { return ''; } }),
+      pmiss: S.pick ? PICK_MISS : 0,
     }, '*');
   } catch (e) {}
 }
@@ -17229,8 +17696,12 @@ const PER = (() => {
     topics: Array.isArray(f.topics) ? f.topics.map(t => String(t)).filter(Boolean) : [],
     /* 利用者ごとの くわしい 設定（成績一覧の［詳細設定］）：答えられる回数（1＝1回だけ）・ヒント・制限時間（秒）・文字の大きさ */
     tries: Number(f.tries) === 1 ? 1 : 0, hint: f.hint === true, limit: [10, 20, 30, 45, 60].includes(lim) ? lim : 0, big: f.big === true,
-    /* 指定の 宿題：職員が 1問ずつ えらんだ 問題（「難しさ:種類:問題の名前の しるし」の 一覧。成績一覧の 組み立てで 作る 一覧と 同じ） */
-    pick: Array.isArray(f.pick) ? f.pick.map(String).filter(k => /^(easy|normal|hard):[A-Za-z0-9_-]{0,20}:[0-9a-z]{1,8}$/.test(k)).slice(0, 30) : [] };
+    /* 指定の 宿題：職員が 1問ずつ えらんだ 問題（「難しさ:種類:問題の名前の しるし」の 一覧。成績一覧の 組み立てで 作る 一覧と 同じ）。
+       pickx：1問ずつの 細かい 決め方（空白の 場所・カード など。'' は いつもどおり おまかせ） */
+    ...(pk => ({ pick: pk.map(p => p[0]), pickx: pk.map(p => p[1]) }))((Array.isArray(f.pick) ? f.pick : [])
+      .map((k, i) => [String(k), Array.isArray(f.pickx) ? String(f.pickx[i] == null ? '' : f.pickx[i]) : ''])
+      .filter(p => /^(easy|normal|hard):[A-Za-z0-9_-]{0,20}:[0-9a-z]{1,8}$/.test(p[0]))
+      .map(p => [p[0], /^[0-9A-Za-z.:_\-ぁ-ゖー]{0,40}$/.test(p[1]) ? p[1] : '']).slice(0, 30)) };
 })();
 /* 問題の 名前の しるし（FNV-1a。scripts/build_picks.js も この 計算を 使う） */
 function ggHash(s) { let h = 0x811c9dc5; s = String(s); for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); } return (h >>> 0).toString(36); }
@@ -17356,18 +17827,29 @@ function renderTitle() {
   }).join('');
 }
 
-/* 指定の 宿題：えらばれた 問題を、えらばれた 順に 作る（同じ 練習の 問題の 作り方を くり返して さがす） */
+/* 指定の 宿題：えらばれた 問題を、えらばれた 順に 作る（同じ 練習の 問題の 作り方を くり返して さがす）。
+   細かい 決め方（PER.pickx）が ある ときは、APP.fromSpec（その 決め方だけで 作る）か APP.applySpec（見つけた 問題を 決め方に 合わせる）を 使う。
+   見つからなかった 問題の 数は PICK_MISS（成績に 付けて 送る） */
+let PICK_MISS = 0;
 function pickQs() {
   const cache = {}, out = [], keep = curType;
-  PER.pick.forEach(k => {
-    const [lv, ty, h] = k.split(':'), c = cache[lv + ':' + ty] = cache[lv + ':' + ty] || { m: new Map(), n: 0 };
-    while (!c.m.has(h) && c.n < 300) {
-      c.n++; let qs = [];
-      try { if (APP.types) curType = ty || APP.types[0].key; qs = APP.make(lv, APP.types ? curType : null) || []; } catch (e) { c.n = 300; }
-      qs.forEach(q => { let l = ''; try { l = APP.itemLabel(q); } catch (e) {} const hh = ggHash(l); if (l && !c.m.has(hh)) c.m.set(hh, q); });
+  PER.pick.forEach((k, i) => {
+    const [lv, ty, h] = k.split(':'), sp = PER.pickx[i] || '';
+    if (APP.types) curType = ty || APP.types[0].key;
+    let q = null;
+    if (sp && APP.fromSpec) { try { q = APP.fromSpec(lv, ty || null, sp) || null; } catch (e) { q = null; } }
+    if (!q) {
+      const c = cache[lv + ':' + ty] = cache[lv + ':' + ty] || { m: new Map(), n: 0 };
+      while (!c.m.has(h) && c.n < 300) {
+        c.n++; let qs = [];
+        try { qs = APP.make(lv, APP.types ? curType : null) || []; } catch (e) { c.n = 300; }
+        qs.forEach(q2 => { let l = ''; try { l = APP.itemLabel(q2); } catch (e) {} const hh = ggHash(l); if (l && !c.m.has(hh)) c.m.set(hh, q2); });
+      }
+      q = c.m.get(h) ? JSON.parse(JSON.stringify(c.m.get(h))) : null;
+      if (q && sp && APP.applySpec) { try { q = APP.applySpec(q, sp, lv, ty || null) || q; } catch (e) {} }
     }
-    const q = c.m.get(h);
-    if (q) out.push(Object.assign(JSON.parse(JSON.stringify(q)), { _fk: { lv, type: ty || null } }));
+    if (q) out.push(Object.assign(q, { _fk: { lv, type: ty || null } }));
+    else PICK_MISS++;
   });
   curType = keep;
   return out;
@@ -17528,6 +18010,18 @@ function finish() {
 }
 
 /* 成績をメニュー（ことばの練習アプリ）へ渡す。個人用リンクで開いているときは、メニューが自動で送る */
+/* 1問の しるし「難しさ:種類:名前の しるし」（指定の 宿題の 一覧 PICKDEF と 同じ 形）。
+   成績に 付けて 送り、宿題・復習の 記録を ふだんの 難しさ・種類に 分けて 見られるように する。まぜるの ときは 問題の 種類（APP.qType） */
+function qKeyOf(q) {
+  let l = ''; try { l = APP.itemLabel ? String(APP.itemLabel(q, S) || '') : ''; } catch (e) {}
+  if (!l) return '';
+  let ty = '';
+  if (APP.types) {
+    ty = (q && q._fk && q._fk.type) || S.type || '';
+    if (ty === 'mix') { try { ty = APP.qType ? String(APP.qType(q) || '') : ''; } catch (e) { ty = ''; } }
+  }
+  return lvOf(q) + ':' + ty + ':' + ggHash(l);
+}
 function report(score, n) {
   const mk = r => r === 1 ? '〇' : r === 0.5 ? '△' : '×';
   try {
@@ -17544,6 +18038,8 @@ function report(score, n) {
         return String(l || ('問' + (i + 1))).replace(/[／]/g, '/') + mk(S.res[i]) + more;
       }),
       sec: Math.round((Date.now() - S.t0) / 1000),
+      qk: S.qs.map(q => { try { return qKeyOf(q); } catch (e) { return ''; } }),
+      pmiss: S.pick ? PICK_MISS : 0,
     }, '*');
   } catch (e) {}
 }
@@ -18042,6 +18538,7 @@ const APP = {
   reveal(q) { const b = $('blank'); b.innerHTML = R(q.a); b.classList.add('filled', 'reveal'); revealChoice(o => o === q.a); },
   answerText(q) { return `こたえは 「${q.a}」 です`; },
   itemLabel(q) { return P(q.s).replace('＠', '［' + P(q.a) + '］').replace(/ /g, ''); },
+  qType(q) { return q.k || 'use'; },
 };
 
 /* ===== 共通のしくみ ===== */
@@ -18065,8 +18562,12 @@ const PER = (() => {
     topics: Array.isArray(f.topics) ? f.topics.map(t => String(t)).filter(Boolean) : [],
     /* 利用者ごとの くわしい 設定（成績一覧の［詳細設定］）：答えられる回数（1＝1回だけ）・ヒント・制限時間（秒）・文字の大きさ */
     tries: Number(f.tries) === 1 ? 1 : 0, hint: f.hint === true, limit: [10, 20, 30, 45, 60].includes(lim) ? lim : 0, big: f.big === true,
-    /* 指定の 宿題：職員が 1問ずつ えらんだ 問題（「難しさ:種類:問題の名前の しるし」の 一覧。成績一覧の 組み立てで 作る 一覧と 同じ） */
-    pick: Array.isArray(f.pick) ? f.pick.map(String).filter(k => /^(easy|normal|hard):[A-Za-z0-9_-]{0,20}:[0-9a-z]{1,8}$/.test(k)).slice(0, 30) : [] };
+    /* 指定の 宿題：職員が 1問ずつ えらんだ 問題（「難しさ:種類:問題の名前の しるし」の 一覧。成績一覧の 組み立てで 作る 一覧と 同じ）。
+       pickx：1問ずつの 細かい 決め方（空白の 場所・カード など。'' は いつもどおり おまかせ） */
+    ...(pk => ({ pick: pk.map(p => p[0]), pickx: pk.map(p => p[1]) }))((Array.isArray(f.pick) ? f.pick : [])
+      .map((k, i) => [String(k), Array.isArray(f.pickx) ? String(f.pickx[i] == null ? '' : f.pickx[i]) : ''])
+      .filter(p => /^(easy|normal|hard):[A-Za-z0-9_-]{0,20}:[0-9a-z]{1,8}$/.test(p[0]))
+      .map(p => [p[0], /^[0-9A-Za-z.:_\-ぁ-ゖー]{0,40}$/.test(p[1]) ? p[1] : '']).slice(0, 30)) };
 })();
 /* 問題の 名前の しるし（FNV-1a。scripts/build_picks.js も この 計算を 使う） */
 function ggHash(s) { let h = 0x811c9dc5; s = String(s); for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); } return (h >>> 0).toString(36); }
@@ -18192,18 +18693,29 @@ function renderTitle() {
   }).join('');
 }
 
-/* 指定の 宿題：えらばれた 問題を、えらばれた 順に 作る（同じ 練習の 問題の 作り方を くり返して さがす） */
+/* 指定の 宿題：えらばれた 問題を、えらばれた 順に 作る（同じ 練習の 問題の 作り方を くり返して さがす）。
+   細かい 決め方（PER.pickx）が ある ときは、APP.fromSpec（その 決め方だけで 作る）か APP.applySpec（見つけた 問題を 決め方に 合わせる）を 使う。
+   見つからなかった 問題の 数は PICK_MISS（成績に 付けて 送る） */
+let PICK_MISS = 0;
 function pickQs() {
   const cache = {}, out = [], keep = curType;
-  PER.pick.forEach(k => {
-    const [lv, ty, h] = k.split(':'), c = cache[lv + ':' + ty] = cache[lv + ':' + ty] || { m: new Map(), n: 0 };
-    while (!c.m.has(h) && c.n < 300) {
-      c.n++; let qs = [];
-      try { if (APP.types) curType = ty || APP.types[0].key; qs = APP.make(lv, APP.types ? curType : null) || []; } catch (e) { c.n = 300; }
-      qs.forEach(q => { let l = ''; try { l = APP.itemLabel(q); } catch (e) {} const hh = ggHash(l); if (l && !c.m.has(hh)) c.m.set(hh, q); });
+  PER.pick.forEach((k, i) => {
+    const [lv, ty, h] = k.split(':'), sp = PER.pickx[i] || '';
+    if (APP.types) curType = ty || APP.types[0].key;
+    let q = null;
+    if (sp && APP.fromSpec) { try { q = APP.fromSpec(lv, ty || null, sp) || null; } catch (e) { q = null; } }
+    if (!q) {
+      const c = cache[lv + ':' + ty] = cache[lv + ':' + ty] || { m: new Map(), n: 0 };
+      while (!c.m.has(h) && c.n < 300) {
+        c.n++; let qs = [];
+        try { qs = APP.make(lv, APP.types ? curType : null) || []; } catch (e) { c.n = 300; }
+        qs.forEach(q2 => { let l = ''; try { l = APP.itemLabel(q2); } catch (e) {} const hh = ggHash(l); if (l && !c.m.has(hh)) c.m.set(hh, q2); });
+      }
+      q = c.m.get(h) ? JSON.parse(JSON.stringify(c.m.get(h))) : null;
+      if (q && sp && APP.applySpec) { try { q = APP.applySpec(q, sp, lv, ty || null) || q; } catch (e) {} }
     }
-    const q = c.m.get(h);
-    if (q) out.push(Object.assign(JSON.parse(JSON.stringify(q)), { _fk: { lv, type: ty || null } }));
+    if (q) out.push(Object.assign(q, { _fk: { lv, type: ty || null } }));
+    else PICK_MISS++;
   });
   curType = keep;
   return out;
@@ -18364,6 +18876,18 @@ function finish() {
 }
 
 /* 成績をメニュー（ことばの練習アプリ）へ渡す。個人用リンクで開いているときは、メニューが自動で送る */
+/* 1問の しるし「難しさ:種類:名前の しるし」（指定の 宿題の 一覧 PICKDEF と 同じ 形）。
+   成績に 付けて 送り、宿題・復習の 記録を ふだんの 難しさ・種類に 分けて 見られるように する。まぜるの ときは 問題の 種類（APP.qType） */
+function qKeyOf(q) {
+  let l = ''; try { l = APP.itemLabel ? String(APP.itemLabel(q, S) || '') : ''; } catch (e) {}
+  if (!l) return '';
+  let ty = '';
+  if (APP.types) {
+    ty = (q && q._fk && q._fk.type) || S.type || '';
+    if (ty === 'mix') { try { ty = APP.qType ? String(APP.qType(q) || '') : ''; } catch (e) { ty = ''; } }
+  }
+  return lvOf(q) + ':' + ty + ':' + ggHash(l);
+}
 function report(score, n) {
   const mk = r => r === 1 ? '〇' : r === 0.5 ? '△' : '×';
   try {
@@ -18380,6 +18904,8 @@ function report(score, n) {
         return String(l || ('問' + (i + 1))).replace(/[／]/g, '/') + mk(S.res[i]) + more;
       }),
       sec: Math.round((Date.now() - S.t0) / 1000),
+      qk: S.qs.map(q => { try { return qKeyOf(q); } catch (e) { return ''; } }),
+      pmiss: S.pick ? PICK_MISS : 0,
     }, '*');
   } catch (e) {}
 }
@@ -19180,8 +19706,12 @@ const PER = (() => {
     topics: Array.isArray(f.topics) ? f.topics.map(t => String(t)).filter(Boolean) : [],
     /* 利用者ごとの くわしい 設定（成績一覧の［詳細設定］）：答えられる回数（1＝1回だけ）・ヒント・制限時間（秒）・文字の大きさ */
     tries: Number(f.tries) === 1 ? 1 : 0, hint: f.hint === true, limit: [10, 20, 30, 45, 60].includes(lim) ? lim : 0, big: f.big === true,
-    /* 指定の 宿題：職員が 1問ずつ えらんだ 問題（「難しさ:種類:問題の名前の しるし」の 一覧。成績一覧の 組み立てで 作る 一覧と 同じ） */
-    pick: Array.isArray(f.pick) ? f.pick.map(String).filter(k => /^(easy|normal|hard):[A-Za-z0-9_-]{0,20}:[0-9a-z]{1,8}$/.test(k)).slice(0, 30) : [] };
+    /* 指定の 宿題：職員が 1問ずつ えらんだ 問題（「難しさ:種類:問題の名前の しるし」の 一覧。成績一覧の 組み立てで 作る 一覧と 同じ）。
+       pickx：1問ずつの 細かい 決め方（空白の 場所・カード など。'' は いつもどおり おまかせ） */
+    ...(pk => ({ pick: pk.map(p => p[0]), pickx: pk.map(p => p[1]) }))((Array.isArray(f.pick) ? f.pick : [])
+      .map((k, i) => [String(k), Array.isArray(f.pickx) ? String(f.pickx[i] == null ? '' : f.pickx[i]) : ''])
+      .filter(p => /^(easy|normal|hard):[A-Za-z0-9_-]{0,20}:[0-9a-z]{1,8}$/.test(p[0]))
+      .map(p => [p[0], /^[0-9A-Za-z.:_\-ぁ-ゖー]{0,40}$/.test(p[1]) ? p[1] : '']).slice(0, 30)) };
 })();
 /* 問題の 名前の しるし（FNV-1a。scripts/build_picks.js も この 計算を 使う） */
 function ggHash(s) { let h = 0x811c9dc5; s = String(s); for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); } return (h >>> 0).toString(36); }
@@ -19307,18 +19837,29 @@ function renderTitle() {
   }).join('');
 }
 
-/* 指定の 宿題：えらばれた 問題を、えらばれた 順に 作る（同じ 練習の 問題の 作り方を くり返して さがす） */
+/* 指定の 宿題：えらばれた 問題を、えらばれた 順に 作る（同じ 練習の 問題の 作り方を くり返して さがす）。
+   細かい 決め方（PER.pickx）が ある ときは、APP.fromSpec（その 決め方だけで 作る）か APP.applySpec（見つけた 問題を 決め方に 合わせる）を 使う。
+   見つからなかった 問題の 数は PICK_MISS（成績に 付けて 送る） */
+let PICK_MISS = 0;
 function pickQs() {
   const cache = {}, out = [], keep = curType;
-  PER.pick.forEach(k => {
-    const [lv, ty, h] = k.split(':'), c = cache[lv + ':' + ty] = cache[lv + ':' + ty] || { m: new Map(), n: 0 };
-    while (!c.m.has(h) && c.n < 300) {
-      c.n++; let qs = [];
-      try { if (APP.types) curType = ty || APP.types[0].key; qs = APP.make(lv, APP.types ? curType : null) || []; } catch (e) { c.n = 300; }
-      qs.forEach(q => { let l = ''; try { l = APP.itemLabel(q); } catch (e) {} const hh = ggHash(l); if (l && !c.m.has(hh)) c.m.set(hh, q); });
+  PER.pick.forEach((k, i) => {
+    const [lv, ty, h] = k.split(':'), sp = PER.pickx[i] || '';
+    if (APP.types) curType = ty || APP.types[0].key;
+    let q = null;
+    if (sp && APP.fromSpec) { try { q = APP.fromSpec(lv, ty || null, sp) || null; } catch (e) { q = null; } }
+    if (!q) {
+      const c = cache[lv + ':' + ty] = cache[lv + ':' + ty] || { m: new Map(), n: 0 };
+      while (!c.m.has(h) && c.n < 300) {
+        c.n++; let qs = [];
+        try { qs = APP.make(lv, APP.types ? curType : null) || []; } catch (e) { c.n = 300; }
+        qs.forEach(q2 => { let l = ''; try { l = APP.itemLabel(q2); } catch (e) {} const hh = ggHash(l); if (l && !c.m.has(hh)) c.m.set(hh, q2); });
+      }
+      q = c.m.get(h) ? JSON.parse(JSON.stringify(c.m.get(h))) : null;
+      if (q && sp && APP.applySpec) { try { q = APP.applySpec(q, sp, lv, ty || null) || q; } catch (e) {} }
     }
-    const q = c.m.get(h);
-    if (q) out.push(Object.assign(JSON.parse(JSON.stringify(q)), { _fk: { lv, type: ty || null } }));
+    if (q) out.push(Object.assign(q, { _fk: { lv, type: ty || null } }));
+    else PICK_MISS++;
   });
   curType = keep;
   return out;
@@ -19479,6 +20020,18 @@ function finish() {
 }
 
 /* 成績をメニュー（ことばの練習アプリ）へ渡す。個人用リンクで開いているときは、メニューが自動で送る */
+/* 1問の しるし「難しさ:種類:名前の しるし」（指定の 宿題の 一覧 PICKDEF と 同じ 形）。
+   成績に 付けて 送り、宿題・復習の 記録を ふだんの 難しさ・種類に 分けて 見られるように する。まぜるの ときは 問題の 種類（APP.qType） */
+function qKeyOf(q) {
+  let l = ''; try { l = APP.itemLabel ? String(APP.itemLabel(q, S) || '') : ''; } catch (e) {}
+  if (!l) return '';
+  let ty = '';
+  if (APP.types) {
+    ty = (q && q._fk && q._fk.type) || S.type || '';
+    if (ty === 'mix') { try { ty = APP.qType ? String(APP.qType(q) || '') : ''; } catch (e) { ty = ''; } }
+  }
+  return lvOf(q) + ':' + ty + ':' + ggHash(l);
+}
 function report(score, n) {
   const mk = r => r === 1 ? '〇' : r === 0.5 ? '△' : '×';
   try {
@@ -19495,6 +20048,8 @@ function report(score, n) {
         return String(l || ('問' + (i + 1))).replace(/[／]/g, '/') + mk(S.res[i]) + more;
       }),
       sec: Math.round((Date.now() - S.t0) / 1000),
+      qk: S.qs.map(q => { try { return qKeyOf(q); } catch (e) { return ''; } }),
+      pmiss: S.pick ? PICK_MISS : 0,
     }, '*');
   } catch (e) {}
 }
@@ -20771,8 +21326,12 @@ const PER = (() => {
     topics: Array.isArray(f.topics) ? f.topics.map(t => String(t)).filter(Boolean) : [],
     /* 利用者ごとの くわしい 設定（成績一覧の［詳細設定］）：答えられる回数（1＝1回だけ）・ヒント・制限時間（秒）・文字の大きさ */
     tries: Number(f.tries) === 1 ? 1 : 0, hint: f.hint === true, limit: [10, 20, 30, 45, 60].includes(lim) ? lim : 0, big: f.big === true,
-    /* 指定の 宿題：職員が 1問ずつ えらんだ 問題（「難しさ:種類:問題の名前の しるし」の 一覧。成績一覧の 組み立てで 作る 一覧と 同じ） */
-    pick: Array.isArray(f.pick) ? f.pick.map(String).filter(k => /^(easy|normal|hard):[A-Za-z0-9_-]{0,20}:[0-9a-z]{1,8}$/.test(k)).slice(0, 30) : [] };
+    /* 指定の 宿題：職員が 1問ずつ えらんだ 問題（「難しさ:種類:問題の名前の しるし」の 一覧。成績一覧の 組み立てで 作る 一覧と 同じ）。
+       pickx：1問ずつの 細かい 決め方（空白の 場所・カード など。'' は いつもどおり おまかせ） */
+    ...(pk => ({ pick: pk.map(p => p[0]), pickx: pk.map(p => p[1]) }))((Array.isArray(f.pick) ? f.pick : [])
+      .map((k, i) => [String(k), Array.isArray(f.pickx) ? String(f.pickx[i] == null ? '' : f.pickx[i]) : ''])
+      .filter(p => /^(easy|normal|hard):[A-Za-z0-9_-]{0,20}:[0-9a-z]{1,8}$/.test(p[0]))
+      .map(p => [p[0], /^[0-9A-Za-z.:_\-ぁ-ゖー]{0,40}$/.test(p[1]) ? p[1] : '']).slice(0, 30)) };
 })();
 /* 問題の 名前の しるし（FNV-1a。scripts/build_picks.js も この 計算を 使う） */
 function ggHash(s) { let h = 0x811c9dc5; s = String(s); for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); } return (h >>> 0).toString(36); }
@@ -20898,18 +21457,29 @@ function renderTitle() {
   }).join('');
 }
 
-/* 指定の 宿題：えらばれた 問題を、えらばれた 順に 作る（同じ 練習の 問題の 作り方を くり返して さがす） */
+/* 指定の 宿題：えらばれた 問題を、えらばれた 順に 作る（同じ 練習の 問題の 作り方を くり返して さがす）。
+   細かい 決め方（PER.pickx）が ある ときは、APP.fromSpec（その 決め方だけで 作る）か APP.applySpec（見つけた 問題を 決め方に 合わせる）を 使う。
+   見つからなかった 問題の 数は PICK_MISS（成績に 付けて 送る） */
+let PICK_MISS = 0;
 function pickQs() {
   const cache = {}, out = [], keep = curType;
-  PER.pick.forEach(k => {
-    const [lv, ty, h] = k.split(':'), c = cache[lv + ':' + ty] = cache[lv + ':' + ty] || { m: new Map(), n: 0 };
-    while (!c.m.has(h) && c.n < 300) {
-      c.n++; let qs = [];
-      try { if (APP.types) curType = ty || APP.types[0].key; qs = APP.make(lv, APP.types ? curType : null) || []; } catch (e) { c.n = 300; }
-      qs.forEach(q => { let l = ''; try { l = APP.itemLabel(q); } catch (e) {} const hh = ggHash(l); if (l && !c.m.has(hh)) c.m.set(hh, q); });
+  PER.pick.forEach((k, i) => {
+    const [lv, ty, h] = k.split(':'), sp = PER.pickx[i] || '';
+    if (APP.types) curType = ty || APP.types[0].key;
+    let q = null;
+    if (sp && APP.fromSpec) { try { q = APP.fromSpec(lv, ty || null, sp) || null; } catch (e) { q = null; } }
+    if (!q) {
+      const c = cache[lv + ':' + ty] = cache[lv + ':' + ty] || { m: new Map(), n: 0 };
+      while (!c.m.has(h) && c.n < 300) {
+        c.n++; let qs = [];
+        try { qs = APP.make(lv, APP.types ? curType : null) || []; } catch (e) { c.n = 300; }
+        qs.forEach(q2 => { let l = ''; try { l = APP.itemLabel(q2); } catch (e) {} const hh = ggHash(l); if (l && !c.m.has(hh)) c.m.set(hh, q2); });
+      }
+      q = c.m.get(h) ? JSON.parse(JSON.stringify(c.m.get(h))) : null;
+      if (q && sp && APP.applySpec) { try { q = APP.applySpec(q, sp, lv, ty || null) || q; } catch (e) {} }
     }
-    const q = c.m.get(h);
-    if (q) out.push(Object.assign(JSON.parse(JSON.stringify(q)), { _fk: { lv, type: ty || null } }));
+    if (q) out.push(Object.assign(q, { _fk: { lv, type: ty || null } }));
+    else PICK_MISS++;
   });
   curType = keep;
   return out;
@@ -21070,6 +21640,18 @@ function finish() {
 }
 
 /* 成績をメニュー（ことばの練習アプリ）へ渡す。個人用リンクで開いているときは、メニューが自動で送る */
+/* 1問の しるし「難しさ:種類:名前の しるし」（指定の 宿題の 一覧 PICKDEF と 同じ 形）。
+   成績に 付けて 送り、宿題・復習の 記録を ふだんの 難しさ・種類に 分けて 見られるように する。まぜるの ときは 問題の 種類（APP.qType） */
+function qKeyOf(q) {
+  let l = ''; try { l = APP.itemLabel ? String(APP.itemLabel(q, S) || '') : ''; } catch (e) {}
+  if (!l) return '';
+  let ty = '';
+  if (APP.types) {
+    ty = (q && q._fk && q._fk.type) || S.type || '';
+    if (ty === 'mix') { try { ty = APP.qType ? String(APP.qType(q) || '') : ''; } catch (e) { ty = ''; } }
+  }
+  return lvOf(q) + ':' + ty + ':' + ggHash(l);
+}
 function report(score, n) {
   const mk = r => r === 1 ? '〇' : r === 0.5 ? '△' : '×';
   try {
@@ -21086,6 +21668,8 @@ function report(score, n) {
         return String(l || ('問' + (i + 1))).replace(/[／]/g, '/') + mk(S.res[i]) + more;
       }),
       sec: Math.round((Date.now() - S.t0) / 1000),
+      qk: S.qs.map(q => { try { return qKeyOf(q); } catch (e) { return ''; } }),
+      pmiss: S.pick ? PICK_MISS : 0,
     }, '*');
   } catch (e) {}
 }
@@ -21733,6 +22317,10 @@ function aosItems(st, snd) {
   return snd[st].map(w => ({ show: w, say: aosYomi(w), plain: aosPlain(w) }));
 }
 const AOS_ALL = AOS_DATA.flatMap(snd => AOS_STAGES.flatMap(([st]) => aosItems(st, snd).map(it => Object.assign(it, { st, snd: snd.key }))));
+/* 同じ 段階に 同じ ことばが 2つの 音で 出る とき（「水を 飲む」は ま行と ざ行）、あとの ほうに 音の 名前を 付けて 分ける。
+   宿題で 1問ずつ えらぶ とき・成績で 見分けられるように（さきの ほうは 名前を 変えないので、前に えらんだ 宿題は そのまま 出る） */
+(() => { const seen = new Set(); AOS_ALL.forEach(q => { const k = q.st + '\u0001' + q.plain;
+  if (seen.has(k)) q.label = q.plain + '（' + aosPlain(AOS_DATA.find(s => s.key === q.snd).name).replace(/（.*$/, '') + '）'; seen.add(k); }); })();
 const ASAY = {
   stage: q => `<div class="sw-wrap"><div class="sw-sub">${R(AOS_DATA.find(s => s.key === q.snd).name)}</div><div class="sw-big ${q.st === 'rep' || q.st === 'comb' ? 'word' : q.st === 'phrase' ? 'aos-p' : 'aos-w'}" lang="ja">${R(q.show)}</div></div>`,
   say: q => q.say,
@@ -21757,7 +22345,8 @@ const APP = Object.assign({}, SAYWORD_COMMON, {
       : q.st === 'phrase' ? '文[ぶん]を 声[こえ]に 出[だ]して 言[い]いましょう' : 'ことばを 声[こえ]に 出[だ]して 言[い]いましょう';
   },
   render(q, lv, api) { sayWordRender(ASAY, q, lv, api); },
-  itemLabel: q => q.plain,
+  itemLabel: q => q.label || q.plain,
+  qType: q => q.st,
 });
 
 /* ===== 共通のしくみ ===== */
@@ -21781,8 +22370,12 @@ const PER = (() => {
     topics: Array.isArray(f.topics) ? f.topics.map(t => String(t)).filter(Boolean) : [],
     /* 利用者ごとの くわしい 設定（成績一覧の［詳細設定］）：答えられる回数（1＝1回だけ）・ヒント・制限時間（秒）・文字の大きさ */
     tries: Number(f.tries) === 1 ? 1 : 0, hint: f.hint === true, limit: [10, 20, 30, 45, 60].includes(lim) ? lim : 0, big: f.big === true,
-    /* 指定の 宿題：職員が 1問ずつ えらんだ 問題（「難しさ:種類:問題の名前の しるし」の 一覧。成績一覧の 組み立てで 作る 一覧と 同じ） */
-    pick: Array.isArray(f.pick) ? f.pick.map(String).filter(k => /^(easy|normal|hard):[A-Za-z0-9_-]{0,20}:[0-9a-z]{1,8}$/.test(k)).slice(0, 30) : [] };
+    /* 指定の 宿題：職員が 1問ずつ えらんだ 問題（「難しさ:種類:問題の名前の しるし」の 一覧。成績一覧の 組み立てで 作る 一覧と 同じ）。
+       pickx：1問ずつの 細かい 決め方（空白の 場所・カード など。'' は いつもどおり おまかせ） */
+    ...(pk => ({ pick: pk.map(p => p[0]), pickx: pk.map(p => p[1]) }))((Array.isArray(f.pick) ? f.pick : [])
+      .map((k, i) => [String(k), Array.isArray(f.pickx) ? String(f.pickx[i] == null ? '' : f.pickx[i]) : ''])
+      .filter(p => /^(easy|normal|hard):[A-Za-z0-9_-]{0,20}:[0-9a-z]{1,8}$/.test(p[0]))
+      .map(p => [p[0], /^[0-9A-Za-z.:_\-ぁ-ゖー]{0,40}$/.test(p[1]) ? p[1] : '']).slice(0, 30)) };
 })();
 /* 問題の 名前の しるし（FNV-1a。scripts/build_picks.js も この 計算を 使う） */
 function ggHash(s) { let h = 0x811c9dc5; s = String(s); for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); } return (h >>> 0).toString(36); }
@@ -21908,18 +22501,29 @@ function renderTitle() {
   }).join('');
 }
 
-/* 指定の 宿題：えらばれた 問題を、えらばれた 順に 作る（同じ 練習の 問題の 作り方を くり返して さがす） */
+/* 指定の 宿題：えらばれた 問題を、えらばれた 順に 作る（同じ 練習の 問題の 作り方を くり返して さがす）。
+   細かい 決め方（PER.pickx）が ある ときは、APP.fromSpec（その 決め方だけで 作る）か APP.applySpec（見つけた 問題を 決め方に 合わせる）を 使う。
+   見つからなかった 問題の 数は PICK_MISS（成績に 付けて 送る） */
+let PICK_MISS = 0;
 function pickQs() {
   const cache = {}, out = [], keep = curType;
-  PER.pick.forEach(k => {
-    const [lv, ty, h] = k.split(':'), c = cache[lv + ':' + ty] = cache[lv + ':' + ty] || { m: new Map(), n: 0 };
-    while (!c.m.has(h) && c.n < 300) {
-      c.n++; let qs = [];
-      try { if (APP.types) curType = ty || APP.types[0].key; qs = APP.make(lv, APP.types ? curType : null) || []; } catch (e) { c.n = 300; }
-      qs.forEach(q => { let l = ''; try { l = APP.itemLabel(q); } catch (e) {} const hh = ggHash(l); if (l && !c.m.has(hh)) c.m.set(hh, q); });
+  PER.pick.forEach((k, i) => {
+    const [lv, ty, h] = k.split(':'), sp = PER.pickx[i] || '';
+    if (APP.types) curType = ty || APP.types[0].key;
+    let q = null;
+    if (sp && APP.fromSpec) { try { q = APP.fromSpec(lv, ty || null, sp) || null; } catch (e) { q = null; } }
+    if (!q) {
+      const c = cache[lv + ':' + ty] = cache[lv + ':' + ty] || { m: new Map(), n: 0 };
+      while (!c.m.has(h) && c.n < 300) {
+        c.n++; let qs = [];
+        try { qs = APP.make(lv, APP.types ? curType : null) || []; } catch (e) { c.n = 300; }
+        qs.forEach(q2 => { let l = ''; try { l = APP.itemLabel(q2); } catch (e) {} const hh = ggHash(l); if (l && !c.m.has(hh)) c.m.set(hh, q2); });
+      }
+      q = c.m.get(h) ? JSON.parse(JSON.stringify(c.m.get(h))) : null;
+      if (q && sp && APP.applySpec) { try { q = APP.applySpec(q, sp, lv, ty || null) || q; } catch (e) {} }
     }
-    const q = c.m.get(h);
-    if (q) out.push(Object.assign(JSON.parse(JSON.stringify(q)), { _fk: { lv, type: ty || null } }));
+    if (q) out.push(Object.assign(q, { _fk: { lv, type: ty || null } }));
+    else PICK_MISS++;
   });
   curType = keep;
   return out;
@@ -22080,6 +22684,18 @@ function finish() {
 }
 
 /* 成績をメニュー（ことばの練習アプリ）へ渡す。個人用リンクで開いているときは、メニューが自動で送る */
+/* 1問の しるし「難しさ:種類:名前の しるし」（指定の 宿題の 一覧 PICKDEF と 同じ 形）。
+   成績に 付けて 送り、宿題・復習の 記録を ふだんの 難しさ・種類に 分けて 見られるように する。まぜるの ときは 問題の 種類（APP.qType） */
+function qKeyOf(q) {
+  let l = ''; try { l = APP.itemLabel ? String(APP.itemLabel(q, S) || '') : ''; } catch (e) {}
+  if (!l) return '';
+  let ty = '';
+  if (APP.types) {
+    ty = (q && q._fk && q._fk.type) || S.type || '';
+    if (ty === 'mix') { try { ty = APP.qType ? String(APP.qType(q) || '') : ''; } catch (e) { ty = ''; } }
+  }
+  return lvOf(q) + ':' + ty + ':' + ggHash(l);
+}
 function report(score, n) {
   const mk = r => r === 1 ? '〇' : r === 0.5 ? '△' : '×';
   try {
@@ -22096,6 +22712,8 @@ function report(score, n) {
         return String(l || ('問' + (i + 1))).replace(/[／]/g, '/') + mk(S.res[i]) + more;
       }),
       sec: Math.round((Date.now() - S.t0) / 1000),
+      qk: S.qs.map(q => { try { return qKeyOf(q); } catch (e) { return ''; } }),
+      pmiss: S.pick ? PICK_MISS : 0,
     }, '*');
   } catch (e) {}
 }
@@ -22798,8 +23416,12 @@ const PER = (() => {
     topics: Array.isArray(f.topics) ? f.topics.map(t => String(t)).filter(Boolean) : [],
     /* 利用者ごとの くわしい 設定（成績一覧の［詳細設定］）：答えられる回数（1＝1回だけ）・ヒント・制限時間（秒）・文字の大きさ */
     tries: Number(f.tries) === 1 ? 1 : 0, hint: f.hint === true, limit: [10, 20, 30, 45, 60].includes(lim) ? lim : 0, big: f.big === true,
-    /* 指定の 宿題：職員が 1問ずつ えらんだ 問題（「難しさ:種類:問題の名前の しるし」の 一覧。成績一覧の 組み立てで 作る 一覧と 同じ） */
-    pick: Array.isArray(f.pick) ? f.pick.map(String).filter(k => /^(easy|normal|hard):[A-Za-z0-9_-]{0,20}:[0-9a-z]{1,8}$/.test(k)).slice(0, 30) : [] };
+    /* 指定の 宿題：職員が 1問ずつ えらんだ 問題（「難しさ:種類:問題の名前の しるし」の 一覧。成績一覧の 組み立てで 作る 一覧と 同じ）。
+       pickx：1問ずつの 細かい 決め方（空白の 場所・カード など。'' は いつもどおり おまかせ） */
+    ...(pk => ({ pick: pk.map(p => p[0]), pickx: pk.map(p => p[1]) }))((Array.isArray(f.pick) ? f.pick : [])
+      .map((k, i) => [String(k), Array.isArray(f.pickx) ? String(f.pickx[i] == null ? '' : f.pickx[i]) : ''])
+      .filter(p => /^(easy|normal|hard):[A-Za-z0-9_-]{0,20}:[0-9a-z]{1,8}$/.test(p[0]))
+      .map(p => [p[0], /^[0-9A-Za-z.:_\-ぁ-ゖー]{0,40}$/.test(p[1]) ? p[1] : '']).slice(0, 30)) };
 })();
 /* 問題の 名前の しるし（FNV-1a。scripts/build_picks.js も この 計算を 使う） */
 function ggHash(s) { let h = 0x811c9dc5; s = String(s); for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); } return (h >>> 0).toString(36); }
@@ -22925,18 +23547,29 @@ function renderTitle() {
   }).join('');
 }
 
-/* 指定の 宿題：えらばれた 問題を、えらばれた 順に 作る（同じ 練習の 問題の 作り方を くり返して さがす） */
+/* 指定の 宿題：えらばれた 問題を、えらばれた 順に 作る（同じ 練習の 問題の 作り方を くり返して さがす）。
+   細かい 決め方（PER.pickx）が ある ときは、APP.fromSpec（その 決め方だけで 作る）か APP.applySpec（見つけた 問題を 決め方に 合わせる）を 使う。
+   見つからなかった 問題の 数は PICK_MISS（成績に 付けて 送る） */
+let PICK_MISS = 0;
 function pickQs() {
   const cache = {}, out = [], keep = curType;
-  PER.pick.forEach(k => {
-    const [lv, ty, h] = k.split(':'), c = cache[lv + ':' + ty] = cache[lv + ':' + ty] || { m: new Map(), n: 0 };
-    while (!c.m.has(h) && c.n < 300) {
-      c.n++; let qs = [];
-      try { if (APP.types) curType = ty || APP.types[0].key; qs = APP.make(lv, APP.types ? curType : null) || []; } catch (e) { c.n = 300; }
-      qs.forEach(q => { let l = ''; try { l = APP.itemLabel(q); } catch (e) {} const hh = ggHash(l); if (l && !c.m.has(hh)) c.m.set(hh, q); });
+  PER.pick.forEach((k, i) => {
+    const [lv, ty, h] = k.split(':'), sp = PER.pickx[i] || '';
+    if (APP.types) curType = ty || APP.types[0].key;
+    let q = null;
+    if (sp && APP.fromSpec) { try { q = APP.fromSpec(lv, ty || null, sp) || null; } catch (e) { q = null; } }
+    if (!q) {
+      const c = cache[lv + ':' + ty] = cache[lv + ':' + ty] || { m: new Map(), n: 0 };
+      while (!c.m.has(h) && c.n < 300) {
+        c.n++; let qs = [];
+        try { qs = APP.make(lv, APP.types ? curType : null) || []; } catch (e) { c.n = 300; }
+        qs.forEach(q2 => { let l = ''; try { l = APP.itemLabel(q2); } catch (e) {} const hh = ggHash(l); if (l && !c.m.has(hh)) c.m.set(hh, q2); });
+      }
+      q = c.m.get(h) ? JSON.parse(JSON.stringify(c.m.get(h))) : null;
+      if (q && sp && APP.applySpec) { try { q = APP.applySpec(q, sp, lv, ty || null) || q; } catch (e) {} }
     }
-    const q = c.m.get(h);
-    if (q) out.push(Object.assign(JSON.parse(JSON.stringify(q)), { _fk: { lv, type: ty || null } }));
+    if (q) out.push(Object.assign(q, { _fk: { lv, type: ty || null } }));
+    else PICK_MISS++;
   });
   curType = keep;
   return out;
@@ -23097,6 +23730,18 @@ function finish() {
 }
 
 /* 成績をメニュー（ことばの練習アプリ）へ渡す。個人用リンクで開いているときは、メニューが自動で送る */
+/* 1問の しるし「難しさ:種類:名前の しるし」（指定の 宿題の 一覧 PICKDEF と 同じ 形）。
+   成績に 付けて 送り、宿題・復習の 記録を ふだんの 難しさ・種類に 分けて 見られるように する。まぜるの ときは 問題の 種類（APP.qType） */
+function qKeyOf(q) {
+  let l = ''; try { l = APP.itemLabel ? String(APP.itemLabel(q, S) || '') : ''; } catch (e) {}
+  if (!l) return '';
+  let ty = '';
+  if (APP.types) {
+    ty = (q && q._fk && q._fk.type) || S.type || '';
+    if (ty === 'mix') { try { ty = APP.qType ? String(APP.qType(q) || '') : ''; } catch (e) { ty = ''; } }
+  }
+  return lvOf(q) + ':' + ty + ':' + ggHash(l);
+}
 function report(score, n) {
   const mk = r => r === 1 ? '〇' : r === 0.5 ? '△' : '×';
   try {
@@ -23113,6 +23758,8 @@ function report(score, n) {
         return String(l || ('問' + (i + 1))).replace(/[／]/g, '/') + mk(S.res[i]) + more;
       }),
       sec: Math.round((Date.now() - S.t0) / 1000),
+      qk: S.qs.map(q => { try { return qKeyOf(q); } catch (e) { return ''; } }),
+      pmiss: S.pick ? PICK_MISS : 0,
     }, '*');
   } catch (e) {}
 }
@@ -24032,8 +24679,12 @@ const PER = (() => {
     topics: Array.isArray(f.topics) ? f.topics.map(t => String(t)).filter(Boolean) : [],
     /* 利用者ごとの くわしい 設定（成績一覧の［詳細設定］）：答えられる回数（1＝1回だけ）・ヒント・制限時間（秒）・文字の大きさ */
     tries: Number(f.tries) === 1 ? 1 : 0, hint: f.hint === true, limit: [10, 20, 30, 45, 60].includes(lim) ? lim : 0, big: f.big === true,
-    /* 指定の 宿題：職員が 1問ずつ えらんだ 問題（「難しさ:種類:問題の名前の しるし」の 一覧。成績一覧の 組み立てで 作る 一覧と 同じ） */
-    pick: Array.isArray(f.pick) ? f.pick.map(String).filter(k => /^(easy|normal|hard):[A-Za-z0-9_-]{0,20}:[0-9a-z]{1,8}$/.test(k)).slice(0, 30) : [] };
+    /* 指定の 宿題：職員が 1問ずつ えらんだ 問題（「難しさ:種類:問題の名前の しるし」の 一覧。成績一覧の 組み立てで 作る 一覧と 同じ）。
+       pickx：1問ずつの 細かい 決め方（空白の 場所・カード など。'' は いつもどおり おまかせ） */
+    ...(pk => ({ pick: pk.map(p => p[0]), pickx: pk.map(p => p[1]) }))((Array.isArray(f.pick) ? f.pick : [])
+      .map((k, i) => [String(k), Array.isArray(f.pickx) ? String(f.pickx[i] == null ? '' : f.pickx[i]) : ''])
+      .filter(p => /^(easy|normal|hard):[A-Za-z0-9_-]{0,20}:[0-9a-z]{1,8}$/.test(p[0]))
+      .map(p => [p[0], /^[0-9A-Za-z.:_\-ぁ-ゖー]{0,40}$/.test(p[1]) ? p[1] : '']).slice(0, 30)) };
 })();
 /* 問題の 名前の しるし（FNV-1a。scripts/build_picks.js も この 計算を 使う） */
 function ggHash(s) { let h = 0x811c9dc5; s = String(s); for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); } return (h >>> 0).toString(36); }
@@ -24159,18 +24810,29 @@ function renderTitle() {
   }).join('');
 }
 
-/* 指定の 宿題：えらばれた 問題を、えらばれた 順に 作る（同じ 練習の 問題の 作り方を くり返して さがす） */
+/* 指定の 宿題：えらばれた 問題を、えらばれた 順に 作る（同じ 練習の 問題の 作り方を くり返して さがす）。
+   細かい 決め方（PER.pickx）が ある ときは、APP.fromSpec（その 決め方だけで 作る）か APP.applySpec（見つけた 問題を 決め方に 合わせる）を 使う。
+   見つからなかった 問題の 数は PICK_MISS（成績に 付けて 送る） */
+let PICK_MISS = 0;
 function pickQs() {
   const cache = {}, out = [], keep = curType;
-  PER.pick.forEach(k => {
-    const [lv, ty, h] = k.split(':'), c = cache[lv + ':' + ty] = cache[lv + ':' + ty] || { m: new Map(), n: 0 };
-    while (!c.m.has(h) && c.n < 300) {
-      c.n++; let qs = [];
-      try { if (APP.types) curType = ty || APP.types[0].key; qs = APP.make(lv, APP.types ? curType : null) || []; } catch (e) { c.n = 300; }
-      qs.forEach(q => { let l = ''; try { l = APP.itemLabel(q); } catch (e) {} const hh = ggHash(l); if (l && !c.m.has(hh)) c.m.set(hh, q); });
+  PER.pick.forEach((k, i) => {
+    const [lv, ty, h] = k.split(':'), sp = PER.pickx[i] || '';
+    if (APP.types) curType = ty || APP.types[0].key;
+    let q = null;
+    if (sp && APP.fromSpec) { try { q = APP.fromSpec(lv, ty || null, sp) || null; } catch (e) { q = null; } }
+    if (!q) {
+      const c = cache[lv + ':' + ty] = cache[lv + ':' + ty] || { m: new Map(), n: 0 };
+      while (!c.m.has(h) && c.n < 300) {
+        c.n++; let qs = [];
+        try { qs = APP.make(lv, APP.types ? curType : null) || []; } catch (e) { c.n = 300; }
+        qs.forEach(q2 => { let l = ''; try { l = APP.itemLabel(q2); } catch (e) {} const hh = ggHash(l); if (l && !c.m.has(hh)) c.m.set(hh, q2); });
+      }
+      q = c.m.get(h) ? JSON.parse(JSON.stringify(c.m.get(h))) : null;
+      if (q && sp && APP.applySpec) { try { q = APP.applySpec(q, sp, lv, ty || null) || q; } catch (e) {} }
     }
-    const q = c.m.get(h);
-    if (q) out.push(Object.assign(JSON.parse(JSON.stringify(q)), { _fk: { lv, type: ty || null } }));
+    if (q) out.push(Object.assign(q, { _fk: { lv, type: ty || null } }));
+    else PICK_MISS++;
   });
   curType = keep;
   return out;
@@ -24331,6 +24993,18 @@ function finish() {
 }
 
 /* 成績をメニュー（ことばの練習アプリ）へ渡す。個人用リンクで開いているときは、メニューが自動で送る */
+/* 1問の しるし「難しさ:種類:名前の しるし」（指定の 宿題の 一覧 PICKDEF と 同じ 形）。
+   成績に 付けて 送り、宿題・復習の 記録を ふだんの 難しさ・種類に 分けて 見られるように する。まぜるの ときは 問題の 種類（APP.qType） */
+function qKeyOf(q) {
+  let l = ''; try { l = APP.itemLabel ? String(APP.itemLabel(q, S) || '') : ''; } catch (e) {}
+  if (!l) return '';
+  let ty = '';
+  if (APP.types) {
+    ty = (q && q._fk && q._fk.type) || S.type || '';
+    if (ty === 'mix') { try { ty = APP.qType ? String(APP.qType(q) || '') : ''; } catch (e) { ty = ''; } }
+  }
+  return lvOf(q) + ':' + ty + ':' + ggHash(l);
+}
 function report(score, n) {
   const mk = r => r === 1 ? '〇' : r === 0.5 ? '△' : '×';
   try {
@@ -24347,6 +25021,8 @@ function report(score, n) {
         return String(l || ('問' + (i + 1))).replace(/[／]/g, '/') + mk(S.res[i]) + more;
       }),
       sec: Math.round((Date.now() - S.t0) / 1000),
+      qk: S.qs.map(q => { try { return qKeyOf(q); } catch (e) { return ''; } }),
+      pmiss: S.pick ? PICK_MISS : 0,
     }, '*');
   } catch (e) {}
 }
@@ -26751,7 +27427,7 @@ var SCENES = (function () {
 
   // --- アプリケーションの状態変数 ---
   let ggT0 = Date.now(), ggDone = [], ggRecT0 = 0;   // グリーン・グリーン：成績・録音用
-  const ggStages = () => { const f = window.GG_FIX, t = f && Array.isArray(f.topics) ? f.topics.map(String) : []; const s = STAGES.filter(x => t.indexOf(x.id) >= 0); return s.length ? s : STAGES; };
+  const ggStages = () => { const f = window.GG_FIX, t = f && Array.isArray(f.topics) ? f.topics.map(String) : []; const s = f && f.ord === true ? t.map(id => STAGES.find(x => x.id === id)).filter(Boolean) : STAGES.filter(x => t.indexOf(x.id) >= 0); return s.length ? s : STAGES; };
   let currentStage = null;
   let currentStageSteps = [];
   let currentStepIndex = 0;
