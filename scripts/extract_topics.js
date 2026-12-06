@@ -37,6 +37,8 @@ const t2j = fs.readFileSync('apps/tango2.js', 'utf8'); fs.writeFileSync(TMP + '_
 const t2 = grab(TMP + '_t2.js', ['T2_CATS']);
 const aj = fs.readFileSync('apps/aos.js', 'utf8'); fs.writeFileSync(TMP + '_aos.js', aj.slice(aj.indexOf('const AOS_DATA'), aj.indexOf('const AOS_STAGES')));
 const aos = grab(TMP + '_aos.js', ['AOS_DATA']);
+const pw = grab('apps/picwords.js', ['PW_CATS', 'PW_DATA']);
+const pwGroups = [{ name: '仲間', items: Object.keys(pw.PW_CATS).filter(k => pw.PW_DATA.some(w => w[2] === k)).map(k => [k, P(pw.PW_CATS[k])]) }];
 const PLACE = { hospital:'病院', taxi:'タクシー', restaurant:'食堂・お店', phone:'電話', store:'買い物', street:'道', bank:'銀行・役所', home:'家', bus:'バス・電車', station:'駅', post:'郵便局', pharmacy:'薬局', hotel:'ホテル' };
 const sceneGroups = ['reply', 'self'].map(m => ({ name: m === 'reply' ? 'こたえる 場面' : '自分から 話す 場面', items: ser.SCENES.filter(x => x.mode === m).map(x => [P(x.t), P(x.t)]) }));
 const out = {
@@ -53,6 +55,8 @@ const out = {
   tango2: { groups: [{ name: 'ことばの 仲間', items: t2.T2_CATS.map(x => [x.key, x.name]) }] },
   aos: { groups: [{ name: 'ねらいの 音', items: aos.AOS_DATA.map(x => [x.key, P(x.name)]) }] },
   aisatsu: { groups: [{ name: '場面', items: ais.STAGES.map(x => [x.id, x.title]) }] },
+  kiku: { groups: pwGroups, note: '「ことば」の 種類で 使います' },
+  koshou: { groups: pwGroups },
 };
 // uniqueness check
 for (const k in out) { const keys = out[k].groups.flatMap(g => g.items.map(x => x[0])); const dup = keys.filter((x, i) => keys.indexOf(x) !== i); if (dup.length) { console.error('DUP', k, dup); process.exit(1); } }

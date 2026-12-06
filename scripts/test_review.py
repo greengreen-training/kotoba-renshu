@@ -10,7 +10,7 @@ CHROME = _os.environ.get("CHROME") or ("/usr/bin/google-chrome" if _os.path.exis
 SHOTS = f"{ROOT}/test_shots"; _os.makedirs(SHOTS, exist_ok=True)
 from playwright.sync_api import sync_playwright
 B = "http://localhost:8766/"
-APPS = ["eawase", "oto", "oto2", "gojuon", "narabe", "narabe2", "nakama", "meishi", "joshi", "doushi", "doushi2", "serifu"]
+APPS = ["eawase", "oto", "oto2", "gojuon", "narabe", "narabe2", "nakama", "meishi", "joshi", "doushi", "doushi2", "serifu", "kiku"]
 NO_REVIEW = ["bun", "serifu2", "hassei"]
 
 SEED = """() => {

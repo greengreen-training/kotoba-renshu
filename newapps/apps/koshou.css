@@ -1,0 +1,11 @@
+/* 絵の名前を言おう（呼称） */
+.ks-wrap{display:grid;justify-items:center;gap:8px;padding:6px 0}
+.ks-pic{display:grid;place-items:center;width:min(240px,58vw);aspect-ratio:1;background:var(--card);border:4px solid var(--line);border-radius:28px}
+.ks-pic .emo{font-size:min(150px,36vw);line-height:1}
+.ks-hint{display:grid;gap:4px;justify-items:center;text-align:center;min-height:1em;max-width:640px}
+.ks-h1{margin:0;font-size:22px;line-height:2;background:#fff8e1;border:2px solid #f0d58a;border-radius:14px;padding:4px 14px}
+.ks-h2{margin:0;font-size:24px}
+.ks-h2 b{font-size:40px;color:#c0392b}
+.ks-word{margin:0;font-family:var(--font-display);font-weight:900;font-size:clamp(44px,12vw,72px);line-height:1.5}
+.ks-word rt{font-size:.36em}
+.ks-hb .emo{font-size:22px}

@@ -5,7 +5,7 @@
 const path = require('path'), fs = require('fs');
 const { chromium } = require('playwright');
 const ROOT = process.env.KR_ROOT || path.resolve(__dirname, '..');
-const APPS = { eawase: 'eawase', onin: 'oto', oto2: 'oto2', narabe: 'narabe', narabe2: 'narabe2', nakama: 'nakama', meishi: 'meishi', meishirec: 'meishirec', joshi: 'joshi', doushi: 'doushi', doushirec: 'doushirec', doushi2: 'doushi2', serifu: 'serifu', serifu2: 'serifu2', onseki: 'onseki', tango2: 'tango2', bun: 'bun', aos: 'aos' };
+const APPS = { eawase: 'eawase', onin: 'oto', oto2: 'oto2', narabe: 'narabe', narabe2: 'narabe2', nakama: 'nakama', meishi: 'meishi', meishirec: 'meishirec', joshi: 'joshi', doushi: 'doushi', doushirec: 'doushirec', doushi2: 'doushi2', serifu: 'serifu', serifu2: 'serifu2', onseki: 'onseki', tango2: 'tango2', bun: 'bun', kiku: 'kiku', koshou: 'koshou', aos: 'aos' };
 (async () => {
   const exe = process.env.CHROME || undefined;
   const b = await chromium.launch(exe ? { executablePath: exe } : {});
@@ -17,20 +17,21 @@ const APPS = { eawase: 'eawase', onin: 'oto', oto2: 'oto2', narabe: 'narabe', na
     const r = await pg.evaluate(() => {
       if (typeof APP === 'undefined' || !APP.make || !APP.itemLabel || typeof ggHash !== 'function') return null;
       const lvs = APP.nolv ? ['normal'] : LEVELS.map(l => l.key), types = APP.types ? APP.types.map(t => t.key).filter(k => k !== 'mix') : [''];
-      const items = [], seen = new Set(); let unstable = false;
+      const items = [], seen = new Set(), skipped = []; let unstable = false;
       for (const lv of lvs) for (const ty of types) {
         const got = new Map(); let at60 = 0;
         for (let k = 0; k < 120; k++) { if (k === 60) at60 = got.size; let qs = []; try { qs = APP.make(lv, ty || null); } catch (e) { break; } qs.forEach(q => { const l = APP.itemLabel(q); if (l && !got.has(l)) got.set(l, q); }); }
-        if (got.size > at60 * 1.05 + 2) unstable = true;
+        if (got.size > at60 * 1.05 + 2) { if (APP.types) { skipped.push(lv + ':' + ty); continue; } unstable = true; }   // 種類が ある 練習は その 種類・難しさだけ のぞく
         got.forEach((q, l) => { const key = lv + ':' + ty + ':' + ggHash(l); if (seen.has(key)) return; seen.add(key); items.push([key, l]); });
       }
       const tnames = APP.types ? Object.fromEntries(APP.types.map(t => [t.key, P(t.name)])) : null;
-      return unstable ? { unstable: true } : { items, tnames };
+      return unstable ? { unstable: true } : { items, tnames, skipped };
     });
     await pg.close();
     if (!r) continue;
     if (r.unstable) { process.stderr.write('のぞいた（問題の名前が変わる）：' + id + '\n'); continue; }
     out[id] = r.items;
+    if (r.skipped && r.skipped.length) process.stderr.write('のぞいた（問題の名前が変わる）：' + id + ' ' + r.skipped.join(' ') + '\n');
     if (r.tnames) types[id] = r.tnames;
   }
   /* 細かく 決める 画面（成績一覧）で 使う データ：仲間えらびの 仲間と カード、50音ならべの 表と 難しさ */

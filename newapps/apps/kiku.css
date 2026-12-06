@@ -1,0 +1,18 @@
+/* 聞いて えらぼう */
+.kk-wrap{display:grid;justify-items:center;gap:10px;padding:6px 0}
+.kk-pic .emo,.kk-story{font-size:clamp(96px,26vw,150px);line-height:1.1}
+.kk-listen{display:inline-flex;align-items:center;gap:10px;min-height:64px;padding:0 26px;border-radius:999px;border:3px solid var(--green);background:var(--card);color:var(--green);font:inherit;font-weight:900;font-size:24px;cursor:pointer;box-shadow:0 4px 0 rgba(0,0,0,.12)}
+.kk-listen .emo{font-size:30px}
+.kk-listen:active{transform:translateY(2px);box-shadow:0 2px 0 rgba(0,0,0,.12)}
+.kk-text{max-width:640px;background:#fff8e1;border:2px solid #f0d58a;border-radius:16px;padding:10px 16px;font-size:22px;line-height:2;text-align:left}
+.kk-text p{margin:0}
+.kk-no{font-size:16px;color:var(--muted)}
+.kk-pics .ch{min-height:110px}
+.kk-pics .kk-emo{font-size:64px}
+.kk-yns{--cols:2}
+.kk-yn{font-size:38px;font-weight:900}
+.kk-toks{--cols:4}
+.kk-tok{min-height:96px;display:grid;place-items:center;padding:6px}
+.kk-tok svg{width:min(80px,18vw);height:min(80px,18vw)}
+.kk-tok.ok{outline:5px solid #e5484d;outline-offset:-5px}
+@media (max-width:560px){.kk-toks{--cols:3}.kk-pics .kk-emo{font-size:52px}.kk-pics .ch{min-height:92px}.kk-listen{font-size:21px;min-height:58px}}

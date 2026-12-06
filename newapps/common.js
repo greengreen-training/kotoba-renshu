@@ -200,7 +200,7 @@ function renderQ() {
   $('instr').innerHTML = R(APP.instr(q, lvOf(q)));
   $('stage').innerHTML = ''; $('stage').className = 'stage';
   const ch = $('choices'); ch.innerHTML = ''; ch.className = 'choices'; ch.removeAttribute('style'); ch.removeAttribute('data-n');
-  S.qt0 = Date.now(); S.wrong = []; S.hinted = false; S.late = false;
+  S.qt0 = Date.now(); S.wrong = []; S.hinted = false; S.late = false; S.qnote = '';   // qnote：練習が 記録に 足す ひとこと（「語頭音ヒントで」「聞き直し 2回」など）
   APP.render(q, lvOf(q), API);
   hintSetup();
   limitStart();
@@ -292,7 +292,7 @@ function end(pt) {
   if (S.hinted && pt === 1) pt = 0.5;
   S.res.push(pt);
   try { const q = S.qs[S.i]; fkSave(q, lvOf(q), S.review ? q._fk.type : (APP.types ? S.type : null), pt); } catch (e) {}
-  (S.det = S.det || [])[S.i] = { sec: Math.round((Date.now() - (S.qt0 || Date.now())) / 100) / 10, wrong: (S.wrong || []).slice(), hint: !!S.hinted, late: !!S.late };
+  (S.det = S.det || [])[S.i] = { sec: Math.round((Date.now() - (S.qt0 || Date.now())) / 100) / 10, wrong: (S.wrong || []).slice(), hint: !!S.hinted, late: !!S.late, note: String(S.qnote || '').replace(/[／（）・]/g, ' ').slice(0, 30) };
   document.querySelectorAll('#choices button, #stage button').forEach(b => { b.disabled = true; });
   const custom = APP.fbText ? APP.fbText(S.qs[S.i], pt, lvOf(S.qs[S.i])) : null;
   if (custom) { mark(pt === 1 ? 'ok' : pt === 0.5 ? 'tri' : 'ng'); fb(pt === 1 ? 'ok' : pt === 0.5 ? 'tri' : 'ng', R(custom)); }
@@ -356,7 +356,7 @@ function report(score, n) {
         let l = ''; try { l = APP.itemLabel ? APP.itemLabel(q, S) : ''; } catch (e) {}
         const d = S.det && S.det[i];
         let tg = ''; try { tg = APP.itemTarget ? String(APP.itemTarget(q) || '') : ''; } catch (e) {}
-        const more = d ? '（' + d.sec + '秒' + (d.late ? '・時間切れ' : '') + (d.hint ? '・ヒント' : '') + (tg ? '・ねらい：' + tg : '') + (d.wrong.length ? '・えらんだ：' + d.wrong.join('、') : '') + '）' : '';
+        const more = d ? '（' + d.sec + '秒' + (d.late ? '・時間切れ' : '') + (d.hint ? '・ヒント' : '') + (d.note ? '・' + d.note : '') + (tg ? '・ねらい：' + tg : '') + (d.wrong.length ? '・えらんだ：' + d.wrong.join('、') : '') + '）' : '';
         return String(l || ('問' + (i + 1))).replace(/[／]/g, '/') + mk(S.res[i]) + more;
       }),
       sec: Math.round((Date.now() - S.t0) / 1000),

@@ -4,7 +4,7 @@ CHROME = _os.environ.get("CHROME") or ("/usr/bin/google-chrome" if _os.path.exis
 SHOTS = f"{ROOT}/test_shots"; _os.makedirs(SHOTS, exist_ok=True)
 import asyncio, json
 from playwright.async_api import async_playwright
-APPS = {"oto2":[None],"nakama":[None],"meishi":[None],"gojuon":[None],"narabe":[None],"narabe2":[None],"eawase":["word","pic","shape","color","mix"],"oto":["single","all"],"joshi":[None],"doushi2":["use","form","mix"],"doushi":[None]}
+APPS = {"oto2":[None],"nakama":[None],"meishi":[None],"gojuon":[None],"narabe":[None],"narabe2":[None],"eawase":["word","pic","shape","color","mix"],"oto":["single","all"],"joshi":[None],"doushi2":["use","form","mix"],"doushi":[None],"kiku":["word","yn","cmd","story"]}
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path=CHROME)

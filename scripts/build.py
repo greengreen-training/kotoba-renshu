@@ -5,8 +5,8 @@ SRC = f"{ROOT}/src"
 WORK = f"{ROOT}/work"
 logo = open(f"{ROOT}/assets/logo_b64.txt").read().strip()
 tpl = open(f"{WORK}/template.html").read()
-order = ["eawase", "onin", "oto2", "gojuon", "gojuonrec", "onseki", "tango2", "narabe", "narabe2", "nakama", "fusen", "setsumei", "goso", "meishi", "meishirec", "joshi", "doushi", "doushirec", "doushi2", "bun", "hassei", "aos", "serifu", "serifu2", "aisatsu"]
-labels = {"hassei":"声を出そう（発声）","eawase":"絵合わせ","onin":"音を選ぶ練習（音韻選択課題）","gojuon":"50音ならべ","narabe":"ことば並べ替え（初級）","narabe2":"ことば並べ替え（上級）","nakama":"仲間えらび（カテゴリ）","fusen":"風船ことば","setsumei":"説明ことば","meishi":"名詞の練習（2語文）","joshi":"助詞の練習","doushi":"動詞の練習（動詞選択課題）","serifu":"セリフをえらびましょう","oto2":"音を選ぶ練習（上級）","gojuonrec":"五十音れんしゅう（録音）","serifu2":"セリフをいいましょう（録音）","aisatsu":"挨拶語のトレーニング（録音）","bun":"文をつくろう（いつ・どこで・なにを／録音）","goso":"語想起タイムアタック（60秒・録音）","doushi2":"動詞の練習（上級）","meishirec":"名詞の練習（録音）","doushirec":"動詞の練習（録音）","onseki":"一文字を言おう（録音）","tango2":"2音のことばを言おう（録音）","aos":"音ごとの発声（録音）"}
+order = ["eawase", "onin", "oto2", "gojuon", "gojuonrec", "onseki", "tango2", "narabe", "narabe2", "nakama", "fusen", "setsumei", "goso", "kiku", "koshou", "meishi", "meishirec", "joshi", "doushi", "doushirec", "doushi2", "bun", "hassei", "aos", "serifu", "serifu2", "aisatsu"]
+labels = {"kiku":"聞いてえらぼう（聴覚的理解）","koshou":"絵の名前を言おう（呼称・録音）","hassei":"声を出そう（発声）","eawase":"絵合わせ","onin":"音を選ぶ練習（音韻選択課題）","gojuon":"50音ならべ","narabe":"ことば並べ替え（初級）","narabe2":"ことば並べ替え（上級）","nakama":"仲間えらび（カテゴリ）","fusen":"風船ことば","setsumei":"説明ことば","meishi":"名詞の練習（2語文）","joshi":"助詞の練習","doushi":"動詞の練習（動詞選択課題）","serifu":"セリフをえらびましょう","oto2":"音を選ぶ練習（上級）","gojuonrec":"五十音れんしゅう（録音）","serifu2":"セリフをいいましょう（録音）","aisatsu":"挨拶語のトレーニング（録音）","bun":"文をつくろう（いつ・どこで・なにを／録音）","goso":"語想起タイムアタック（60秒・録音）","doushi2":"動詞の練習（上級）","meishirec":"名詞の練習（録音）","doushirec":"動詞の練習（録音）","onseki":"一文字を言おう（録音）","tango2":"2音のことばを言おう（録音）","aos":"音ごとの発声（録音）"}
 FILE = {"onin":"oto"}
 blocks = []
 for k in order:
