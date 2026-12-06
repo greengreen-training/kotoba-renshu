@@ -156,4 +156,5 @@ const APP = {
     if (q.type === 'shape') return '形:' + (SHAPE_JP[q.target] || q.target);
     return '色:' + (COLOR_JP[q.target] || q.target);
   },
+  qType(q) { return q.type; },
 };

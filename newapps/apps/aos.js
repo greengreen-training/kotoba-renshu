@@ -56,6 +56,10 @@ function aosItems(st, snd) {
   return snd[st].map(w => ({ show: w, say: aosYomi(w), plain: aosPlain(w) }));
 }
 const AOS_ALL = AOS_DATA.flatMap(snd => AOS_STAGES.flatMap(([st]) => aosItems(st, snd).map(it => Object.assign(it, { st, snd: snd.key }))));
+/* 同じ 段階に 同じ ことばが 2つの 音で 出る とき（「水を 飲む」は ま行と ざ行）、あとの ほうに 音の 名前を 付けて 分ける。
+   宿題で 1問ずつ えらぶ とき・成績で 見分けられるように（さきの ほうは 名前を 変えないので、前に えらんだ 宿題は そのまま 出る） */
+(() => { const seen = new Set(); AOS_ALL.forEach(q => { const k = q.st + '\u0001' + q.plain;
+  if (seen.has(k)) q.label = q.plain + '（' + aosPlain(AOS_DATA.find(s => s.key === q.snd).name).replace(/（.*$/, '') + '）'; seen.add(k); }); })();
 const ASAY = {
   stage: q => `<div class="sw-wrap"><div class="sw-sub">${R(AOS_DATA.find(s => s.key === q.snd).name)}</div><div class="sw-big ${q.st === 'rep' || q.st === 'comb' ? 'word' : q.st === 'phrase' ? 'aos-p' : 'aos-w'}" lang="ja">${R(q.show)}</div></div>`,
   say: q => q.say,
@@ -80,5 +84,6 @@ const APP = Object.assign({}, SAYWORD_COMMON, {
       : q.st === 'phrase' ? '文[ぶん]を 声[こえ]に 出[だ]して 言[い]いましょう' : 'ことばを 声[こえ]に 出[だ]して 言[い]いましょう';
   },
   render(q, lv, api) { sayWordRender(ASAY, q, lv, api); },
-  itemLabel: q => q.plain,
+  itemLabel: q => q.label || q.plain,
+  qType: q => q.st,
 });

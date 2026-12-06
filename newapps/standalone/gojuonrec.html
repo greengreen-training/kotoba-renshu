@@ -179,7 +179,8 @@ const VROWS = new Map();   // ランダムで 作った 行（その場だけ）
 const row = id => ROWS.find(r => r.id === id) || VROWS.get(id);
 /* 職員が決めた行（宿題のお題）だけを出す。ランダム（rnd1・rnd2）も えらべる */
 const FIXT = (f => (f && Array.isArray(f.topics) ? f.topics.map(String) : []))(window.GG_FIX);
-const MYROWS = ROWS.filter(r => FIXT.includes(r.id));
+/* ord：職員が「えらんだ 順に」に した とき、えらんだ 順に ならべる */
+const MYROWS = window.GG_FIX && window.GG_FIX.ord === true ? FIXT.map(id => ROWS.find(r => r.id === id)).filter(Boolean) : ROWS.filter(r => FIXT.includes(r.id));
 const MYRND = RND.filter(x => FIXT.includes(x.id));
 const visible = () => { const cur = row(S.rowId), dan = !!(cur && cur.dan), base = MYROWS.length ? MYROWS : ROWS.filter(r => S.daku || !r.daku || r.dan); return base.filter(r => !!r.dan === dan); };
 /* ランダムの 元に する 行：決められた 行が あれば その中、なければ 清音（濁音を 出して いれば 濁音も）の 行 */

@@ -110,13 +110,15 @@ for k, m in APPS.items():
 # 風船ことば・説明ことば：色と文字だけそろえる＋成績をメニューへ渡す
 HOOK = {
  "fusen": """  /* グリーン・グリーン：成績をメニューへ渡す（個人用リンクのときは自動で送られる） */
-  try { const pr = PRESETS.find(p => p.band === band && p.n === n); window.parent.postMessage({ gg:'result', typeName:'', levelName:(pr ? pr.name + '（' : '（') + setLabel(band, n) + '）', score: ok.length, max: SET_SIZE,
+  try { const pr = PRESETS.find(p => p.band === band && p.n === n), ggPk = typeof GG_PICK !== 'undefined' && GG_PICK.length; window.parent.postMessage({ gg:'result', typeName:'', levelName: ggPk ? '宿題（指定 ' + SET_SIZE + '問）' : (pr ? pr.name + '（' : '（') + setLabel(band, n) + '）', score: ok.length, max: SET_SIZE,
+    qk: typeof ggQk === 'function' ? G.res.map(r => ggQk(r.it && r.it.target)) : [], pmiss: ggPk ? ggPickMiss : 0,
     marks: G.res.map(r => r.result === 'ok' ? '〇' : '×').join(''),
     items: G.res.map(r => ((r.it && r.it.target && r.it.target.text) || '') + (r.result === 'ok' ? '〇（' + Math.round(r.rt * 10) / 10 + '秒）' : r.result === 'late' ? '×（時間切れ）' : '×（' + Math.round(r.rt * 10) / 10 + '秒・えらんだ：' + ((r.chosen && (r.chosen.text || r.chosen.word)) || '') + '）')),
     sec: Math.round((Date.now() - G.startedAt) / 1000) }, '*'); } catch (e) {}
 """,
  "setsumei": """  /* グリーン・グリーン：成績をメニューへ渡す（個人用リンクのときは自動で送られる） */
-  try { const pr = PRESETS.find(p => p.band === cfg.band && p.n === cfg.n); window.parent.postMessage({ gg:'result', typeName: G.retry ? 'まちがえた問題の復習' : '', levelName:(pr ? pr.name + '（' : '（') + setLabel(cfg.band, cfg.n) + '）', score: s.ok, max: s.total,
+  try { const pr = PRESETS.find(p => p.band === cfg.band && p.n === cfg.n), ggPk = !G.retry && typeof GG_PICK !== 'undefined' && GG_PICK.length; window.parent.postMessage({ gg:'result', typeName: G.retry ? 'まちがえた問題の復習' : '', levelName: ggPk ? '宿題（指定 ' + s.total + '問）' : (pr ? pr.name + '（' : '（') + setLabel(cfg.band, cfg.n) + '）', score: s.ok, max: s.total,
+    qk: typeof ggQk === 'function' ? G.res.map(r => ggQk(r.it && r.it.target)) : [], pmiss: ggPk ? ggPickMiss : 0,
     marks: G.res.map(r => r.result === 'ok' ? '〇' : '×').join(''),
     items: G.res.map(r => ((r.it && r.it.target && (r.it.target.text || r.it.target.word)) || '') + (r.result === 'ok' ? '〇' : '×') + '（' + (typeof r.rt === 'number' ? Math.round(r.rt * 10) / 10 + '秒' : '') + (r.result !== 'ok' && r.chosen ? '・えらんだ：' + (r.chosen.text || r.chosen.word || '') : '') + '）'),
     sec: Math.round((Date.now() - G.startedAt) / 1000) }, '*'); } catch (e) {}

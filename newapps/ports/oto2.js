@@ -30,31 +30,40 @@ function pickBlanks(len, apart) {
   return pairs[randInt(pairs.length)];
 }
 
+/* 1問を 作る：空白（blanks：0から 数えた 場所）と 選択肢 */
+function o2Build(q, blanks, lv) {
+  const L = O2[lv] || O2.normal, morae = [...q.word];
+  const ans = [...new Set(blanks.map(i => morae[i]))];
+  const used = new Set(ans);
+  const take = (list, k) => { const got = []; for (const m of shuffle(list)) { if (got.length >= k) break; if (!used.has(m)) { used.add(m); got.push(m); } } return got; };
+  const simPool = [].concat(...ans.map(similar));
+  const n = Math.max(optN(L.n, ans.length + 1, 8), ans.length + 1);
+  const near = take(simPool, Math.min(L.sim, n - ans.length - 1));
+  const far = take(q.dist.concat(shuffle(simPool)), n - ans.length - near.length);
+  return Object.assign({}, q, { blanks, opts: shuffle(ans.concat(near, far)) });
+}
 const APP = {
   id:'gg.oto2',
   levelDesc(lv) { return { easy:'3文字[もじ]の ことば・はなれた 空白[くうはく]・6択', normal:'3〜4文字[もじ]・にた 音[おと]も まざる・6択', hard:'長[なが]い ことば・となり合[あ]う 空白[くうはく]も・8択' }[lv]; },
   make(lv) {
     const L = O2[lv];
-    return sample(ALLW.filter(L.pool), SET_SIZE).map(q => {
-      const morae = [...q.word], blanks = pickBlanks(morae.length, L.apart);
-      const ans = [...new Set(blanks.map(i => morae[i]))];
-      const used = new Set(ans);
-      const take = (list, k) => { const got = []; for (const m of shuffle(list)) { if (got.length >= k) break; if (!used.has(m)) { used.add(m); got.push(m); } } return got; };
-      const simPool = [].concat(...ans.map(similar));
-      const n = optN(L.n, ans.length + 1, 8);
-      const near = take(simPool, Math.min(L.sim, n - ans.length - 1));
-      const far = take(q.dist.concat(shuffle(simPool)), n - ans.length - near.length);
-      return Object.assign({}, q, { blanks, opts: shuffle(ans.concat(near, far)) });
-    });
+    return sample(ALLW.filter(L.pool), SET_SIZE).map(q => o2Build(q, pickBlanks([...q.word].length, L.apart), lv));
   },
-  instr() { return '？に 入[はい]る 音[おと]を 2つ えらんで ください'; },
+  /* 指定の 宿題：職員が 空白の 場所を 決めた とき（「b1.3」＝1文字目と 3文字目）。決めて いなければ いつもどおり おまかせ */
+  applySpec(q, sp, lv) {
+    const m = /^b([0-9.]+)$/.exec(sp || ''); if (!m) return null;
+    const len = [...q.word].length, bl = [...new Set(m[1].split('.').filter(Boolean).map(x => Number(x) - 1))].filter(i => i >= 0 && i < len).sort((a, b) => a - b);
+    if (!bl.length || bl.length >= len) return null;
+    return o2Build(q, bl, lv);
+  },
+  instr(q) { return '？に 入[はい]る 音[おと]を ' + ((q && q.blanks.length) || 2) + 'つ えらんで ください'; },
   render(q, lv, api) {
     const morae = [...q.word], left = q.blanks.slice();
     const ill = q.img ? `<img src="${q.img}" alt="">` : q.svg ? SVGS[q.svg] : `<span class="emo">${q.emoji}</span>`;
     $('stage').innerHTML = `<div class="stim"><div class="pic-card">${ill}</div><div class="kanji${q.kanji.length >= 3 ? ' long' : ''}">${q.kanji}</div></div>
       <div class="mora-row${morae.length >= 5 ? ' many' : ''}">${morae.map((m, i) =>
         q.blanks.includes(i) ? `<span class="mora blank-cell current" id="oc${i}">？</span>` : `<span class="mora">${m}</span>`).join('')}</div>
-      <p class="left-note" id="leftNote">${R('のこり')} <b>2</b></p>`;
+      <p class="left-note" id="leftNote">${R('のこり')} <b>${left.length}</b></p>`;
     const box = $('choices');
     box.dataset.n = q.opts.length;
     q.opts.forEach(o => {

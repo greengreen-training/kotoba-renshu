@@ -18,8 +18,12 @@ const PER = (() => {
     topics: Array.isArray(f.topics) ? f.topics.map(t => String(t)).filter(Boolean) : [],
     /* 利用者ごとの くわしい 設定（成績一覧の［詳細設定］）：答えられる回数（1＝1回だけ）・ヒント・制限時間（秒）・文字の大きさ */
     tries: Number(f.tries) === 1 ? 1 : 0, hint: f.hint === true, limit: [10, 20, 30, 45, 60].includes(lim) ? lim : 0, big: f.big === true,
-    /* 指定の 宿題：職員が 1問ずつ えらんだ 問題（「難しさ:種類:問題の名前の しるし」の 一覧。成績一覧の 組み立てで 作る 一覧と 同じ） */
-    pick: Array.isArray(f.pick) ? f.pick.map(String).filter(k => /^(easy|normal|hard):[A-Za-z0-9_-]{0,20}:[0-9a-z]{1,8}$/.test(k)).slice(0, 30) : [] };
+    /* 指定の 宿題：職員が 1問ずつ えらんだ 問題（「難しさ:種類:問題の名前の しるし」の 一覧。成績一覧の 組み立てで 作る 一覧と 同じ）。
+       pickx：1問ずつの 細かい 決め方（空白の 場所・カード など。'' は いつもどおり おまかせ） */
+    ...(pk => ({ pick: pk.map(p => p[0]), pickx: pk.map(p => p[1]) }))((Array.isArray(f.pick) ? f.pick : [])
+      .map((k, i) => [String(k), Array.isArray(f.pickx) ? String(f.pickx[i] == null ? '' : f.pickx[i]) : ''])
+      .filter(p => /^(easy|normal|hard):[A-Za-z0-9_-]{0,20}:[0-9a-z]{1,8}$/.test(p[0]))
+      .map(p => [p[0], /^[0-9A-Za-z.:_\-ぁ-ゖー]{0,40}$/.test(p[1]) ? p[1] : '']).slice(0, 30)) };
 })();
 /* 問題の 名前の しるし（FNV-1a。scripts/build_picks.js も この 計算を 使う） */
 function ggHash(s) { let h = 0x811c9dc5; s = String(s); for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); } return (h >>> 0).toString(36); }
@@ -145,18 +149,29 @@ function renderTitle() {
   }).join('');
 }
 
-/* 指定の 宿題：えらばれた 問題を、えらばれた 順に 作る（同じ 練習の 問題の 作り方を くり返して さがす） */
+/* 指定の 宿題：えらばれた 問題を、えらばれた 順に 作る（同じ 練習の 問題の 作り方を くり返して さがす）。
+   細かい 決め方（PER.pickx）が ある ときは、APP.fromSpec（その 決め方だけで 作る）か APP.applySpec（見つけた 問題を 決め方に 合わせる）を 使う。
+   見つからなかった 問題の 数は PICK_MISS（成績に 付けて 送る） */
+let PICK_MISS = 0;
 function pickQs() {
   const cache = {}, out = [], keep = curType;
-  PER.pick.forEach(k => {
-    const [lv, ty, h] = k.split(':'), c = cache[lv + ':' + ty] = cache[lv + ':' + ty] || { m: new Map(), n: 0 };
-    while (!c.m.has(h) && c.n < 300) {
-      c.n++; let qs = [];
-      try { if (APP.types) curType = ty || APP.types[0].key; qs = APP.make(lv, APP.types ? curType : null) || []; } catch (e) { c.n = 300; }
-      qs.forEach(q => { let l = ''; try { l = APP.itemLabel(q); } catch (e) {} const hh = ggHash(l); if (l && !c.m.has(hh)) c.m.set(hh, q); });
+  PER.pick.forEach((k, i) => {
+    const [lv, ty, h] = k.split(':'), sp = PER.pickx[i] || '';
+    if (APP.types) curType = ty || APP.types[0].key;
+    let q = null;
+    if (sp && APP.fromSpec) { try { q = APP.fromSpec(lv, ty || null, sp) || null; } catch (e) { q = null; } }
+    if (!q) {
+      const c = cache[lv + ':' + ty] = cache[lv + ':' + ty] || { m: new Map(), n: 0 };
+      while (!c.m.has(h) && c.n < 300) {
+        c.n++; let qs = [];
+        try { qs = APP.make(lv, APP.types ? curType : null) || []; } catch (e) { c.n = 300; }
+        qs.forEach(q2 => { let l = ''; try { l = APP.itemLabel(q2); } catch (e) {} const hh = ggHash(l); if (l && !c.m.has(hh)) c.m.set(hh, q2); });
+      }
+      q = c.m.get(h) ? JSON.parse(JSON.stringify(c.m.get(h))) : null;
+      if (q && sp && APP.applySpec) { try { q = APP.applySpec(q, sp, lv, ty || null) || q; } catch (e) {} }
     }
-    const q = c.m.get(h);
-    if (q) out.push(Object.assign(JSON.parse(JSON.stringify(q)), { _fk: { lv, type: ty || null } }));
+    if (q) out.push(Object.assign(q, { _fk: { lv, type: ty || null } }));
+    else PICK_MISS++;
   });
   curType = keep;
   return out;
@@ -317,6 +332,18 @@ function finish() {
 }
 
 /* 成績をメニュー（ことばの練習アプリ）へ渡す。個人用リンクで開いているときは、メニューが自動で送る */
+/* 1問の しるし「難しさ:種類:名前の しるし」（指定の 宿題の 一覧 PICKDEF と 同じ 形）。
+   成績に 付けて 送り、宿題・復習の 記録を ふだんの 難しさ・種類に 分けて 見られるように する。まぜるの ときは 問題の 種類（APP.qType） */
+function qKeyOf(q) {
+  let l = ''; try { l = APP.itemLabel ? String(APP.itemLabel(q, S) || '') : ''; } catch (e) {}
+  if (!l) return '';
+  let ty = '';
+  if (APP.types) {
+    ty = (q && q._fk && q._fk.type) || S.type || '';
+    if (ty === 'mix') { try { ty = APP.qType ? String(APP.qType(q) || '') : ''; } catch (e) { ty = ''; } }
+  }
+  return lvOf(q) + ':' + ty + ':' + ggHash(l);
+}
 function report(score, n) {
   const mk = r => r === 1 ? '〇' : r === 0.5 ? '△' : '×';
   try {
@@ -333,6 +360,8 @@ function report(score, n) {
         return String(l || ('問' + (i + 1))).replace(/[／]/g, '/') + mk(S.res[i]) + more;
       }),
       sec: Math.round((Date.now() - S.t0) / 1000),
+      qk: S.qs.map(q => { try { return qKeyOf(q); } catch (e) { return ''; } }),
+      pmiss: S.pick ? PICK_MISS : 0,
     }, '*');
   } catch (e) {}
 }

@@ -142,4 +142,5 @@ const APP = {
   reveal(q) { const b = $('blank'); b.innerHTML = R(q.a); b.classList.add('filled', 'reveal'); revealChoice(o => o === q.a); },
   answerText(q) { return `こたえは 「${q.a}」 です`; },
   itemLabel(q) { return P(q.s).replace('＠', '［' + P(q.a) + '］').replace(/ /g, ''); },
+  qType(q) { return q.k || 'use'; },
 };

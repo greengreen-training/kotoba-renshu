@@ -859,7 +859,7 @@ function source(id, fix, review) {
   /* 個人別メニューで決めた難しさ・しゅるい（GG_FIX）も知らせる */
   const fx = fix && (fix.lv || fix.type || (fix.topics && fix.topics.length) || fix.n || fix.opts != null || fix.tries || fix.hint || fix.limit || fix.big || (fix.pick && fix.pick.length))
     ? { lv: fix.lv || '', type: fix.type || '', topics: (fix.topics || []).slice(), n: fix.n || 0, opts: fix.opts == null ? null : fix.opts,
-        tries: fix.tries || 0, hint: !!fix.hint, limit: fix.limit || 0, big: !!fix.big, pick: (fix.pick || []).slice() } : null;
+        tries: fix.tries || 0, hint: !!fix.hint, limit: fix.limit || 0, big: !!fix.big, pick: (fix.pick || []).slice(), pickx: (fix.pickx || []).slice(), ord: !!fix.ord } : null;
   html = html.replace(/<head>/i, m => m + '<scr' + 'ipt>window.GG_USER=' + JSON.stringify(SEND.who() || '') + ';window.GG_FIX=' + JSON.stringify(fx) + ';window.GG_VOICE=' + (voiceOn(SEND.who()) ? 'true' : 'false') + ';window.GG_REVIEW=' + (review ? 'true' : 'false') + ';' + modelScript(id) + '</scr' + 'ipt>');
   /* 練習画面はいつも明るい配色にそろえる */
   html = html.replace(/<html(?=[\s>])/i, '<html data-theme="light"');
@@ -922,8 +922,14 @@ const PLAN = (() => {
       if ([10, 20, 30, 45, 60].includes(Number(x.limit))) it.limit = Number(x.limit);
       if (x.big === true) it.big = true;
       /* 指定の 宿題：職員が 1問ずつ えらんだ 問題（「難しさ:種類:しるし」） */
-      const pk = (Array.isArray(x.pick) ? x.pick : []).map(String).filter(k => /^(easy|normal|hard):[A-Za-z0-9_-]{0,20}:[0-9a-z]{1,8}$/.test(k)).slice(0, 30);
-      if (pk.length) { it.pick = pk; it.n = pk.length; }
+      /* pickx：1問ずつの 細かい 決め方（空白の 場所・カード など。'' は おまかせ）。pick と 同じ 順・同じ 数 */
+      const px = Array.isArray(x.pickx) ? x.pickx : [];
+      const pk = (Array.isArray(x.pick) ? x.pick : []).map((k, j) => [String(k), String(px[j] == null ? '' : px[j])])
+        .filter(p => /^(easy|normal|hard):[A-Za-z0-9_-]{0,20}:[0-9a-z]{1,8}$/.test(p[0])).slice(0, 30)
+        .map(p => [p[0], /^[0-9A-Za-z.:_\-ぁ-ゖー]{0,40}$/.test(p[1]) ? p[1] : '']);
+      if (pk.length) { it.pick = pk.map(p => p[0]); it.n = pk.length; if (pk.some(p => p[1])) it.pickx = pk.map(p => p[1]); }
+      /* ord：えらんだ お題を、えらんだ 順に 1つずつ 出す（語想起 など お題で 出す 練習） */
+      if (x.ord === true && it.topics) it.ord = true;
       out.push(it); cnt.push(Math.max(0, Math.floor(Number(d[i]) || 0)));
     });
     return { items: out, done: cnt };
@@ -990,7 +996,7 @@ function activePlan() { const id = SEND.who(); const p = id ? PLAN.get(id) : nul
 /* 名前のメモに「さん」などが付いていなければ「さん」を付ける */
 const honor = n => /(さん|様|さま|くん|君|ちゃん)$/.test(n) ? n : n + ' さん';
 const sameTopics = (a, b) => (a.topics || []).join('\n') === (b.topics || []).join('\n');
-const samePick = (a, b) => (a.pick || []).join(',') === (b.pick || []).join(',');
+const samePick = (a, b) => (a.pick || []).join(',') === (b.pick || []).join(',') && (a.pickx || []).join(',') === (b.pickx || []).join(',') && !a.ord === !b.ord;
 const sameFix = (a, b) => a.app === b.app && samePick(a, b) && (a.lv || '') === (b.lv || '') && (a.type || '') === (b.type || '') && sameTopics(a, b) && (a.n || 0) === (b.n || 0) && (a.opts == null ? -1 : a.opts) === (b.opts == null ? -1 : b.opts);
 function fixLabel(it) { if (it.pick && it.pick.length) return '宿題 ' + it.pick.length + '問'; return [it.type ? TYPENAME[it.app][it.type] : '', it.lv ? LVNAME[it.lv] : ''].filter(Boolean).join('・'); }
 /* お題のチップ：3つまでは名前、それより多いときは数 */
@@ -1303,6 +1309,9 @@ window.addEventListener('message', e => {
     marks: str(d.marks, 60),
     items: (Array.isArray(d.items) ? d.items : []).map(x => str(x, 80)).join('／').slice(0, 1800),
     sec: Number(d.sec) || 0,
+    /* 1問ごとの しるし（難しさ:種類:名前の しるし）。宿題・復習の 記録を 成績一覧で ふだんの 難しさ・種類に 分けるのに 使う（受け取り版8から 残る） */
+    /* pmiss：指定の 宿題で 見つからなかった 問題の 数（練習が 新しく なって なくなった 問題など） */
+    extra: (q => Object.assign(q.some(Boolean) ? { qk: q } : {}, d.pmiss > 0 ? { pmiss: Math.min(30, Math.floor(Number(d.pmiss)) || 0) } : {}))((Array.isArray(d.qk) ? d.qk : []).slice(0, 60).map(k => /^(easy|normal|hard):[A-Za-z0-9_-]{0,20}:[0-9a-z]{1,8}$/.test(String(k)) ? String(k) : '')),
   });
 });
 $('backBtn').addEventListener('click', requestLeave);

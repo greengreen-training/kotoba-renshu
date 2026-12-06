@@ -57,6 +57,18 @@ const APP = {
     }
     return qs;
   },
+  /* 指定の 宿題：職員が 作った 問題「w2-かさ」＝ 左から 3つめの 行（さ行。0から 数える）から 見せて、か・さ を あける。
+     見せる 行の 数は 難しさで 決まる（簡単 2・普通 3・難しい 5） */
+  fromSpec(lv, ty, sp) {
+    const m = /^w([0-9a-z])-([ぁ-ゖ]{1,10})$/.exec(sp || ''); if (!m) return null;
+    const L = GJ[lv] || GJ.normal, start = parseInt(m[1], 36);
+    if (!(start >= 0 && start + L.k <= GOJUON.length)) return null;
+    const ks = [...new Set([...m[2]])];
+    if (ks.some(k => !pos[k] || pos[k][0] < start || pos[k][0] >= start + L.k)) return null;
+    const blanks = ks.map(k => pos[k]).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    const ans = blanks.map(([c, r]) => GOJUON[c][r]);
+    return { start, k: L.k, blanks, ans, opts: shuffle(ans.concat(gjDistractors(lv, ans, start, L.k))) };
+  },
   instr(q) { return q.ans.length > 1 ? '？の マスに 入[はい]る 字[じ]を 右[みぎ]から じゅんに えらんで ください' : 'あいている マスに 入[はい]る 字[じ]を えらんで ください'; },
   render(q, lv, api) {
     let cur = 0;

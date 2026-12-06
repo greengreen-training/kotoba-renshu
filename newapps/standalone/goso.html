@@ -215,7 +215,8 @@ function startSet(lv) {
   const mine = MY.filter(o => o.type === curType).map(o => curType === 'cat' ? all.find(c => P(c.w) === o.w) : { type: 'onset', w: o.w }).filter(Boolean);
   const pool = mine.length ? mine : curType === 'cat' ? CATS[lv].map(c => ({ type: 'cat', w: c[0], ex: c[1] })) : ONSETS[lv].map(k => ({ type: 'onset', w: k }));
   const n = NFIX || N;
-  G = { type: curType, lv, items: (mine.length ? fillToN(mine, n) : shuffle(pool).slice(0, n)), i: 0, takes: [], t0: Date.now() };
+  /* ord：職員が「えらんだ 順に 1つずつ」に した とき、えらんだ お題を その 順に 1回ずつ */
+  G = { type: curType, lv, items: (mine.length ? (GGF.ord === true ? mine.slice(0, 30) : fillToN(mine, n)) : shuffle(pool).slice(0, n)), i: 0, takes: [], t0: Date.now() };
   show('play'); renderOdai();
 }
 

@@ -16,8 +16,10 @@ FIXED = r"""<style>.gg-fixed #openSettings,.gg-fixed #levels .level[aria-pressed
 <script>
 /* グリーン・グリーン：個人別メニューで決めた難しさで、すぐに始める（結果の「設定を変える」は「メニューへ もどる」に） */
 (function () {
-  var F = window.GG_FIX; if (!F || !F.lv) return;
-  var b = document.getElementById('lv-' + F.lv), s = document.getElementById('startBtn'); if (!b || !s) return;
+  var F = window.GG_FIX; if (!F) return;
+  /* 指定の 宿題で 難しさを 決めて いない ときは、はじめの 問題の 難しさ */
+  var lv = F.lv || (Array.isArray(F.pick) && F.pick.length ? String(F.pick[0]).split(':')[0] : ''); if (!lv) return;
+  var b = document.getElementById('lv-' + lv), s = document.getElementById('startBtn'); if (!b || !s) return;
   document.documentElement.classList.add('gg-fixed');
   b.click();
   /* 職員が決めた選択肢の数（2・3・4・6択） */
@@ -84,6 +86,36 @@ FUSEN = [
   ("      G.el += dt;\n", "      G.el += dt; ggCd(Math.ceil(TIME_LIMIT - G.el));\n"),
   ("function quit() {\n", "function quit() {\n  ggCd(0); ggBig('');\n"),
 ]
+PICK_JS = r"""/* グリーン・グリーン：指定の 宿題（職員が 1問ずつ えらんだ ことば）。しるしは 元の 表記の ggHash（成績一覧の 一覧と 同じ）。
+   難しさ（頻度帯）は ことばごとに ちがって よい。選択肢は いつもどおり、えらんだ 難しさの ことばから */
+function ggHash(s) { let h = 0x811c9dc5; s = String(s); for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); } return (h >>> 0).toString(36); }
+const GG_LVB = {1: 'easy', 2: 'normal', 3: 'hard'};
+const GG_PICK = (function () { var F = window.GG_FIX; return F && Array.isArray(F.pick) ? F.pick.map(String).filter(function (k) { return /^(easy|normal|hard):[A-Za-z0-9_-]{0,20}:[0-9a-z]{1,8}$/.test(k); }).slice(0, 30) : []; })();
+let ggPickMiss = 0;
+function ggPickT() {
+  if (!GG_PICK.length) return null;
+  const all = words().filter(w => w.text);
+  const out = GG_PICK.map(k => { const hh = k.split(':')[2]; return all.find(w => ggHash(w.base) === hh); });
+  ggPickMiss = out.filter(x => !x).length;
+  return out.some(Boolean) ? out.filter(Boolean) : null;
+}
+/* 1問の しるし（成績に 付けて 送る。宿題・復習の 記録を 成績一覧で 難しさごとに 分けるのに 使う） */
+function ggQk(t) { if (!t) return ''; const b = BASE.find(x => x.text === (t.base || t.text)); return (GG_LVB[(b || t).band] || 'normal') + '::' + ggHash(t.base || t.text); }
+/* たしかめ用（テスト）：いまの 問題の ことば・数・しるし */
+window.ggPeek = () => ({ t: G.items.map(it => it.target.text), set: SET_SIZE, opt: G.items.map(it => it.options.length), qk: G.items.map(it => ggQk(it.target)) });
+"""
+PICK_SUB = {
+ "fusen": [
+  ("  const need = Math.max(SET_SIZE, n);\n", "  const ggT = ggPickT(); if (ggT) SET_SIZE = ggT.length;\n  const need = ggT ? n : Math.max(SET_SIZE, n);\n"),
+  ("  const targets = shuffle(pool).slice(0, SET_SIZE), off = Math.floor(Math.random() * BALLOON_COLORS.length);\n  G.items = targets.map((t, i) => ({ target: t, options: shuffle([t, ...shuffle(pool.filter(w => w.id !== t.id)).slice(0, n - 1)]), color: BALLOON_COLORS[(off + i) % BALLOON_COLORS.length] }));",
+   "  const targets = ggT || shuffle(pool).slice(0, SET_SIZE), off = Math.floor(Math.random() * BALLOON_COLORS.length);\n  G.items = targets.map((t, i) => ({ target: t, options: shuffle([t, ...shuffle(pool.filter(w => w.id !== t.id && w.text !== t.text)).slice(0, n - 1)]), color: BALLOON_COLORS[(off + i) % BALLOON_COLORS.length] }));"),
+ ],
+ "setsumei": [
+  ("    if (pool.length < SET_SIZE || all.length < n) {", "    const ggT = ggPickT(); if (ggT) SET_SIZE = ggT.length;\n    if ((!ggT && pool.length < SET_SIZE) || all.length < n) {"),
+  ("    items = shuffle(pool).slice(0, SET_SIZE).map(t => ({target: t, options: pickOptions(t, all, n, dist)}));",
+   "    items = (ggT || shuffle(pool).slice(0, SET_SIZE)).map(t => ({target: t, options: pickOptions(t, all, n, dist)}));"),
+ ],
+}
 for k in ["fusen", "setsumei"]:
     h = rd(f"{OUT}/{k}.html")
     assert 'id="gg-theme"' in h and "GG_FIX" not in h, k
@@ -91,8 +123,11 @@ for k in ["fusen", "setsumei"]:
         for a, b in FUSEN: h = sub1(h, a, b, k)
         h = sub1(h, '</style>\n</body>', BIG_CSS + '</style>\n</body>', k)
     h = sub1(h, '</body>', FIXED + '</body>', k)
-    # 問題数：職員が人ごとに決めたとき（GG_FIX.n）はその数
-    h = sub1(h, 'const SET_SIZE = 10;', 'const SET_SIZE = (function () { var f = window.GG_FIX, n = f && Math.floor(Number(f.n)); return n >= 1 && n <= 30 ? n : 10; })();', k)
+    # 問題数：職員が人ごとに決めたとき（GG_FIX.n）はその数（指定の 宿題では 見つかった ことばの 数に する）
+    h = sub1(h, 'const SET_SIZE = 10;', 'let SET_SIZE = (function () { var f = window.GG_FIX, n = f && Math.floor(Number(f.n)); return n >= 1 && n <= 30 ? n : 10; })();', k)
+    # 指定の 宿題：職員が 1問ずつ えらんだ ことばを、えらんだ 順に 出す
+    h = sub1(h, 'function startSet(', PICK_JS + 'function startSet(', k)
+    for a, b in PICK_SUB[k]: h = sub1(h, a, b, k)
     wr(f"{OUT}/{k}.html", h); print(k, "+extra", len(h.encode()))
 
 # ---------- 五十音れんしゅう（録音）：元は Claude のページ専用だったので、端末の中に録音を残す形で作り直したもの ----------
@@ -108,7 +143,7 @@ AIS = [
   ("    STAGES.forEach(stage => {\n", "    ggStages().forEach(stage => {\n"),
   ("    const randomIndex = Math.floor(Math.random() * STAGES.length);\n    const randomStage = STAGES[randomIndex];",
    "    const ggS = ggStages(), randomIndex = Math.floor(Math.random() * ggS.length);\n    const randomStage = ggS[randomIndex];"),
-  ("  // --- アプリケーションの状態変数 ---\n", "  // --- アプリケーションの状態変数 ---\n  const ggStages = () => { const f = window.GG_FIX, t = f && Array.isArray(f.topics) ? f.topics.map(String) : []; const s = STAGES.filter(x => t.indexOf(x.id) >= 0); return s.length ? s : STAGES; };\n"),
+  ("  // --- アプリケーションの状態変数 ---\n", "  // --- アプリケーションの状態変数 ---\n  const ggStages = () => { const f = window.GG_FIX, t = f && Array.isArray(f.topics) ? f.topics.map(String) : []; const s = f && f.ord === true ? t.map(id => STAGES.find(x => x.id === id)).filter(Boolean) : STAGES.filter(x => t.indexOf(x.id) >= 0); return s.length ? s : STAGES; };\n"),
   ("""  <script src="audio_data.js" onerror="console.log('audio_data.js not found, using live TTS.')"></script>\n""", ""),
   ('<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700;900&family=Zen+Maru+Gothic:wght@500;700;900&family=Outfit:wght@400;700;900&display=swap" rel="stylesheet">', FONTS),
   # 元の絵のうち hana_e1（ご飯の場面）は生成に失敗した絵（黒板に英語の文字）なので使わず、描いた絵（SVG）にもどす

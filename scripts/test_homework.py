@@ -121,7 +121,7 @@ try:
                 up.wait_for_timeout(500)
             return fx, frame
         fx, frame = run("goso", {"typeName": "カテゴリ", "levelName": "簡単", "score": 2, "max": 0, "items": ["魚", "野菜"]})
-        check("アプリ：語想起に渡す設定", fx == {"lv": "easy", "type": "cat", "topics": ["cat:魚", "cat:野菜"], "n": 2, "opts": None, "tries": 0, "hint": False, "limit": 0, "big": False, "pick": []}, fx)
+        check("アプリ：語想起に渡す設定", fx == {"lv": "easy", "type": "cat", "topics": ["cat:魚", "cat:野菜"], "n": 2, "opts": None, "tries": 0, "hint": False, "limit": 0, "big": False, "pick": [], "pickx": [], "ord": False}, fx)
         check("アプリ：1回目を数える", "1 / 3回" in up.inner_text("#planBox"), up.inner_text("#planBox")[:400])
         fx, frame = run("narabe", {"typeName": "", "levelName": "難しい", "score": 1.5, "max": 2, "marks": "〇×", "items": ["ねこ〇（2.1秒）", "うさぎ×（5.3秒・えらんだ：さ、う）"]}, close=False)
         q0 = frame.evaluate("S && S.qs ? S.qs.every(q => q.tiles.length === q.word.length) : null")

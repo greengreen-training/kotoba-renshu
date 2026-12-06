@@ -32,41 +32,56 @@ const NK = {
   hard:  { n:9, t:4, near:3, pics:false, cats:Object.keys(CATS) },
 };
 
+/* 1問を 作る（c：お題の 仲間）。tg：職員が 決めた 仲間の カード、fixed：決めた まちがいの カード（足りない ぶんは いつもどおり 足す） */
+function nkBuild(c, lv, tg, fixed) {
+  const L0 = NK[lv] || NK.normal, n = optN(L0.n, 4, 10);
+  const t = tg ? Math.min(tg.length, n - 1) : Math.min(L0.t, n - 2), L = Object.assign({}, L0, { n, t, near: Math.min(L0.near, n - t) });   // 仲間（正答）は カードの数より2つ以上 少なく
+  const C = CATS[c];
+  const targets = tg ? tg.slice(0, t) : sample(C.items, L.t);
+  const skip = new Set([c].concat(NOT_WITH[c] || []));
+  const usable = it => !(it[2] && it[2].includes(c));
+  const near = [], far = [];
+  for (const k of Object.keys(CATS)) {
+    if (skip.has(k)) continue;
+    const isNear = C.near.includes(k);
+    if (lv === 'easy' && CATS[k].fam === C.fam) continue;      // 簡単はまったくちがう仲間だけ
+    CATS[k].items.filter(usable).forEach(it => (isNear ? near : far).push(it));
+  }
+  const ds = (fixed || []).filter(it => !targets.some(x => P(x[1]) === P(it[1]))).slice(0, L.n - L.t);
+  ds.push(...sample(near.filter(it => !ds.includes(it) && !targets.some(x => P(x[1]) === P(it[1]))), Math.max(0, Math.min(L.near, L.n - L.t) - ds.length)));
+  /* 遠い仲間は、なるべくちがう仲間から1つずつ */
+  const farByCat = shuffle(far);
+  const seenCat = new Set();
+  for (const it of farByCat) {
+    if (ds.length >= L.n - L.t) break;
+    const k = Object.keys(CATS).find(x => CATS[x].items.includes(it));
+    if (seenCat.has(k) || ds.concat(targets).some(x => P(x[1]) === P(it[1]))) continue;
+    seenCat.add(k); ds.push(it);
+  }
+  for (const it of farByCat) { if (ds.length >= L.n - L.t) break; if (!ds.includes(it) && !ds.concat(targets).some(x => P(x[1]) === P(it[1]))) ds.push(it); }
+  const cards = shuffle(targets.map(it => ({ it, hit:true })).concat(ds.map(it => ({ it, hit:false }))));
+  return { c, cards, pics: L.pics };
+}
 const APP = {
   id:'gg.nakama',
   levelDesc(lv) {
     return { easy:'絵[え]と ことば・6まいから 3つ', normal:'絵[え]と ことば・8まいから 4つ・にた 仲間[なかま]も まざる', hard:'ことばだけ・9まいから 4つ・にた 仲間[なかま]も まざる' }[lv];
   },
   make(lv) {
-    const L0 = NK[lv], n = optN(L0.n, 4, 10);
-    const t = Math.min(L0.t, n - 2), L = Object.assign({}, L0, { n, t, near: Math.min(L0.near, n - t) });   // 仲間（正答）は カードの数より2つ以上 少なく
     const mine = topicPool(Object.keys(CATS), k => k);
-    return (mine ? fillTo(mine, SET_SIZE) : sample(L.cats, SET_SIZE)).map(c => {
-      const C = CATS[c];
-      const targets = sample(C.items, L.t);
-      const skip = new Set([c].concat(NOT_WITH[c] || []));
-      const usable = it => !(it[2] && it[2].includes(c));
-      const near = [], far = [];
-      for (const k of Object.keys(CATS)) {
-        if (skip.has(k)) continue;
-        const isNear = C.near.includes(k);
-        if (lv === 'easy' && CATS[k].fam === C.fam) continue;      // 簡単はまったくちがう仲間だけ
-        CATS[k].items.filter(usable).forEach(it => (isNear ? near : far).push(it));
-      }
-      const ds = sample(near, Math.min(L.near, near.length));
-      /* 遠い仲間は、なるべくちがう仲間から1つずつ */
-      const farByCat = shuffle(far);
-      const seenCat = new Set();
-      for (const it of farByCat) {
-        if (ds.length >= L.n - L.t) break;
-        const k = Object.keys(CATS).find(x => CATS[x].items.includes(it));
-        if (seenCat.has(k) || ds.concat(targets).some(x => P(x[1]) === P(it[1]))) continue;
-        seenCat.add(k); ds.push(it);
-      }
-      for (const it of farByCat) { if (ds.length >= L.n - L.t) break; if (!ds.includes(it) && !ds.concat(targets).some(x => P(x[1]) === P(it[1]))) ds.push(it); }
-      const cards = shuffle(targets.map(it => ({ it, hit:true })).concat(ds.map(it => ({ it, hit:false }))));
-      return { c, cards, pics: L.pics };
-    });
+    return (mine ? fillTo(mine, SET_SIZE) : sample(NK[lv].cats, SET_SIZE)).map(c => nkBuild(c, lv));
+  },
+  /* 指定の 宿題：職員が カードを 決めた とき「t03a-5a7b」
+     t の あと：お題の 仲間の カード（仲間の 中の 番号。0〜9・a〜z）。- の あと：まちがいの カード（仲間の 番号＋カードの 番号 の 2字ずつ）。
+     決めて いない ところは いつもどおり おまかせ */
+  applySpec(q, sp, lv) {
+    const m = /^t([0-9a-z]*)(?:-([0-9a-z]*))?$/.exec(sp || ''); if (!m || !CATS[q.c]) return null;
+    const C = CATS[q.c], ks = Object.keys(CATS);
+    const tg = [...new Set([...m[1]].map(x => parseInt(x, 36)))].map(i => C.items[i]).filter(Boolean);
+    const ds = [];
+    for (let j = 0; j + 1 < (m[2] || '').length; j += 2) { const k = ks[parseInt(m[2][j], 36)], it = k && k !== q.c && CATS[k].items[parseInt(m[2][j + 1], 36)]; if (it && !ds.includes(it)) ds.push(it); }
+    if (!tg.length && !ds.length) return null;
+    return nkBuild(q.c, lv, tg.length ? tg : null, ds);
   },
   instr() { return 'お題[だい]の 仲間[なかま]を ぜんぶ えらんで ください'; },
   render(q, lv, api) {

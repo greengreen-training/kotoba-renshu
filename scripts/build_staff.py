@@ -12,9 +12,12 @@ topics=subprocess.run(["node",f"{ROOT}/scripts/extract_topics.js"],check=True,ca
 json.loads(topics)
 assert tpl.count("/*@@TOPICS@@*/{}")==1
 tpl=tpl.replace("/*@@TOPICS@@*/{}",topics.replace("</","<\\/"))
-picks=subprocess.run(["node",f"{ROOT}/scripts/build_picks.js"],check=True,capture_output=True,text=True).stdout
-assert tpl.count("/*@@PICKS@@*/{}")==1
-tpl=tpl.replace("/*@@PICKS@@*/{}",picks.replace("</","<\\/"))
+pk=json.loads(subprocess.run(["node",f"{ROOT}/scripts/build_picks.js"],check=True,capture_output=True,text=True).stdout)
+assert tpl.count("/*@@PICKS@@*/{}")==1 and tpl.count("/*@@QTYPES@@*/{}")==1
+tpl=tpl.replace("/*@@PICKS@@*/{}",json.dumps(pk["picks"],ensure_ascii=False).replace("</","<\\/"))
+tpl=tpl.replace("/*@@QTYPES@@*/{}",json.dumps(pk["types"],ensure_ascii=False).replace("</","<\\/"))
+assert tpl.count("/*@@PICKSPEC@@*/{}")==1
+tpl=tpl.replace("/*@@PICKSPEC@@*/{}",json.dumps(pk["spec"],ensure_ascii=False).replace("</","<\\/"))
 aosdef=subprocess.run(["node",f"{ROOT}/scripts/extract_aos.js"],check=True,capture_output=True,text=True).stdout
 assert tpl.count("/*@@AOS@@*/[]")==1
 tpl=tpl.replace("/*@@AOS@@*/[]",aosdef.replace("</","<\\/"))
