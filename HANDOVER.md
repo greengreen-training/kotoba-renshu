@@ -315,6 +315,12 @@ bash scripts/publish.sh ../kotoba-pages "変更の説明"   # main に入れて�
   - 直し方：`appsscript.json`（プロジェクトの設定で「マニフェストを表示」）に `"oauthScopes": ["https://www.googleapis.com/auth/spreadsheets", "https://www.googleapis.com/auth/drive"]` を足す → ドライブに書きこむ関数（例：フォルダを作ってゴミ箱に入れる `kyokaTest`）を［実行］して「表示・編集・作成・削除」を許可 → 「デプロイを管理」→ 鉛筆 →「新バージョン」。
   - 確かめ方：「声も送る」の人の番号で、1秒の無音の録音を `action:'audio'` で POST すると、返事に `"ok":true` か、エラーの文がそのまま出る（ためしたものは、ドライブと「録音」シートから消してもらう）。
 
+- **挨拶語の 場面を 8 → 17 に（2026-12-06）**：一日・別れ（寝る前＝おやすみなさい／帰りの時間＝さようなら）、職場・人づきあい（仕事のあと＝お疲れさまです／久しぶりの再会＝お久しぶりです・お元気ですか）、お願い・おわび・お礼（お店で＝すみません〈店員さんを呼ぶ〉／失敗したとき＝ごめんなさい／お客さん＝どうぞ／落とし物＝ありがとうございます）、お祝い（誕生日会＝おめでとうございます）。`src/aisatsu.html` の `STAGES` の後ろ。id は bedtime・goodbye・work・reunion・shop・sorry・offer・thanks・celebrate（成績一覧のお題は `extract_topics.js` が自動で拾う）。場面の題名は 練習中の画面の上に出るので、答えのことばを 書かない。
+  - 絵：新しい絵は **人の出ない「共用の絵」**（どの主人公でも `images/hana_○○.webp`。`SCENE_IMG_SHARED`）。b1・s1・w1・r1・c1・a2 は AI の絵（Hugging Face の Z-Image-Turbo。今の絵と同じ絵柄の指示文）、p1・k1・k2・o1・o2 は SVG で描いて webp にしたもの（`tools/aisatsu_scenes/make.py`、`python3 tools/aisatsu_scenes/make.py o1` のように1つだけでも）。主人公が出るコマは 今ある絵の使い回し（t2・n1・e3・g1）。
+  - 主人公ごとの絵が 一部の人にしか ないときは `SCENE_IMG_ONLY`（今は hana の b2〈あくびをする絵〉だけ）と `SCENE_FALLBACK`（ない人・読めないときは 共用の絵 b1 を出す）。あとで 4人分の絵ができたら、ファイルを `src/aisatsu_images/` に入れて `SCENE_IMG_ONLY` から `SCENE_IMG_ALL` へ 移す。
+  - AI の絵を ふやすときの注意：Hugging Face の無料の GPU は 1日の 回数に 上限がある（2026-12-06 は 10枚ほどで 止まった）。「割れる」などの ことばを 入れると 安全の しかけで 黒板の絵（英語の文字）に なる（hana_e1 が それ）。
+  - テスト：`scripts/test_aisatsu.py`（4人の主人公 × 全部のコマで 絵が 読めるか、2つのことばの場面を 最後まで進めて 成績が 渡るか）。`test_hw_apps.py` の「aisatsu all」は 17。
+
 ---
 
 ## 8. 経緯（短く）
@@ -331,3 +337,4 @@ bash scripts/publish.sh ../kotoba-pages "変更の説明"   # main に入れて�
 - 2026-12-06：新しい練習「聞いてえらぼう」（聴覚的理解）と「絵の名前を言おう」（呼称・ヒントの段階つき）。
 - 2026-12-06：ことばの RPG「ことのはクエスト」（game.html。40代向けの レトロ風）。
 - 2026-12-06 夜：書字の 練習「字を書こう」。ことのはクエストに 自動セーブ（データ3つ・戦いの とちゅうから）と 見た目の 改良。
+- 2026-12-06 夜：挨拶語の 場面を ふやした（おやすみなさい・さようなら・お疲れさまです・お久しぶりです・お元気ですか・すみません・ごめんなさい・どうぞ・ありがとうございます・おめでとうございます）。

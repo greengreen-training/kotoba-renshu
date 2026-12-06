@@ -2336,6 +2336,179 @@ var SCENES = (function () {
           ]
         }
       ]
+    },
+    // ===== ここから追加の場面（2026-12）：一日・別れ／職場・人づきあい／お願い・おわび・お礼／お祝い =====
+    // 新しい絵は 人の出ない「共用の絵」（どの主人公でも同じ）と、いまある主人公の絵の 使い回し。
+    {
+      id: "bedtime",
+      emoji: "🛏️",
+      title: "寝る前",
+      titleRuby: "<ruby>寝<rt>ね</rt></ruby>る <ruby>前<rt>まえ</rt></ruby>",
+      steps: [
+        {
+          targetWord: "おやすみなさい",
+          targetLabel: "寝る 前の あいさつ",
+          fallbackBg: "linear-gradient(to bottom, #1e293b, #334155)",
+          frames: [
+            { scene: "b1", caption: "<ruby>夜<rt>よる</rt></ruby>も おそく なりました", voiceText: "よるも おそく なりました" },
+            { scene: "b2", caption: "ねむく なって きました", voiceText: "ねむく なって きました" },
+            { scene: "b2", caption: "<ruby>家族<rt>かぞく</rt></ruby>より <ruby>先<rt>さき</rt></ruby>に <ruby>寝<rt>ね</rt></ruby>ます", voiceText: "かぞくより さきに ねます" }
+          ]
+        }
+      ]
+    },
+    {
+      id: "goodbye",
+      emoji: "🚐",
+      title: "帰りの時間",
+      titleRuby: "<ruby>帰<rt>かえ</rt></ruby>りの <ruby>時間<rt>じかん</rt></ruby>",
+      steps: [
+        {
+          targetWord: "さようなら",
+          targetLabel: "別れる ときの あいさつ",
+          fallbackBg: "linear-gradient(to bottom, #fed7aa, #fde68a)",
+          frames: [
+            { scene: "s1", caption: "デイサービスが おわりました", voiceText: "デイサービスが おわりました" },
+            { scene: "s1", caption: "おむかえの <ruby>車<rt>くるま</rt></ruby>が <ruby>来<rt>き</rt></ruby>ました", voiceText: "おむかえの くるまが きました" },
+            { scene: "t2", caption: "スタッフさんが <ruby>見送<rt>みおく</rt></ruby>って くれます", voiceText: "スタッフさんが みおくって くれます" }
+          ]
+        }
+      ]
+    },
+    {
+      id: "work",
+      emoji: "💼",
+      title: "仕事のあと",
+      titleRuby: "<ruby>仕事<rt>しごと</rt></ruby>の あと",
+      steps: [
+        {
+          targetWord: "お疲れさまです",
+          targetLabel: "仕事の あとの あいさつ",
+          fallbackBg: "linear-gradient(to bottom, #fdba74, #fef3c7)",
+          frames: [
+            { scene: "w1", caption: "<ruby>夕方<rt>ゆうがた</rt></ruby>に なりました", voiceText: "ゆうがたに なりました" },
+            { scene: "w1", caption: "きょうの <ruby>仕事<rt>しごと</rt></ruby>が おわりました", voiceText: "きょうの しごとが おわりました" },
+            { scene: "w1", caption: "いっしょに <ruby>働<rt>はたら</rt></ruby>いた <ruby>人<rt>ひと</rt></ruby>に <ruby>声<rt>こえ</rt></ruby>を かけます", voiceText: "いっしょに はたらいた ひとに こえを かけます" }
+          ]
+        }
+      ]
+    },
+    {
+      id: "reunion",
+      emoji: "😊",
+      title: "久しぶりの再会",
+      titleRuby: "<ruby>久<rt>ひさ</rt></ruby>しぶりの <ruby>再会<rt>さいかい</rt></ruby>",
+      steps: [
+        {
+          targetWord: "お久しぶりです",
+          targetLabel: "久しぶりに 会った ときの あいさつ",
+          fallbackBg: "linear-gradient(to bottom, #e0f2fe, #f0fdf4)",
+          frames: [
+            { scene: "n1", caption: "<ruby>町<rt>まち</rt></ruby>を <ruby>歩<rt>ある</rt></ruby>いて います", voiceText: "まちを あるいて います" },
+            { scene: "r1", caption: "どこかで <ruby>見<rt>み</rt></ruby>た <ruby>人<rt>ひと</rt></ruby>が います", voiceText: "どこかで みた ひとが います" },
+            { scene: "r1", caption: "<ruby>昔<rt>むかし</rt></ruby>の <ruby>友<rt>とも</rt></ruby>だちです。ずっと <ruby>会<rt>あ</rt></ruby>って いませんでした", voiceText: "むかしの ともだちです。ずっと あって いませんでした" }
+          ]
+        },
+        {
+          targetWord: "お元気ですか",
+          targetLabel: "相手の ようすを たずねる ことば",
+          fallbackBg: "linear-gradient(to bottom, #e0f2fe, #fef9c3)",
+          frames: [
+            { scene: "r1", caption: "<ruby>友<rt>とも</rt></ruby>だちと あいさつを しました", voiceText: "ともだちと あいさつを しました" },
+            { scene: "r1", caption: "<ruby>友<rt>とも</rt></ruby>だちの ようすが <ruby>気<rt>き</rt></ruby>に なります", voiceText: "ともだちの ようすが きに なります" }
+          ]
+        }
+      ]
+    },
+    {
+      id: "shop",
+      emoji: "🍽️",
+      title: "お店で",
+      titleRuby: "お<ruby>店<rt>みせ</rt></ruby>で",
+      steps: [
+        {
+          targetWord: "すみません",
+          targetLabel: "店員さんを 呼ぶ ことば",
+          fallbackBg: "linear-gradient(to bottom, #fef3c7, #ffedd5)",
+          frames: [
+            { scene: "c1", caption: "<ruby>食堂<rt>しょくどう</rt></ruby>で メニューを <ruby>見<rt>み</rt></ruby>て います", voiceText: "しょくどうで メニューを みて います" },
+            { scene: "c1", caption: "<ruby>食<rt>た</rt></ruby>べたい ものが <ruby>決<rt>き</rt></ruby>まりました", voiceText: "たべたい ものが きまりました" },
+            { scene: "c1", caption: "<ruby>店員<rt>てんいん</rt></ruby>さんを <ruby>呼<rt>よ</rt></ruby>びます。<ruby>手<rt>て</rt></ruby>を あげて…", voiceText: "てんいんさんを よびます。てを あげて" }
+          ]
+        }
+      ]
+    },
+    {
+      id: "sorry",
+      emoji: "💦",
+      title: "失敗したとき",
+      titleRuby: "<ruby>失敗<rt>しっぱい</rt></ruby>した とき",
+      steps: [
+        {
+          targetWord: "ごめんなさい",
+          targetLabel: "あやまる ことば",
+          fallbackBg: "linear-gradient(to bottom, #fef3c7, #fee2e2)",
+          frames: [
+            { scene: "e3", caption: "<ruby>家族<rt>かぞく</rt></ruby>と ごはんを <ruby>食<rt>た</rt></ruby>べて います", voiceText: "かぞくと ごはんを たべて います" },
+            { scene: "a2", caption: "あっ！ <ruby>家族<rt>かぞく</rt></ruby>の コップを たおして しまいました", voiceText: "あっ。かぞくの コップを たおして しまいました" },
+            { scene: "a2", caption: "お<ruby>茶<rt>ちゃ</rt></ruby>が こぼれました。<ruby>家族<rt>かぞく</rt></ruby>に ひとこと", voiceText: "おちゃが こぼれました。かぞくに ひとこと" }
+          ]
+        }
+      ]
+    },
+    {
+      id: "offer",
+      emoji: "🍵",
+      title: "お客さん",
+      titleRuby: "お<ruby>客<rt>きゃく</rt></ruby>さん",
+      steps: [
+        {
+          targetWord: "どうぞ",
+          targetLabel: "人に すすめる ことば",
+          fallbackBg: "linear-gradient(to bottom, #ecfccb, #fef9c3)",
+          frames: [
+            { scene: "g1", caption: "ご<ruby>近所<rt>きんじょ</rt></ruby>さんが <ruby>遊<rt>あそ</rt></ruby>びに <ruby>来<rt>き</rt></ruby>ました", voiceText: "ごきんじょさんが あそびに きました" },
+            { scene: "p1", caption: "お<ruby>茶<rt>ちゃ</rt></ruby>と おかしを <ruby>用意<rt>ようい</rt></ruby>しました", voiceText: "おちゃと おかしを よういしました" },
+            { scene: "p1", caption: "ご<ruby>近所<rt>きんじょ</rt></ruby>さんに すすめます", voiceText: "ごきんじょさんに すすめます" }
+          ]
+        }
+      ]
+    },
+    {
+      id: "thanks",
+      emoji: "🙏",
+      title: "落とし物",
+      titleRuby: "<ruby>落<rt>お</rt></ruby>とし<ruby>物<rt>もの</rt></ruby>",
+      steps: [
+        {
+          targetWord: "ありがとうございます",
+          targetLabel: "ていねいな お礼の ことば",
+          fallbackBg: "linear-gradient(to bottom, #e0f2fe, #f1f5f9)",
+          frames: [
+            { scene: "n1", caption: "<ruby>道<rt>みち</rt></ruby>を <ruby>歩<rt>ある</rt></ruby>いて います", voiceText: "みちを あるいて います" },
+            { scene: "k1", caption: "ポケットから ハンカチが <ruby>落<rt>お</rt></ruby>ちました", voiceText: "ポケットから ハンカチが おちました" },
+            { scene: "k2", caption: "<ruby>知<rt>し</rt></ruby>らない <ruby>人<rt>ひと</rt></ruby>が <ruby>拾<rt>ひろ</rt></ruby>って くれました", voiceText: "しらない ひとが ひろって くれました" }
+          ]
+        }
+      ]
+    },
+    {
+      id: "celebrate",
+      emoji: "🎂",
+      title: "誕生日会",
+      titleRuby: "<ruby>誕生日会<rt>たんじょうびかい</rt></ruby>",
+      steps: [
+        {
+          targetWord: "おめでとうございます",
+          targetLabel: "お祝いの ことば",
+          fallbackBg: "linear-gradient(to bottom, #fce7f3, #fef9c3)",
+          frames: [
+            { scene: "o1", caption: "デイサービスで <ruby>誕生日会<rt>たんじょうびかい</rt></ruby>です", voiceText: "デイサービスで たんじょうびかいです" },
+            { scene: "o1", caption: "なかまの <ruby>誕生日<rt>たんじょうび</rt></ruby>を みんなで お<ruby>祝<rt>いわ</rt></ruby>いします", voiceText: "なかまの たんじょうびを みんなで おいわいします" },
+            { scene: "o2", caption: "ろうそくの <ruby>火<rt>ひ</rt></ruby>を ふきけしました", voiceText: "ろうそくの ひを ふきけしました" }
+          ]
+        }
+      ]
     }
   ];
 
@@ -2777,29 +2950,33 @@ function bindButtonHandlers() {
 
   // ===== AI生成イラスト（あれば最優先で表示、なければSVGにフォールバック） =====
   const SCENE_IMG_DIR = 'images/';
-  const SCENE_IMG_ALL = ['m1','m2','n1','n2','y1','y2','g1','g2','e1','e2','e3','e4','d1','d2','d3','d4','t1','t2','h1','h2','h3','h4'];
+  const SCENE_IMG_ALL = ['m1','m2','n1','n2','y1','y2','g1','g2','e1','e2','e3','e4','d1','d2','d3','d4','t1','t2','h1','h2','h3','h4','b1','s1','w1','r1','c1','a2','p1','k1','k2','o1','o2'];
   const SCENE_IMG = {
     hana: SCENE_IMG_ALL,
     male: SCENE_IMG_ALL,
     young_male: SCENE_IMG_ALL,
     young_female: SCENE_IMG_ALL
   };
-  const SCENE_IMG_SHARED = ['e1','e4']; // 主人公が登場しない共用シーン（hanaの画像を使い回す）
+  const SCENE_IMG_SHARED = ['e1','e4','b1','s1','w1','r1','c1','a2','p1','k1','k2','o1','o2']; // 主人公が登場しない共用シーン（hanaの画像を使い回す）
+  const SCENE_IMG_ONLY = { hana: ['b2'] };   // その主人公の絵しか まだ ない場面
+  const SCENE_FALLBACK = { b2: 'b1' };       // 主人公の絵が ない（または 読めない）ときは、人の出ない 共用の絵を 出す
   const SCENE_IMG_FAILED = {};
 
   // シーンの描画（AI画像 → SVG → 電球マークの順にフォールバック）
   function renderScene(sceneId) {
     const proto = window.PROTAGONIST || 'hana';
-    const list = SCENE_IMG[proto];
+    const list = (SCENE_IMG[proto] || []).concat(SCENE_IMG_ONLY[proto] || []);
     const key = proto + ':' + sceneId;
-    if (list && list.indexOf(sceneId) !== -1 && !SCENE_IMG_FAILED[key]) {
+    const hasImg = list.indexOf(sceneId) !== -1 && !SCENE_IMG_FAILED[key];
+    if (!hasImg && SCENE_FALLBACK[sceneId]) return renderScene(SCENE_FALLBACK[sceneId]);
+    if (hasImg) {
       const owner = SCENE_IMG_SHARED.indexOf(sceneId) !== -1 ? 'hana' : proto;
       const src = SCENE_IMG_DIR + owner + '_' + sceneId + '.webp';
       sceneContainer.innerHTML = '<img class="scene-photo" src="' + src + '" alt="場面イラスト">';
       const img = sceneContainer.querySelector('img');
       img.onerror = () => {
         SCENE_IMG_FAILED[key] = true; // 以降このシーンはSVGを使う
-        renderSceneSvg(sceneId);
+        if (SCENE_FALLBACK[sceneId]) renderScene(SCENE_FALLBACK[sceneId]); else renderSceneSvg(sceneId);
       };
     } else {
       renderSceneSvg(sceneId);
