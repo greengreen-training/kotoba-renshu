@@ -356,6 +356,15 @@ h1,h2,h3,p{margin:0}
           </span>
           <span class="go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
         </button>
+        <button class="app" type="button" data-app="shoji">
+          <span class="leaf dark" style="--i:6" aria-hidden="true"><svg viewBox="0 0 40 40"><rect x="4" y="4" width="32" height="32" rx="5" fill="none" stroke="currentColor" stroke-width="3"/><path d="M20 6v28M6 20h28" stroke="currentColor" stroke-width="1.5" stroke-dasharray="3 3"/><path d="M11 27c4-9 9-14 18-17" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg></span>
+          <span>
+            <span class="app-name"><ruby>字<rt>じ</rt></ruby>を <ruby>書<rt>か</rt></ruby>こう <span class="grade"><ruby>書字<rt>しょじ</rt></ruby></span></span>
+            <span class="app-desc">タブレットペンや <ruby>指<rt>ゆび</rt></ruby>で <ruby>字<rt>じ</rt></ruby>を <ruby>書<rt>か</rt></ruby>きます。なぞり<ruby>書<rt>が</rt></ruby>き・<ruby>見<rt>み</rt></ruby>て <ruby>書<rt>か</rt></ruby>く・<ruby>絵<rt>え</rt></ruby>を <ruby>見<rt>み</rt></ruby>て <ruby>書<rt>か</rt></ruby>く・<ruby>聞<rt>き</rt></ruby>いて <ruby>書<rt>か</rt></ruby>く。</span>
+            <span class="chips"><span class="chip">5問</span><span class="chip">ひらがな・漢字</span><span class="chip">ペン・指</span></span>
+          </span>
+          <span class="go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        </button>
         <button class="app" type="button" data-app="narabe">
           <span class="leaf light two" style="--i:5" aria-hidden="true">ねこ</span>
           <span>
@@ -573,7 +582,7 @@ h1,h2,h3,p{margin:0}
     </section>
 
     <p class="note">練習の記録（さいこう点・設定など）は、この端末のブラウザに保存されます。職員から受け取った個人用リンク・施設のタブレット用リンクで開いたときは、1回（10問）ごとの成績が職員に自動で送られます。</p>
-    <p class="ver" id="appVer">版 2026-12-06 18:16</p>
+    <p class="ver" id="appVer">版 2026-12-06 18:52</p>
   </div>
 </main>
 
@@ -635,6 +644,7 @@ const APPS = {
   gojuonrec:{ title:'五十音れんしゅう（録音）', busy: d => !!(d.body && d.body.dataset.rec === '1') },
   onseki:   { title:'一文字を言おう（録音）', busy: d => QUIZ(d) || !!(d.querySelector('.rec-btn.on')) },
   tango2:   { title:'2音のことばを言おう（録音）', busy: d => QUIZ(d) || !!(d.querySelector('.rec-btn.on')) },
+  shoji:    { title:'字を書こう（書字）', busy: QUIZ },
   serifu2:  { title:'セリフをいいましょう', busy: QUIZ },
   goso:     { title:'語想起タイムアタック', busy: d => { const p = d.getElementById('play'); return !!p && !p.hidden; } },
   kiku:     { title:'聞いてえらぼう', busy: QUIZ },
@@ -898,7 +908,7 @@ function cardOf(id) { return document.querySelector('.app[data-app="' + id + '"]
    職員が成績一覧ページで決めた「その人がやる練習と難しさ」。受け取りスクリプトから読み、この端末にも覚えておく
    （電波がないときも前に読んだ分を使う）。決められているときは、その練習だけを出し、押すと決めた難しさですぐ始まる。 */
 const LVNAME = { easy:'簡単', normal:'普通', hard:'難しい' };
-const TYPENAME = { kiku:{ word:'ことば', yn:'はい・いいえ', cmd:'指示（色と形）', story:'おはなし' }, hassei:{ free:'声のモニター', long:'のばす声', loud:'大きな声', pitch:'高い声・低い声', pataka:'パタカ', mix:'まぜる' }, doushi2:{ use:'使い分け', form:'かたち', mix:'まぜる' }, eawase:{ word:'ことばと絵', pic:'同じ絵', shape:'形', color:'色', mix:'まぜる' }, onin:{ single:'一文字を埋める', all:'全部の文字を埋める' }, bun:{ place:'場所から', time:'時間から', thing:'人・ことから', mix:'まぜる' }, goso:{ cat:'カテゴリ', onset:'語頭音' } };
+const TYPENAME = { shoji:{ trace:'なぞり書き', copy:'見て書く', name:'絵を見て書く', dict:'聞いて書く' }, kiku:{ word:'ことば', yn:'はい・いいえ', cmd:'指示（色と形）', story:'おはなし' }, hassei:{ free:'声のモニター', long:'のばす声', loud:'大きな声', pitch:'高い声・低い声', pataka:'パタカ', mix:'まぜる' }, doushi2:{ use:'使い分け', form:'かたち', mix:'まぜる' }, eawase:{ word:'ことばと絵', pic:'同じ絵', shape:'形', color:'色', mix:'まぜる' }, onin:{ single:'一文字を埋める', all:'全部の文字を埋める' }, bun:{ place:'場所から', time:'時間から', thing:'人・ことから', mix:'まぜる' }, goso:{ cat:'カテゴリ', onset:'語頭音' } };
 /* 宿題のお題の名前（練習の中の問題の名前。成績一覧ページと同じ一覧） */
 const TOPICDEF = {"serifu":{"groups":[{"name":"こたえる 場面","items":[["病院の 診察室で","病院の 診察室で"],["タクシーで","タクシーで"],["食堂で（注文する）","食堂で（注文する）"],["電話で","電話で"],["薬局で（お薬手帳）","薬局で（お薬手帳）"],["電車の 中で","電車の 中で"],["郵便局で（荷物）","郵便局で（荷物）"],["洋服の 店で（サイズ）","洋服の 店で（サイズ）"],["家で（電話）","家で（電話）"],["家で（お客さん）","家で（お客さん）"],["デイサービスで（おやつ）","デイサービスで（おやつ）"],["道で（友だちに 会う）","道で（友だちに 会う）"],["バスの 中で","バスの 中で"],["美容院で","美容院で"],["交番で","交番で"],["病院の 受付で（次の 予約）","病院の 受付で（次の 予約）"],["歯医者の 受付で","歯医者の 受付で"],["コンビニの レジで","コンビニの レジで"],["デイサービスの お迎え","デイサービスの お迎え"],["レストランの 入り口で","レストランの 入り口で"],["病院からの 電話","病院からの 電話"],["銀行の 窓口で","銀行の 窓口で"],["市役所の 窓口で","市役所の 窓口で"],["スーパーの レジで","スーパーの レジで"],["デイサービスで（お昼ごはん）","デイサービスで（お昼ごはん）"],["道で（道を 聞かれる）","道で（道を 聞かれる）"],["エレベーターで","エレベーターで"]]},{"name":"自分から 話す 場面","items":[["食堂で（料理が 来た）","食堂で（料理が 来た）"],["スーパーで","スーパーで"],["道で（道を 聞く）","道で（道を 聞く）"],["道で（落とし物）","道で（落とし物）"],["薬局で（薬の 飲み方）","薬局で（薬の 飲み方）"],["駅で","駅で"],["郵便局で（切手）","郵便局で（切手）"],["洋服の 店で（着て みたい）","洋服の 店で（着て みたい）"],["デイサービスで（寒い）","デイサービスで（寒い）"],["待ち合わせで","待ち合わせで"],["バス停で","バス停で"],["美容院に 電話","美容院に 電話"],["レストランで（お水）","レストランで（お水）"],["レストランで（お会計）","レストランで（お会計）"],["タクシーで（降りる）","タクシーで（降りる）"],["デイサービスで（トイレ）","デイサービスで（トイレ）"],["家の 前で（あいさつ）","家の 前で（あいさつ）"],["デイサービスに 電話（お休み）","デイサービスに 電話（お休み）"],["旅行先で（写真）","旅行先で（写真）"]]}]},"serifu2":{"groups":[{"name":"こたえる 場面","items":[["病院の 診察室で","病院の 診察室で"],["タクシーで","タクシーで"],["食堂で（注文する）","食堂で（注文する）"],["電話で","電話で"],["薬局で（お薬手帳）","薬局で（お薬手帳）"],["電車の 中で","電車の 中で"],["郵便局で（荷物）","郵便局で（荷物）"],["洋服の 店で（サイズ）","洋服の 店で（サイズ）"],["家で（電話）","家で（電話）"],["家で（お客さん）","家で（お客さん）"],["デイサービスで（おやつ）","デイサービスで（おやつ）"],["道で（友だちに 会う）","道で（友だちに 会う）"],["バスの 中で","バスの 中で"],["美容院で","美容院で"],["交番で","交番で"],["病院の 受付で（次の 予約）","病院の 受付で（次の 予約）"],["歯医者の 受付で","歯医者の 受付で"],["コンビニの レジで","コンビニの レジで"],["デイサービスの お迎え","デイサービスの お迎え"],["レストランの 入り口で","レストランの 入り口で"],["病院からの 電話","病院からの 電話"],["銀行の 窓口で","銀行の 窓口で"],["市役所の 窓口で","市役所の 窓口で"],["スーパーの レジで","スーパーの レジで"],["デイサービスで（お昼ごはん）","デイサービスで（お昼ごはん）"],["道で（道を 聞かれる）","道で（道を 聞かれる）"],["エレベーターで","エレベーターで"]]},{"name":"自分から 話す 場面","items":[["食堂で（料理が 来た）","食堂で（料理が 来た）"],["スーパーで","スーパーで"],["道で（道を 聞く）","道で（道を 聞く）"],["道で（落とし物）","道で（落とし物）"],["薬局で（薬の 飲み方）","薬局で（薬の 飲み方）"],["駅で","駅で"],["郵便局で（切手）","郵便局で（切手）"],["洋服の 店で（着て みたい）","洋服の 店で（着て みたい）"],["デイサービスで（寒い）","デイサービスで（寒い）"],["待ち合わせで","待ち合わせで"],["バス停で","バス停で"],["美容院に 電話","美容院に 電話"],["レストランで（お水）","レストランで（お水）"],["レストランで（お会計）","レストランで（お会計）"],["タクシーで（降りる）","タクシーで（降りる）"],["デイサービスで（トイレ）","デイサービスで（トイレ）"],["家の 前で（あいさつ）","家の 前で（あいさつ）"],["デイサービスに 電話（お休み）","デイサービスに 電話（お休み）"],["旅行先で（写真）","旅行先で（写真）"]]}]},"bun":{"groups":[{"name":"場所から","items":[["家で","家で"],["外で","外で"],["デイサービスで","デイサービスで"],["お店で","お店で"],["病院で","病院で"],["公園・散歩で","公園・散歩で"],["子どもや 孫の 家で","子どもや 孫の 家で"],["庭・ベランダで","庭・ベランダで"],["近所で","近所で"],["乗り物で","乗り物で"]]},{"name":"時間から","items":[["けさ","けさ"],["お昼","お昼"],["夜","夜"],["きのう","きのう"],["土曜日・日曜日","土曜日・日曜日"],["寝る 前","寝る 前"],["ごはんの あと","ごはんの あと"],["お正月・行事","お正月・行事"],["去年","去年"],["子どもの ころ","子どもの ころ"],["若い ころ（仕事）","若い ころ（仕事）"]]},{"name":"人・ことから","items":[["食べた もの","食べた もの"],["買った もの","買った もの"],["作った 料理","作った 料理"],["家族と","家族と"],["友だちと","友だちと"],["すきな こと","すきな こと"],["テレビ・ラジオ","テレビ・ラジオ"],["電話・手紙","電話・手紙"],["旅行","旅行"],["うれしかった こと","うれしかった こと"]]}]},"nakama":{"groups":[{"name":"仲間","items":[["fruit","くだもの"],["veg","野菜"],["dish","料理"],["drink","飲み物"],["sweets","おかし"],["animal","動物"],["bird","鳥"],["insect","虫"],["sea","海の 生き物"],["flower","花"],["vehicle","乗り物"],["building","建物"],["clothes","服"],["wear","身に つける 物（服の ほか）"],["instrument","楽器"],["sport","スポーツ"],["stationery","文房具"],["kitchen","台所の 道具"],["tools","大工道具"],["body","体"],["weather","天気"]]}]},"goso":{"byType":true,"groups":[{"type":"cat","name":"カテゴリ：簡単で 出る お題","items":[["cat:動物","動物"],["cat:果物","果物"],["cat:野菜","野菜"],["cat:食べ物","食べ物"],["cat:乗り物","乗り物"],["cat:色","色"],["cat:体の 部分","体の 部分"],["cat:花","花"],["cat:飲み物","飲み物"],["cat:魚","魚"],["cat:鳥","鳥"],["cat:家族の 呼び方","家族の 呼び方"]]},{"type":"cat","name":"カテゴリ：普通で 出る お題","items":[["cat:台所に ある もの","台所に ある もの"],["cat:着る もの","着る もの"],["cat:文房具","文房具"],["cat:楽器","楽器"],["cat:スポーツ","スポーツ"],["cat:家具","家具"],["cat:虫","虫"],["cat:海に いる 生き物","海に いる 生き物"],["cat:お店の 種類","お店の 種類"],["cat:仕事（職業）","仕事（職業）"],["cat:料理の 名前","料理の 名前"],["cat:天気の ことば","天気の ことば"]]},{"type":"cat","name":"カテゴリ：難しいで 出る お題","items":[["cat:赤い もの","赤い もの"],["cat:丸い もの","丸い もの"],["cat:冷たい もの","冷たい もの"],["cat:甘い もの","甘い もの"],["cat:電気で 動く もの","電気で 動く もの"],["cat:学校に ある もの","学校に ある もの"],["cat:病院に ある もの","病院に ある もの"],["cat:木で できて いる もの","木で できて いる もの"],["cat:空を 飛ぶ もの","空を 飛ぶ もの"],["cat:春に 関係する もの","春に 関係する もの"],["cat:お祝いに 関係する もの","お祝いに 関係する もの"],["cat:四角い もの","四角い もの"]]},{"type":"onset","name":"語頭音：簡単で 出る 音","items":[["onset:か","か"],["onset:さ","さ"],["onset:た","た"],["onset:は","は"],["onset:ま","ま"],["onset:あ","あ"],["onset:こ","こ"],["onset:し","し"],["onset:と","と"],["onset:き","き"]]},{"type":"onset","name":"語頭音：普通で 出る 音","items":[["onset:い","い"],["onset:う","う"],["onset:お","お"],["onset:く","く"],["onset:け","け"],["onset:せ","せ"],["onset:そ","そ"],["onset:つ","つ"],["onset:な","な"],["onset:に","に"],["onset:の","の"],["onset:ひ","ひ"],["onset:ふ","ふ"],["onset:ほ","ほ"],["onset:み","み"],["onset:も","も"],["onset:や","や"],["onset:り","り"],["onset:わ","わ"]]},{"type":"onset","name":"語頭音：難しいで 出る 音","items":[["onset:ぬ","ぬ"],["onset:へ","へ"],["onset:る","る"],["onset:ろ","ろ"],["onset:ゆ","ゆ"],["onset:よ","よ"],["onset:れ","れ"],["onset:ね","ね"],["onset:む","む"],["onset:め","め"],["onset:え","え"],["onset:ら","ら"]]}]},"gojuonrec":{"groups":[{"name":"清音","items":[["a","あ行"],["ka","か行"],["sa","さ行"],["ta","た行"],["na","な行"],["ha","は行"],["ma","ま行"],["ya","や行"],["ra","ら行"],["wa","わ行"]]},{"name":"濁音・半濁音","items":[["ga","が行"],["za","ざ行"],["da","だ行"],["ba","ば行"],["pa","ぱ行"]]},{"name":"あかさたな・はまやらわ","items":[["dan1","あかさたな"],["dan2","はまやらわ"]]},{"name":"ランダム（行が ランダムに 出る）","items":[["rnd1","ランダム（1行）"],["rnd2","ランダム（2行）"]]}]},"onseki":{"groups":[{"name":"清音の 行","items":[["a","あ行"],["ka","か行"],["sa","さ行"],["ta","た行"],["na","な行"],["ha","は行"],["ma","ま行"],["ya","や行"],["ra","ら行"],["wa","わ行"]]},{"name":"濁音・半濁音など","items":[["ga","が行"],["za","ざ行"],["da","だ行"],["ba","ば行"],["pa","ぱ行"],["wo","を・ん"]]}]},"tango2":{"groups":[{"name":"ことばの 仲間","items":[["body","からだ"],["nature","しぜん・きせつ"],["food","たべもの"],["animal","いきもの"],["life","くらし"],["other","色・場所・人"]]}]},"aos":{"groups":[{"name":"ねらいの 音","items":[["v","母音（あいうえお）"],["p","ぱ行"],["b","ば行"],["m","ま行"],["t","た行（た・て・と）"],["d","だ行（だ・で・ど）"],["n","な行"],["k","か行"],["g","が行"],["s","さ行（さ・す・せ・そ）"],["z","ざ行（ざ・ず・ぜ・ぞ）"],["h","は行（は・ひ・へ・ほ）"],["r","ら行"]]}]},"aisatsu":{"groups":[{"name":"場面","items":[["morning","朝の挨拶"],["noon","昼の挨拶"],["night","夜の挨拶"],["gift","プレゼント"],["meal","食事（ごはん）"],["doorway","玄関（お出かけ）"],["meeting","対面（挨拶）"],["homecoming","帰宅（おうち）"]]}]},"kiku":{"groups":[{"name":"仲間","items":[["animal","動物"],["bird","鳥"],["sea","海・水の 生き物"],["bug","虫など 小さな 生き物"],["fruit","くだもの"],["veg","野菜・きのこ"],["food","食べ物・飲み物"],["vehicle","乗り物"],["tool","道具・身の回りの 物"],["wear","身に つける 物"],["body","体"],["nature","自然・空"],["place","町・場所"],["plant","木・植物"]]}],"note":"「ことば」の 種類で 使います"},"koshou":{"groups":[{"name":"仲間","items":[["animal","動物"],["bird","鳥"],["sea","海・水の 生き物"],["bug","虫など 小さな 生き物"],["fruit","くだもの"],["veg","野菜・きのこ"],["food","食べ物・飲み物"],["vehicle","乗り物"],["tool","道具・身の回りの 物"],["wear","身に つける 物"],["body","体"],["nature","自然・空"],["place","町・場所"],["plant","木・植物"]]}]}};
 function topicName(app, k) {
@@ -1378,7 +1388,7 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
     問題は各アプリの最初のほう（DATA／DIFFS／EASY・NORMAL・HARD／MS など）にあります。
   data-app：eawase＝絵合わせ／onin＝音を選ぶ練習／gojuon＝50音ならべ／narabe＝ことば並べ替え（初級）／narabe2＝ことば並べ替え（上級）／nakama＝仲間えらび／
             fusen＝風船ことば／setsumei＝説明ことば／meishi＝名詞の練習／joshi＝助詞の練習／doushi＝動詞の練習／doushi2＝動詞の練習（上級）／serifu＝セリフをえらびましょう／
-            bun＝文をつくろう（録音）／hassei＝声を出そう（発声・録音）／goso＝語想起タイムアタック（録音）／kiku＝聞いてえらぼう／koshou＝絵の名前を言おう（録音）／oto2＝音を選ぶ練習（上級）／gojuonrec＝五十音れんしゅう（録音）／onseki＝一文字を言おう（録音）／tango2＝2音のことばを言おう（録音）／aos＝音ごとの発声（録音。お手本は 職員が 成績一覧で 録音）／meishirec＝名詞の練習（録音）／doushirec＝動詞の練習（録音）／serifu2＝セリフをいいましょう（録音）／aisatsu＝挨拶語のトレーニング（録音。絵は images フォルダ）
+            bun＝文をつくろう（録音）／hassei＝声を出そう（発声・録音）／goso＝語想起タイムアタック（録音）／kiku＝聞いてえらぼう／shoji＝字を書こう（書字）／koshou＝絵の名前を言おう（録音）／oto2＝音を選ぶ練習（上級）／gojuonrec＝五十音れんしゅう（録音）／onseki＝一文字を言おう（録音）／tango2＝2音のことばを言おう（録音）／aos＝音ごとの発声（録音。お手本は 職員が 成績一覧で 録音）／meishirec＝名詞の練習（録音）／doushirec＝動詞の練習（録音）／serifu2＝セリフをいいましょう（録音）／aisatsu＝挨拶語のトレーニング（録音。絵は images フォルダ）
 ====================================================================== -->
 <script type="text/plain" data-app="eawase"><!DOCTYPE html>
 <html lang="ja">
@@ -7677,6 +7687,1106 @@ if (REVIEW_NOW) {
 </body>
 </html>
 </script><!-- /tango2：2音のことばを言おう（録音） -->
+<script type="text/plain" data-app="shoji"><!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2d5b45">
+<title>字を書こう（書字）｜グリーン・グリーン</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=Zen+Maru+Gothic:wght@700;900&display=swap">
+<style>
+/* グリーン・グリーン ことばの練習：新しい練習の共通デザイン
+   配置：上から「お題・カード」→「選択肢」→「○△×と つぎへ」を1列に。大きな字とボタン、漢字にはふりがな */
+:root{
+  --paper:#f3f7f0; --card:#ffffff; --ink:#1d2d25; --muted:#4d5f55; --line:#d3e3d0;
+  --green:#2d5b45; --leaf:#85b348; --soft:#e5f0dc;
+  --ok:#2e7d4f; --ok-bg:#e2f3e7; --tri:#b06a00; --tri-bg:#fdf0da;
+  --ng:#c0392b; --ng-bg:#fbe6e3; --blue:#2f6fb3; --blue-bg:#e7f0fb;
+  --font-display:"Zen Maru Gothic","Hiragino Maru Gothic ProN","BIZ UDPGothic",sans-serif;
+  --font-body:"BIZ UDPGothic","UD デジタル 教科書体 N-R","Hiragino Sans","Meiryo",sans-serif;
+  --font-emoji:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;min-height:100%}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{background:var(--paper);color:var(--ink);font-family:var(--font-body);font-size:18px;line-height:1.6;word-break:keep-all;overflow-wrap:anywhere;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+button:disabled{cursor:default}
+:focus-visible{outline:3px solid var(--leaf);outline-offset:3px}
+ruby{ruby-align:center}
+rt{font-size:.5em;font-weight:700;color:var(--muted);letter-spacing:0}
+h1,h2,p{margin:0}
+#app{max-width:820px;margin:0 auto;padding:20px max(16px,env(safe-area-inset-right,0px)) 40px max(16px,env(safe-area-inset-left,0px))}
+.emo{font-family:var(--font-emoji);line-height:1}
+
+/* ---------- はじめの画面 ---------- */
+.t-head{display:flex;align-items:center;gap:16px}
+.t-leaf{width:66px;height:66px;border-radius:0 62% 0 62%;background:var(--green);color:#fff;display:grid;place-items:center;font-family:var(--font-display);font-weight:900;font-size:30px;flex:none}
+.t-leaf svg{width:36px;height:36px;display:block}
+.t-name{font-family:var(--font-display);font-weight:900;font-size:clamp(30px,6vw,42px);line-height:1.5;color:var(--green)}
+.t-grade{display:inline-block;margin-left:.4em;font-size:.6em;vertical-align:.15em;background:var(--soft);color:var(--green);border-radius:999px;padding:0 .6em;line-height:1.9}
+.t-lead{font-size:19px;line-height:2;margin-top:10px}
+.sec{font-weight:700;font-size:17px;color:var(--muted);margin:24px 0 10px;line-height:2}
+.types{display:flex;flex-wrap:wrap;gap:10px}
+.type{min-height:58px;padding:2px 22px;border-radius:999px;border:2px solid var(--line);background:var(--card);font-weight:700;font-size:21px;line-height:1.7}
+.type[aria-pressed="true"]{background:var(--green);border-color:var(--green);color:#fff}
+.type[aria-pressed="true"] rt{color:#fff}
+.type[aria-pressed="true"]::before{content:"✓ "}
+.levels{display:grid;gap:12px}
+.level{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:4px 18px;text-align:left;padding:16px 18px 16px 20px;border-radius:20px;border:2px solid var(--line);background:var(--card);box-shadow:0 4px 0 var(--line);transition:border-color .15s,transform .08s,box-shadow .08s}
+.level:active{transform:translateY(3px);box-shadow:0 1px 0 var(--line)}
+.lv-name{font-family:var(--font-display);font-weight:900;font-size:30px;line-height:1.5;color:var(--green);min-width:4.4em}
+.lv-info{display:grid;gap:0}
+.lv-stars{color:#e0a100;letter-spacing:3px;font-size:18px;line-height:1.4}
+.lv-stars span{color:var(--line)}
+.lv-desc{font-size:16px;color:var(--muted);line-height:2}
+.lv-best{font-size:14px;font-weight:700;color:var(--ok)}
+.lv-go{width:46px;height:46px;border-radius:50%;background:var(--green);color:#fff;display:grid;place-items:center}
+.lv-go svg{width:22px;height:22px}
+@media (hover:hover){.level:hover,.type:hover{border-color:var(--green)}}
+
+/* ---------- 問題の画面 ---------- */
+.q-top{display:flex;align-items:center;gap:14px;margin-bottom:14px}
+.quit{min-height:48px;padding:0 16px;border-radius:12px;border:2px solid #b9c2bc;background:#f1f3f1;color:#4f5a53;font-weight:700;font-size:17px;white-space:nowrap}
+.bar{flex:1;height:16px;background:#e0e8dc;border-radius:8px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--leaf);border-radius:8px;transition:width .3s}
+.qno{font-family:var(--font-display);font-weight:900;font-size:24px;color:var(--green);white-space:nowrap;font-variant-numeric:tabular-nums}
+.instr{background:var(--soft);color:var(--green);border-radius:14px;padding:8px 16px;font-size:19px;font-weight:700;text-align:center;line-height:2.1;margin-bottom:14px}
+.stage{position:relative;background:var(--card);border:2px solid var(--line);border-radius:22px;padding:20px 14px;text-align:center}
+.choices{display:grid;grid-template-columns:repeat(var(--cols,3),minmax(0,1fr));gap:12px;margin-top:14px}
+.ch{position:relative;min-height:84px;padding:8px 8px;border-radius:18px;border:3px solid #a9b8ae;background:var(--card);box-shadow:0 4px 0 rgba(0,0,0,.12);font-weight:700;font-size:30px;line-height:1.6;display:grid;place-items:center;align-content:center;transition:transform .07s;color:var(--ink)}
+.ch-in{display:block}
+.card-pick .ch-in{display:grid;place-items:center;gap:2px}
+.ch:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.12)}
+.ch.ok{background:var(--ok-bg);border-color:var(--ok);color:var(--ok);box-shadow:none}
+.ch.ng{background:var(--ng-bg);border-color:var(--ng);color:var(--ng);box-shadow:none}
+.ch.ng::after{content:"×";position:absolute;top:-12px;right:-10px;width:30px;height:30px;border-radius:50%;background:var(--ng);color:#fff;font-size:18px;line-height:30px;text-align:center}
+.ch.reveal{background:var(--blue-bg);border-color:var(--blue);color:var(--blue);box-shadow:0 0 0 4px rgba(47,111,179,.18)}
+.ch.used{opacity:.35;box-shadow:none}
+.fb{min-height:2.2em;margin-top:16px;font-size:22px;font-weight:700;text-align:center;line-height:1.9}
+.fb.ok{color:var(--ok)}
+.fb.tri{color:var(--tri)}
+.fb.ng{color:var(--blue)}
+.next-wrap{display:flex;justify-content:center;min-height:78px;margin-top:6px}
+.next{min-height:68px;padding:0 46px;border-radius:18px;border:0;background:var(--green);color:#fff;font-family:var(--font-display);font-weight:900;font-size:24px;line-height:1.6;box-shadow:0 5px 0 #1b3d2d}
+.next:active{transform:translateY(4px);box-shadow:0 1px 0 #1b3d2d}
+.next rt{color:#fff;opacity:.85}
+.mark{position:fixed;inset:0;display:grid;place-items:center;pointer-events:none;z-index:5;opacity:0}
+.mark span{font-size:min(56vw,240px);font-weight:900;line-height:1;font-family:var(--font-body)}
+.mark.show{animation:mk 1.1s ease forwards}
+.mark.ok span{color:rgba(214,58,58,.82)}
+.mark.tri span{color:rgba(230,126,34,.85)}
+.mark.ng span{color:rgba(47,111,179,.75)}
+@keyframes mk{0%{opacity:0;transform:scale(.5)}20%{opacity:1;transform:scale(1.06)}60%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1)}}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
+@keyframes pop{0%{transform:scale(.4)}70%{transform:scale(1.12)}100%{transform:scale(1)}}
+
+/* ---------- 結果 ---------- */
+.result{background:var(--card);border:2px solid var(--line);border-radius:24px;padding:34px 18px;text-align:center;display:grid;gap:12px;justify-items:center}
+.r-stamp{font-family:var(--font-emoji);font-size:84px;line-height:1}
+.r-title{font-family:var(--font-display);font-weight:900;font-size:34px;color:var(--green)}
+.r-meta{font-size:16px;color:var(--muted);font-weight:700}
+.r-score{font-size:24px;font-weight:700}
+.r-score b{font-family:var(--font-display);font-size:60px;color:#d63a3a;margin:0 6px;font-variant-numeric:tabular-nums}
+.r-marks{font-size:30px;letter-spacing:6px;font-weight:900}
+.r-marks .o{color:#d63a3a}.r-marks .t{color:#e67e22}.r-marks .x{color:var(--blue)}
+.r-legend{font-size:14px;color:var(--muted)}
+.r-praise{font-size:21px;font-weight:700}
+.r-btns{display:grid;gap:12px;max-width:420px;width:100%;margin-top:8px}
+.btn{min-height:64px;border-radius:16px;font-size:21px;font-weight:700;border:2px solid var(--green);background:var(--card);color:var(--green);line-height:1.7}
+.btn.primary{background:var(--green);color:#fff}
+.btn.primary rt{color:#fff}
+
+/* ---------- やめる確認 ---------- */
+.scrim{position:fixed;inset:0;z-index:20;background:rgba(18,36,28,.55);display:grid;place-items:center;padding:16px}
+.dialog{width:100%;max-width:420px;background:var(--card);border-radius:24px;padding:28px 22px 22px;display:grid;gap:12px;text-align:center}
+.dialog h2{font-family:var(--font-display);font-weight:900;font-size:25px;line-height:1.6}
+.dialog p{font-size:18px;color:var(--muted);line-height:2}
+
+@media (max-width:560px){
+  #app{padding-top:14px}
+  .t-leaf{width:52px;height:52px;font-size:24px}
+  .t-leaf svg{width:28px;height:28px}
+  .t-lead{font-size:17px}
+  .type{font-size:18px;min-height:52px;padding:2px 16px}
+  .level{grid-template-columns:minmax(0,1fr) auto;padding:14px 14px 14px 16px;gap:0 10px}
+  .lv-name{grid-column:1;font-size:26px;min-width:0}
+  .lv-info{grid-column:1}
+  .lv-go{grid-column:2;grid-row:1/span 2;width:40px;height:40px}
+  .lv-desc{font-size:15px}
+  .q-top{gap:10px}
+  .quit{font-size:16px;padding:0 12px}
+  .qno{font-size:20px}
+  .instr{font-size:17px;padding:6px 12px}
+  .stage{padding:16px 10px;border-radius:18px}
+  .choices{gap:9px}
+  .ch{min-height:72px;font-size:26px;border-radius:15px}
+  .fb{font-size:19px}
+  .next{font-size:21px;padding:0 34px;min-height:62px}
+  .r-title{font-size:28px}
+  .r-marks{font-size:24px;letter-spacing:4px}
+}
+@media (prefers-reduced-motion:reduce){.mark.show{animation:none}*{animation-duration:.01ms!important}}
+
+/* ===== 練習で共通に使う部品 ===== */
+/* 文と空欄（名詞・助詞・動詞） */
+.sentence{font-size:clamp(30px,6.2vw,44px);font-weight:700;line-height:2.3;padding:6px 4px}
+.sp{display:inline-block;width:.45em}
+.blank{display:inline-block;min-width:2.6em;margin:0 .12em;border-bottom:5px solid var(--green);line-height:1.5;text-align:center;color:var(--ok);vertical-align:baseline}
+.blank:empty::before{content:"\00a0"}
+.blank.filled{animation:pop .35s}
+.blank.reveal{color:var(--blue);border-bottom-color:var(--blue)}
+.pair-label{display:inline-block;background:var(--soft);color:var(--green);font-weight:700;font-size:19px;border-radius:999px;padding:0 16px;line-height:2.1;margin-bottom:6px}
+.pair-prev{font-size:22px;color:var(--muted);line-height:2.2}
+.pair-prev .arrow{color:var(--green);font-weight:900;margin:0 .4em}
+/* 絵カード */
+.pic-card{display:inline-grid;place-items:center;width:150px;height:150px;border-radius:22px;background:var(--paper);border:2px solid var(--line)}
+.pic-card .emo{font-size:104px}
+.pic-card svg,.pic-card img{width:132px;height:132px;border-radius:14px}
+/* 音のマス（音を選ぶ・ことば並び替え） */
+.mora-row{display:flex;justify-content:center;flex-wrap:wrap;gap:10px;margin-top:16px}
+.mora{width:76px;height:76px;border-radius:14px;display:grid;place-items:center;font-size:46px;font-weight:700;background:var(--soft);border:3px solid #bcd9c6;line-height:1}
+.mora.blank-cell{background:#fafaf5;border:4px dashed #c4c8bc;color:#b9bdb1;font-size:36px}
+.mora.blank-cell.current{background:#fff7e6;border-color:#e39a2d;color:#e39a2d;animation:pulse 1.2s infinite}
+.mora.blank-cell.filled{background:var(--ok-bg);border:4px solid var(--ok);color:var(--ok);font-size:46px;animation:pop .35s}
+.mora.blank-cell.reveal{background:var(--blue-bg);border:4px solid var(--blue);color:var(--blue);font-size:46px;animation:pop .35s}
+.mora-row.many .mora{width:62px;height:62px;font-size:38px}
+.mora-row.many .mora.blank-cell{font-size:30px}
+.mora-row.many .mora.blank-cell.filled,.mora-row.many .mora.blank-cell.reveal{font-size:38px}
+/* 絵とことばのカード（仲間えらび・絵合わせ） */
+.card-pick{gap:2px;padding:10px 6px}
+.card-pick .emo{font-size:52px}
+.card-pick .lbl{font-size:20px;line-height:1.7}
+.card-pick.words .lbl{font-size:26px}
+.choices[data-n="4"]{--cols:4}
+.choices[data-n="6"],.choices[data-n="9"]{--cols:3}
+.choices[data-n="8"]{--cols:4}
+.choices[data-n="5"],.choices[data-n="7"]{--cols:3}
+.choices[data-n="10"]{--cols:5}
+@media (max-width:560px){
+  .pic-card{width:118px;height:118px;border-radius:18px}
+  .pic-card .emo{font-size:80px}
+  .pic-card svg,.pic-card img{width:102px;height:102px}
+  .mora{width:58px;height:58px;font-size:34px}
+  .mora.blank-cell{font-size:28px}
+  .mora.blank-cell.filled,.mora.blank-cell.reveal{font-size:34px}
+  .mora-row{gap:7px}
+  .mora-row.many .mora{width:48px;height:48px;font-size:28px}
+  .mora-row.many .mora.blank-cell{font-size:22px}
+  .mora-row.many .mora.blank-cell.filled,.mora-row.many .mora.blank-cell.reveal{font-size:28px}
+  .card-pick .emo{font-size:42px}
+  .card-pick .lbl{font-size:16px}
+  .card-pick.words .lbl{font-size:21px}
+  .choices[data-n="4"]{--cols:2}
+  .choices[data-n="8"]{--cols:3}
+  .pair-prev{font-size:18px}
+}
+/* まちがえた問題の復習 */
+.fk-btn{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px 14px;width:100%;margin:6px 0 4px;border-color:#e08a1e;color:#8a4500;background:#fff8ee}
+.fk-btn rt{color:#8a4500}
+.fk-n{display:inline-block;min-width:2.4em;border-radius:999px;background:#e08a1e;color:#fff;font-size:18px;padding:0 10px;line-height:1.8}
+.fk-n rt{color:#fff}
+/* 難しさの ない 練習（APP.nolv）：課題の 名前を 大きく */
+.lv-name.lv-task{font-size:26px;min-width:6.5em;line-height:1.6}
+@media (max-width:480px){ .lv-name.lv-task{font-size:23px;min-width:0} }
+/* 利用者ごとの くわしい 設定：ヒント・制限時間・文字の大きさ */
+.hint-btn{display:block;margin:10px auto 0;min-height:54px;padding:0 22px;border-radius:999px;border:2px solid #e0a100;background:#fff8e1;color:#7a5a00;font-weight:900;font-size:19px}
+.hint-btn:disabled{opacity:.45}
+.ch.hinted{opacity:.25;filter:grayscale(1)}
+.limit-bar{position:relative;height:26px;margin:6px 0 4px;border-radius:999px;background:#e5eee0;overflow:hidden}
+.limit-bar i{position:absolute;inset:0 auto 0 0;background:#85b348;border-radius:999px;transition:width .2s linear}
+.limit-bar.low i{background:#e08a1e}
+.limit-bar.done i{background:#b9c2bc}
+.limit-bar span{position:relative;display:block;text-align:center;font-weight:700;font-size:14px;line-height:26px;color:#1d2d25}
+html.gg-big #instr,html.gg-big #stage,html.gg-big #choices,html.gg-big #fb{zoom:1.22}
+.fk-btn.fk-wait{opacity:.75;border-style:dashed;background:#fffdf8;cursor:default}
+.fk-btn.fk-wait .fk-n{background:#c9a26b}
+
+/* ===== この練習だけの見た目 ===== */
+/* 字を書こう（書字） */
+.sj{display:grid;justify-items:center;gap:10px;padding:4px 0}
+.sj-pic .emo{font-size:clamp(84px,24vw,130px);line-height:1.1}
+.sj-listen{display:inline-flex;align-items:center;gap:8px;min-height:60px;padding:0 22px;border-radius:999px;border:3px solid var(--green);background:var(--card);color:var(--green);font:inherit;font-weight:900;font-size:22px;cursor:pointer}
+.sj-listen .emo{font-size:28px}
+.sj-model{display:flex;gap:8px}
+.sj-model span{font-family:"Klee One","BIZ UDPGothic",sans-serif;font-weight:600;font-size:48px;line-height:1.2;padding:2px 10px;border-radius:10px;border:2px solid var(--line);background:var(--card)}
+.sj-model span.now{border-color:#e8a020;background:#fff4d6}
+.sj-done{display:flex;gap:6px;min-height:0}
+.sj-done:empty{display:none}
+.sj-th{background:#fff;border:2px solid var(--line);border-radius:8px}
+.sj-box{position:relative;width:min(320px,80vw);aspect-ratio:1;border:4px solid #3a5a48;border-radius:14px;background:#fff;
+  background-image:linear-gradient(90deg,transparent calc(50% - 1px),#d9c7a2 calc(50% - 1px),#d9c7a2 calc(50% + 1px),transparent calc(50% + 1px)),linear-gradient(0deg,transparent calc(50% - 1px),#d9c7a2 calc(50% - 1px),#d9c7a2 calc(50% + 1px),transparent calc(50% + 1px));overflow:hidden}
+.sj-ghost{position:absolute;inset:0;display:grid;place-items:center;font-family:"Klee One","BIZ UDPGothic",sans-serif;font-weight:600;font-size:calc(min(320px,80vw) * .8);line-height:1;color:#c9d6ef;pointer-events:none;user-select:none}
+.sj-cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
+.sj-pos{margin:0;font-size:18px;color:var(--muted)}
+.sj-pos:empty{display:none}
+.sj-tools{--cols:3}
+.sj-b{min-height:64px;font-size:22px}
+.sj-go{background:#e8f5e2;border-color:var(--green)}
+.sj-judge{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.sj-j{min-height:84px;font-size:20px;display:grid;place-items:center;gap:0}
+.sj-j b{font-size:34px;line-height:1}
+.sj-j.jo b{color:#c0392b}.sj-j.jt b{color:#e8a020}.sj-j.jn b{color:#2f6fb3}
+.sj-j span{display:block;line-height:1.6}
+.sj-ans{width:100%;max-width:560px}
+.sj-cmp{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}
+.sj-cmp small{display:block;font-size:15px;color:var(--muted);margin-bottom:4px;text-align:center}
+.sj-row{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+.sj-mod{font-family:"Klee One","BIZ UDPGothic",sans-serif;font-weight:600;font-size:52px;line-height:1.25;letter-spacing:.06em}
+.sj-sc{margin:6px 0 0;text-align:center;font-size:18px}
+.sj-sc b{font-size:26px}
+@media (max-width:560px){.sj-b{font-size:19px;min-height:58px}.sj-model span{font-size:40px}}
+
+</style>
+</head>
+<body>
+<div id="app">
+
+  <\!-- はじめの画面 -->
+  <section id="title">
+    <header class="t-head">
+      <span class="t-leaf" aria-hidden="true">書</span>
+      <h1 class="t-name"><ruby>字<rt>じ</rt></ruby>を <ruby>書<rt>か</rt></ruby>こう<span class="t-grade"><ruby>書字<rt>しょじ</rt></ruby></span></h1>
+    </header>
+    <p class="t-lead">タブレットペンや <ruby>指<rt>ゆび</rt></ruby>で、<ruby>大<rt>おお</rt></ruby>きな マスに <ruby>字<rt>じ</rt></ruby>を <ruby>書<rt>か</rt></ruby>く <ruby>練習<rt>れんしゅう</rt></ruby>です。なぞり<ruby>書<rt>が</rt></ruby>き・<ruby>見<rt>み</rt></ruby>て <ruby>書<rt>か</rt></ruby>く は お<ruby>手本<rt>てほん</rt></ruby>との <ruby>重<rt>かさ</rt></ruby>なりで 〇△× が つきます。<ruby>絵<rt>え</rt></ruby>を <ruby>見<rt>み</rt></ruby>て <ruby>書<rt>か</rt></ruby>く・<ruby>聞<rt>き</rt></ruby>いて <ruby>書<rt>か</rt></ruby>く は こたえと くらべて <ruby>自分<rt>じぶん</rt></ruby>で つけます。</p>
+    <div id="typeBox" hidden>
+      <p class="sec" id="typeLabel"></p>
+      <div class="types" id="types"></div>
+    </div>
+    <button class="btn fk-btn" id="fkTitle" type="button" hidden></button>
+    <p class="sec" id="lvLabel"></p>
+    <div class="levels" id="levels"></div>
+  </section>
+
+  <\!-- 問題の画面 -->
+  <section id="quiz" hidden>
+    <div class="q-top">
+      <button class="quit" id="quit" type="button">← やめる</button>
+      <div class="bar" aria-hidden="true"><i id="bar"></i></div>
+      <span class="qno" id="qno">1 / 10</span>
+    </div>
+    <p class="instr" id="instr"></p>
+    <div class="stage" id="stage"></div>
+    <div class="choices" id="choices"></div>
+    <p class="fb" id="fb" aria-live="polite"></p>
+    <div class="next-wrap"><button class="next" id="next" type="button" hidden></button></div>
+  </section>
+
+  <\!-- 結果の画面 -->
+  <section id="result" hidden>
+    <div class="result">
+      <div class="r-stamp" id="rStamp" aria-hidden="true">💮</div>
+      <h2 class="r-title">おわりました</h2>
+      <p class="r-meta" id="rMeta"></p>
+      <p class="r-score" id="rScore"></p>
+      <p class="r-marks" id="rMarks"></p>
+      <p class="r-legend" id="rLegend">〇 = 1点　△ = 0.5点（2回目で正解）　× = 0点</p>
+      <p class="r-praise" id="rPraise"></p>
+      <div class="r-btns">
+        <button class="btn primary" id="again" type="button">もう<ruby>一度<rt>いちど</rt></ruby>（べつの <span class="setn">10</span><ruby>問<rt>もん</rt></ruby>）</button>
+        <button class="btn fk-btn" id="fkResult" type="button" hidden></button>
+        <button class="btn" id="home" type="button"><ruby>難<rt>むずか</rt></ruby>しさを えらぶ</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="mark" id="mark" aria-hidden="true"><span></span></div>
+
+<div class="scrim" id="quitScrim" hidden>
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="quitTitle">
+    <h2 id="quitTitle"><ruby>練習<rt>れんしゅう</rt></ruby>を やめますか？</h2>
+    <p>いまの <span class="setn">10</span><ruby>問<rt>もん</rt></ruby>は ここで おわります。</p>
+    <div class="r-btns">
+      <button class="btn primary" id="leave" type="button">やめる</button>
+      <button class="btn" id="stay" type="button">つづける</button>
+    </div>
+  </div>
+</div>
+
+<script>
+'use strict';
+/* ===== この練習の中身（問題と画面） ===== */
+/* 字を書こう（書字）：タブレットペン・指で 字を 書く。1字ずつ 大きな マスに 書く。
+   種類：なぞり書き（うすい お手本の 上を なぞる）・見て書く（写字）・絵を見て書く・聞いて書く（書き取り）。
+   なぞり書き・見て書く は お手本との 重なりで 自動に 〇△×（記録に「一致 82%」）。
+   絵を見て書く・聞いて書く は こたえの 字と ならべて 見て、本人か 付きそいが 〇△× を つける（参考に「近さ 70%」を 出す）。
+   難しさ：簡単＝ひらがな 1字・2字の ことば／普通＝2〜4字の ことば／難しい＝漢字の ことば。
+   書いた 字は 端末の 中だけ（職員へは 送らない） */
+/* 絵の ことば（呼称「絵の名前を言おう」と「聞いて えらぼう」で 使う）
+   [絵, 表記（漢字[よみ]）, 仲間, 頻度（1高 2中 3低）, 意味の ヒント]
+   表記・頻度は 風船ことばと 同じ（表記妥当性。ふだん 書かれる 文字種）。
+   意味の ヒントには、そのことばの 字・読みを 入れない（言う 前に 答えが わかって しまうため）。 */
+const PW_CATS = { animal:'動物[どうぶつ]', bird:'鳥[とり]', sea:'海[うみ]・水[みず]の 生[い]き物[もの]', bug:'虫[むし]など 小[ちい]さな 生[い]き物[もの]',
+  fruit:'くだもの', veg:'野菜[やさい]・きのこ', food:'食[た]べ物[もの]・飲[の]み物[もの]', vehicle:'乗[の]り物[もの]', tool:'道具[どうぐ]・身[み]の回[まわ]りの 物[もの]',
+  wear:'身[み]に つける 物[もの]', body:'体[からだ]', nature:'自然[しぜん]・空[そら]', place:'町[まち]・場所[ばしょ]', plant:'木[き]・植物[しょくぶつ]' };
+const PW_DATA = [
+  // ---- 頻度 高 ----
+  ['🐕','犬[いぬ]','animal',1,'動物[どうぶつ]です。「ワンワン」と ほえます'],
+  ['🐈','猫[ねこ]','animal',1,'動物[どうぶつ]です。「ニャー」と 鳴[な]きます'],
+  ['🐄','牛[うし]','animal',1,'動物[どうぶつ]です。「モー」と 鳴[な]き、乳[ちち]を しぼります'],
+  ['🐟','魚[さかな]','sea',1,'水[みず]の 中[なか]を 泳[およ]ぐ 生[い]き物[もの]です'],
+  ['🐦','鳥[とり]','bird',1,'羽[はね]で 空[そら]を 飛[と]ぶ 生[い]き物[もの]です'],
+  ['🚗','車[くるま]','vehicle',1,'道[みち]を 走[はし]る 乗[の]り物[もの]です。運転[うんてん]します'],
+  ['🚃','電車[でんしゃ]','vehicle',1,'線路[せんろ]の 上[うえ]を 走[はし]る 乗[の]り物[もの]です'],
+  ['🚌','バス','vehicle',1,'停留所[ていりゅうじょ]で 人[ひと]を 乗[の]せる 大[おお]きな 乗[の]り物[もの]です'],
+  ['🚲','自転車[じてんしゃ]','vehicle',1,'ペダルを こいで 進[すす]む 乗[の]り物[もの]です'],
+  ['🚢','船[ふね]','vehicle',1,'海[うみ]に うかぶ 乗[の]り物[もの]です'],
+  ['✈️','飛行機[ひこうき]','vehicle',1,'空港[くうこう]から 空[そら]へ 人[ひと]を 運[はこ]ぶ 乗[の]り物[もの]です'],
+  ['🏠','家[いえ]','place',1,'毎日[まいにち] 寝[ね]起[お]きして 暮[く]らす ところです'],
+  ['📖','本[ほん]','tool',1,'紙[かみ]を とじて、字[じ]や 絵[え]を のせた もの です。読[よ]みます'],
+  ['📰','新聞[しんぶん]','tool',1,'毎朝[まいあさ] 家[いえ]に 届[とど]く、ニュースの のった 紙[かみ]です'],
+  ['☂️','傘[かさ]','tool',1,'雨[あめ]の 日[ひ]に 開[ひら]いて さします'],
+  ['👞','靴[くつ]','wear',1,'外[そと]を 歩[ある]く ときに 足[あし]に はきます'],
+  ['👒','帽子[ぼうし]','wear',1,'頭[あたま]に かぶります'],
+  ['🪑','椅子[いす]','tool',1,'すわる ための 家具[かぐ]です'],
+  ['🕰️','時計[とけい]','tool',1,'針[はり]が 回[まわ]って、いまが いつかを 知[し]らせます'],
+  ['☎️','電話[でんわ]','tool',1,'遠[とお]くの 人[ひと]と 声[こえ]で やりとり する 道具[どうぐ]です。「もしもし」'],
+  ['📺','テレビ','tool',1,'番組[ばんぐみ]や ニュースを 見[み]る 道具[どうぐ]です'],
+  ['🔑','鍵[かぎ]','tool',1,'ドアを 開[あ]けたり しめたり します'],
+  ['💊','薬[くすり]','tool',1,'病気[びょうき]の ときに 飲[の]みます'],
+  ['🥚','卵[たまご]','food',1,'ニワトリが 産[う]みます。目玉焼[めだまや]きに します'],
+  ['🥛','牛乳[ぎゅうにゅう]','food',1,'白[しろ]い 飲[の]み物[もの]です。「モー」と 鳴[な]く 動物[どうぶつ]から とれます'],
+  ['🍞','パン','food',1,'小麦粉[こむぎこ]で 作[つく]り、朝[あさ]ごはんに よく 食[た]べます'],
+  ['🍎','りんご','fruit',1,'赤[あか]い くだものです。青森[あおもり]で よく とれます'],
+  ['🍌','バナナ','fruit',1,'黄色[きいろ]くて 細長[ほそなが]い くだものです'],
+  ['✋','手[て]','body',1,'物[もの]を つかむ 体[からだ]の ところです。指[ゆび]が 5本[ほん] あります'],
+  ['🦶','足[あし]','body',1,'歩[ある]く ときに 使[つか]う 体[からだ]の ところです'],
+  ['👁️','目[め]','body',1,'物[もの]を 見[み]る 体[からだ]の ところです'],
+  ['👂','耳[みみ]','body',1,'音[おと]を 聞[き]く 体[からだ]の ところです'],
+  ['👃','鼻[はな]','body',1,'においを かぐ 体[からだ]の ところです'],
+  ['👄','口[くち]','body',1,'食[た]べたり 話[はな]したり する 体[からだ]の ところです'],
+  ['🦷','歯[は]','body',1,'食[た]べ物[もの]を かむ ところです。毎日[まいにち] みがきます'],
+  ['☀️','太陽[たいよう]','nature',1,'昼[ひる]に 空[そら]で 明[あか]るく かがやきます'],
+  ['🌙','月[つき]','nature',1,'夜[よる]の 空[そら]に 出[で]ます。満[み]ちたり 欠[か]けたり します'],
+  ['⭐','星[ほし]','nature',1,'夜[よる]の 空[そら]で きらきら 光[ひか]ります'],
+  ['🔥','火[ひ]','nature',1,'熱[あつ]くて、物[もの]を 燃[も]やします'],
+  ['⛰️','山[やま]','nature',1,'高[たか]く そびえて いて、のぼると 頂上[ちょうじょう]が あります'],
+  ['🌳','木[き]','plant',1,'太[ふと]い 幹[みき]と 枝[えだ]と 葉[は]が あります'],
+  ['❄️','雪[ゆき]','nature',1,'冬[ふゆ]の 寒[さむ]い 日[ひ]に 空[そら]から ふる 白[しろ]い もの です'],
+  // ---- 頻度 中 ----
+  ['✏️','鉛筆[えんぴつ]','tool',2,'字[じ]を 書[か]く 道具[どうぐ]です。けずって 使[つか]います'],
+  ['✂️','はさみ','tool',2,'紙[かみ]や 布[ぬの]を 切[き]る 道具[どうぐ]です'],
+  ['🥢','箸[はし]','tool',2,'2本[ほん]で ごはんを つまんで 食[た]べます'],
+  ['🔪','包丁[ほうちょう]','tool',2,'台所[だいどころ]で 野菜[やさい]や 肉[にく]を 切[き]ります'],
+  ['🔨','ハンマー','tool',2,'くぎを たたいて 打[う]ちこむ 道具[どうぐ]です'],
+  ['👓','眼鏡[めがね]','wear',2,'物[もの]を よく 見[み]る ために かけます'],
+  ['🧤','手袋[てぶくろ]','wear',2,'寒[さむ]い 日[ひ]に 指[ゆび]まで つつんで はめます'],
+  ['🧦','靴下[くつした]','wear',2,'足[あし]を つつむ 布[ぬの]の もの です。冬[ふゆ]は あつい ものを はきます'],
+  ['💍','指輪[ゆびわ]','wear',2,'結婚[けっこん]の ときに おくる、手[て]に つける かざりです'],
+  ['🔋','電池[でんち]','tool',2,'リモコンや 時計[とけい]に 入[い]れて 動[うご]かす もの です。プラスと マイナスが あります'],
+  ['💡','電球[でんきゅう]','tool',2,'天井[てんじょう]に つけて、部屋[へや]を 明[あか]るく します'],
+  ['✉️','封筒[ふうとう]','tool',2,'手紙[てがみ]を 入[い]れて 送[おく]ります'],
+  ['💉','注射[ちゅうしゃ]','tool',2,'病院[びょういん]で 針[はり]を さして 薬[くすり]を 入[い]れます'],
+  ['🧼','石[せっ]けん','tool',2,'手[て]を 洗[あら]う ときに あわだてます'],
+  ['🚒','消防車[しょうぼうしゃ]','vehicle',2,'火事[かじ]の ときに かけつける 赤[あか]い 乗[の]り物[もの]です'],
+  ['🚑','救急車[きゅうきゅうしゃ]','vehicle',2,'病気[びょうき]や けがの 人[ひと]を 病院[びょういん]へ 運[はこ]びます'],
+  ['🚓','パトカー','vehicle',2,'警察官[けいさつかん]が 乗[の]って 町[まち]を 見回[みまわ]ります'],
+  ['🚥','信号[しんごう]','place',2,'赤[あか]で 止[と]まり、青[あお]で 進[すす]みます'],
+  ['📮','ポスト','place',2,'手紙[てがみ]を 出[だ]す ときに 入[い]れる 赤[あか]い 箱[はこ]です'],
+  ['⛺','テント','place',2,'キャンプで 寝[ね]る ための 布[ぬの]の 小屋[こや]です'],
+  ['🌈','虹[にじ]','nature',2,'雨[あめ]の あとに 空[そら]に 出[で]る 七色[なないろ]の 橋[はし]です'],
+  ['⚡','雷[かみなり]','nature',2,'ピカッと 光[ひか]って ゴロゴロ 鳴[な]ります'],
+  ['🌍','地球[ちきゅう]','nature',2,'わたしたちが 住[す]んで いる 星[ほし]です'],
+  ['⛄','雪[ゆき]だるま','nature',2,'冬[ふゆ]に 白[しろ]い 玉[たま]を 2つ 重[かさ]ねて 作[つく]る 人形[にんぎょう]です'],
+  ['🎸','ギター','tool',2,'6本[ぽん]の 弦[げん]を ひいて 鳴[な]らす 楽器[がっき]です'],
+  ['🦴','骨[ほね]','body',2,'体[からだ]を ささえる かたい ところです。犬[いぬ]が かじります'],
+  ['🍇','ぶどう','fruit',2,'小[ちい]さな 実[み]が ふさに なって いる くだものです'],
+  ['🍓','いちご','fruit',2,'赤[あか]くて、表面[ひょうめん]に つぶつぶが ある くだものです'],
+  ['🍊','みかん','fruit',2,'冬[ふゆ]に こたつで 食[た]べる、だいだい色[いろ]の くだものです'],
+  ['🍅','トマト','veg',2,'赤[あか]い 野菜[やさい]です。サラダに 入[い]れます'],
+  ['🥕','にんじん','veg',2,'だいだい色[いろ]の 細長[ほそなが]い 野菜[やさい]です。カレーに 入[い]れます'],
+  ['🧅','玉[たま]ねぎ','veg',2,'切[き]ると 目[め]に しみる 野菜[やさい]です'],
+  ['🥒','きゅうり','veg',2,'緑色[みどりいろ]の 細長[ほそなが]い 野菜[やさい]です。つけものに します'],
+  ['🍉','スイカ','fruit',2,'夏[なつ]に 食[た]べる、緑[みどり]と 黒[くろ]の しま模様[もよう]の くだものです'],
+  ['🍋','レモン','fruit',2,'とても すっぱい 黄色[きいろ]い くだものです'],
+  ['🍍','パイナップル','fruit',2,'外[そと]が ごつごつして、中[なか]が 黄色[きいろ]い 南国[なんごく]の くだものです'],
+  ['🍰','ケーキ','food',2,'誕生日[たんじょうび]に ろうそくを 立[た]てて 食[た]べます'],
+  ['🐎','馬[うま]','animal',2,'人[ひと]を 乗[の]せて 走[はし]る 動物[どうぶつ]です'],
+  ['🐖','豚[ぶた]','animal',2,'「ブーブー」と 鳴[な]く 動物[どうぶつ]です'],
+  ['🐓','ニワトリ','bird',2,'朝[あさ]に「コケコッコー」と 鳴[な]きます。卵[たまご]を 産[う]みます'],
+  ['🐁','ネズミ','animal',2,'小[ちい]さな 動物[どうぶつ]です。「チュウ」と 鳴[な]きます'],
+  ['🐇','うさぎ','animal',2,'耳[みみ]が 長[なが]く、ぴょんぴょん はねる 動物[どうぶつ]です'],
+  ['🐢','亀[かめ]','animal',2,'かたい こうらを せおった、ゆっくり 歩[ある]く 生[い]き物[もの]です'],
+  ['🦋','蝶[ちょう]','bug',2,'きれいな 羽[はね]で 花[はな]から 花[はな]へ 飛[と]ぶ 虫[むし]です'],
+  ['🐘','ゾウ','animal',2,'鼻[はな]が とても 長[なが]い 大[おお]きな 動物[どうぶつ]です'],
+  ['🦒','キリン','animal',2,'首[くび]が とても 長[なが]い 動物[どうぶつ]です'],
+  ['🐻','クマ','animal',2,'山[やま]に すむ 大[おお]きな 動物[どうぶつ]です。冬[ふゆ]は 冬眠[とうみん]します'],
+  ['🐒','サル','animal',2,'木[き]に のぼるのが 上手[じょうず]な 動物[どうぶつ]です。バナナが すきです'],
+  ['🐅','トラ','animal',2,'黄色[きいろ]と 黒[くろ]の しま模様[もよう]の 強[つよ]い 動物[どうぶつ]です'],
+  ['🐧','ペンギン','bird',2,'空[そら]は 飛[と]べませんが、泳[およ]ぎが 上手[じょうず]な 鳥[とり]です'],
+  ['🐍','ヘビ','animal',2,'足[あし]が なく、にょろにょろ 動[うご]く 生[い]き物[もの]です'],
+  ['🐸','カエル','animal',2,'池[いけ]に すみ、「ケロケロ」と 鳴[な]きます'],
+  ['🦀','カニ','sea',2,'はさみが あり、横[よこ]に 歩[ある]く 海[うみ]の 生[い]き物[もの]です'],
+  ['🦐','エビ','sea',2,'腰[こし]が 曲[ま]がった 海[うみ]の 生[い]き物[もの]です。天[てん]ぷらに します'],
+  ['🐙','タコ','sea',2,'足[あし]が 8本[ぽん] ある 海[うみ]の 生[い]き物[もの]です'],
+  // ---- 頻度 低 ----
+  ['🔬','顕微鏡[けんびきょう]','tool',3,'とても 小[ちい]さな ものを 大[おお]きく 見[み]る 理科[りか]の 道具[どうぐ]です'],
+  ['🔭','望遠鏡[ぼうえんきょう]','tool',3,'夜空[よぞら]の 星[ほし]を 大[おお]きく 見[み]る 道具[どうぐ]です'],
+  ['🧲','磁石[じしゃく]','tool',3,'鉄[てつ]を ひきつける ふしぎな 力[ちから]が あります'],
+  ['👑','王冠[おうかん]','wear',3,'国[くに]を おさめる 人[ひと]が 頭[あたま]に のせる、金色[きんいろ]の かざりです'],
+  ['⚓','いかり','tool',3,'船[ふね]を 止[と]めて おく ために 海[うみ]の 底[そこ]に しずめる おもりです'],
+  ['🕯️','ろうそく','tool',3,'火[ひ]を つけて 明[あか]かりに します。仏壇[ぶつだん]にも あります'],
+  ['🌡️','温度計[おんどけい]','tool',3,'暑[あつ]さ・寒[さむ]さを はかる 道具[どうぐ]です'],
+  ['⏳','砂時計[すなどけい]','tool',3,'ひっくり返[かえ]すと 中[なか]の つぶが 落[お]ちて、3分[ぷん]などを はかります'],
+  ['⚖️','天秤[てんびん]','tool',3,'左右[さゆう]に 皿[さら]が あり、重[おも]さを くらべます'],
+  ['⚙️','歯車[はぐるま]','tool',3,'ぎざぎざの ある 輪[わ]です。かみあって 回[まわ]ります'],
+  ['⛓️','鎖[くさり]','tool',3,'鉄[てつ]の 輪[わ]を いくつも つなげた もの です'],
+  ['🛡️','盾[たて]','tool',3,'昔[むかし]の 戦[たたか]いで、身[み]を 守[まも]る ために 持[も]つ 板[いた]です'],
+  ['🏹','弓矢[ゆみや]','tool',3,'つるを 引[ひ]いて、的[まと]に むけて 放[はな]ちます'],
+  ['🧯','消火器[しょうかき]','tool',3,'ろうかに おいて ある 赤[あか]い ボンベです。いざと いう とき ホースを むけて 使[つか]います'],
+  ['🧶','毛糸[けいと]','tool',3,'セーターや マフラーを 編[あ]む ときに 使[つか]う、まるめた もの です'],
+  ['🎡','観覧車[かんらんしゃ]','place',3,'遊園地[ゆうえんち]で ゆっくり 回[まわ]る、大[おお]きな 輪[わ]の 乗[の]り物[もの]です'],
+  ['⛲','噴水[ふんすい]','place',3,'公園[こうえん]の 池[いけ]で、しぶきを 高[たか]く ふき上[あ]げます'],
+  ['🌋','火山[かざん]','nature',3,'地下[ちか]から 煙[けむり]や マグマが ふき出[だ]す ところです。桜島[さくらじま]が 有名[ゆうめい]です'],
+  ['🌵','サボテン','plant',3,'とげの ある、砂漠[さばく]に 生[は]える 植物[しょくぶつ]です'],
+  ['🌴','ヤシの木[き]','plant',3,'南[みなみ]の 島[しま]に 生[は]え、ココナッツの 実[み]が なります'],
+  ['🌽','とうもろこし','veg',3,'黄色[きいろ]い つぶが たくさん ついた 野菜[やさい]です。夏[なつ]に ゆでて 食[た]べます'],
+  ['🌰','栗[くり]','food',3,'秋[あき]に とれる、とげとげの いがに 入[はい]った 実[み]です'],
+  ['🍄','きのこ','veg',3,'山[やま]の 木[き]の 根[ね]もとに 生[は]えます。しいたけも その 仲間[なかま]です'],
+  ['🥦','ブロッコリー','veg',3,'小[ちい]さな つぼみが 集[あつ]まった、緑色[みどりいろ]の 野菜[やさい]です'],
+  ['🥑','アボカド','fruit',3,'中[なか]に 大[おお]きな 種[たね]が ある、緑色[みどりいろ]の 実[み]です'],
+  ['🌶️','唐辛子[とうがらし]','veg',3,'とても からい 赤[あか]い 実[み]です'],
+  ['🥜','ピーナッツ','food',3,'からを わって 食[た]べる 豆[まめ]です'],
+  ['🐌','カタツムリ','bug',3,'背中[せなか]に うずまきの からを せおって、ゆっくり 進[すす]みます'],
+  ['🦉','フクロウ','bird',3,'夜[よる]に 動[うご]きまわる、目[め]の 大[おお]きな 鳥[とり]です'],
+  ['🦚','クジャク','bird',3,'羽[はね]を 大[おお]きく 広[ひろ]げる、美[うつく]しい 鳥[とり]です'],
+  ['🦜','オウム','bird',3,'人[ひと]の ことばを まねする 鳥[とり]です'],
+  ['🦇','コウモリ','animal',3,'夜[よる]に 飛[と]び、さかさまに ぶらさがって 眠[ねむ]ります'],
+  ['🦢','白鳥[はくちょう]','bird',3,'冬[ふゆ]に 北[きた]の 国[くに]から 湖[みずうみ]に わたって くる、首[くび]の 長[なが]い 生[い]き物[もの]です'],
+  ['🦅','ワシ','bird',3,'大[おお]きな つばさで 空[そら]高[たか]く 飛[と]び、するどい つめで えものを つかむ 鳥[とり]です'],
+  ['🦂','サソリ','bug',3,'しっぽの 先[さき]に 毒[どく]の はりが ある 生[い]き物[もの]です'],
+  ['🦎','トカゲ','animal',3,'しっぽを 切[き]って にげる、小[ちい]さな 生[い]き物[もの]です'],
+  ['🐊','ワニ','animal',3,'大[おお]きな 口[くち]と するどい 歯[は]を もつ、川[かわ]に すむ 生[い]き物[もの]です'],
+  ['🐪','ラクダ','animal',3,'背中[せなか]に こぶが あり、砂漠[さばく]を 歩[ある]く 動物[どうぶつ]です'],
+  ['🦛','カバ','animal',3,'川[かわ]に すむ、口[くち]の 大[おお]きな 重[おも]い 動物[どうぶつ]です'],
+  ['🦏','サイ','animal',3,'鼻[はな]の 上[うえ]に 大[おお]きな つのが ある 動物[どうぶつ]です'],
+  ['🦊','キツネ','animal',3,'しっぽが ふさふさの 動物[どうぶつ]です。油[あぶら]あげが すきと いわれます'],
+  ['🐋','クジラ','sea',3,'海[うみ]で いちばん 大[おお]きな 生[い]き物[もの]です。しおを ふきます'],
+  ['🐬','イルカ','sea',3,'かしこくて、水族館[すいぞくかん]で ジャンプを 見[み]せます'],
+  ['🦈','サメ','sea',3,'するどい 歯[は]で えものを おそう 海[うみ]の 魚[さかな]です'],
+  ['🐡','フグ','sea',3,'おこると ふくらむ 魚[さかな]です。毒[どく]が あります'],
+  ['🐚','貝[かい]','sea',3,'かたい からに 入[はい]った 海[うみ]の 生[い]き物[もの]です。浜辺[はまべ]で ひろいます'],
+  ['🐝','ハチ','bug',3,'花[はな]の みつを あつめる 虫[むし]です。さされると いたいです'],
+  ['🐜','アリ','bug',3,'列[れつ]に なって 歩[ある]く、小[ちい]さな 虫[むし]です'],
+  ['🕷️','クモ','bug',3,'糸[いと]で あみを はって、虫[むし]を つかまえます'],
+];
+const pwPlain = s => String(s).replace(/\[[ぁ-ゖー]+\]/g, '');
+const pwYomi = s => String(s).replace(/([一-鿿々〆ヶ]+)\[([ぁ-ゖー]+)\]/g, '$2');
+const PW_SMALL = 'ゃゅょぁぃぅぇぉャュョァィゥェォ';
+/* はじめの 1拍（「きゅ」「シャ」など 小さい 字は くっつける） */
+const pwHead = y => { const c = [...y]; return c[0] + (c[1] && PW_SMALL.includes(c[1]) ? c[1] : ''); };
+const pwKata2Hira = s => String(s).replace(/[ァ-ヶ]/g, c => String.fromCharCode(c.charCodeAt(0) - 0x60));
+const PW = PW_DATA.map(([emo, w, cat, band, hint], i) => ({ i, emo, w, plain: pwPlain(w), yomi: pwYomi(w), cat, band, hint }));
+const PW_LV = { easy: 1, normal: 2, hard: 3 };
+
+/* お手本の 字の 形（教科書体に 近い Klee One。読みこめない ときは ふつうの 字） */
+(() => { try { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Klee+One:wght@600&display=swap'; document.head.appendChild(l); } catch (e) {} })();
+const SJ_FONT = '"Klee One","BIZ UDPGothic","Hiragino Kaku Gothic ProN",sans-serif';
+let sjFontReady = false;
+try { document.fonts && document.fonts.load('600 40px "Klee One"', 'あ漢').then(f => { sjFontReady = !!(f && f.length); }).catch(() => {}); } catch (e) {}
+const SJ_KANA = [...'あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをん'];
+const SJ_HIRA = s => /^[ぁ-ゖー]+$/.test(s);
+const SJ_W2 = PW.filter(w => SJ_HIRA(w.yomi) && [...w.yomi].length === 2);
+const SJ_W34 = PW.filter(w => SJ_HIRA(w.yomi) && [...w.yomi].length >= 3 && [...w.yomi].length <= 4);
+const SJ_KANJI = PW.filter(w => /^[一-鿿]{1,2}$/.test(w.plain));
+const SJ_N = 64;   // くらべる ときの 大きさ
+
+/* ---------- 書いた 線 → 白黒の 点（N×N） ---------- */
+function sjInk(strokes, N, lw) {
+  const c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d');
+  g.strokeStyle = '#000'; g.fillStyle = '#000'; g.lineCap = g.lineJoin = 'round'; g.lineWidth = lw * N;
+  strokes.forEach(st => { if (!st.length) return; g.beginPath(); g.moveTo(st[0][0] * N, st[0][1] * N); if (st.length === 1) { g.arc(st[0][0] * N, st[0][1] * N, lw * N / 2, 0, 7); g.fill(); return; } st.forEach(p => g.lineTo(p[0] * N, p[1] * N)); g.stroke(); });
+  return sjMask(g, N);
+}
+function sjGlyph(ch, N) {
+  const c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d');
+  g.fillStyle = '#000'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `600 ${Math.round(N * 0.8)}px ${SJ_FONT}`;
+  g.fillText(ch, N / 2, N / 2 + N * 0.03);
+  return sjMask(g, N);
+}
+function sjMask(g, N) { const d = g.getImageData(0, 0, N, N).data, m = new Uint8Array(N * N); for (let i = 0; i < N * N; i++) m[i] = d[i * 4 + 3] > 100 ? 1 : 0; return m; }
+/* 大きさ・場所を そろえる（見て書く・絵・聞いて：マスの どこに 書いても よい） */
+function sjNorm(m, N) {
+  let x0 = N, y0 = N, x1 = -1, y1 = -1;
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (m[y * N + x]) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  if (x1 < 0) return m;
+  const w = x1 - x0 + 1, h = y1 - y0 + 1, sc = (N * 0.8) / Math.max(w, h), ox = (N - w * sc) / 2, oy = (N - h * sc) / 2, out = new Uint8Array(N * N);
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const sx = Math.floor(x0 + (x - ox) / sc), sy = Math.floor(y0 + (y - oy) / sc); if (sx >= x0 && sx <= x1 && sy >= y0 && sy <= y1 && m[sy * N + sx]) out[y * N + x] = 1; }
+  return out;
+}
+function sjDilate(m, N, r) {
+  const out = new Uint8Array(N * N);
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (m[y * N + x]) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { if (dx * dx + dy * dy > r * r) continue; const xx = x + dx, yy = y + dy; if (xx >= 0 && yy >= 0 && xx < N && yy < N) out[yy * N + xx] = 1; }
+  return out;
+}
+/* 線を 1点の 太さに 細くする（Zhang-Suen）。お手本の 字の 太さと 書いた 線の 太さの ちがいを なくして くらべる */
+function sjThin(m, N) {
+  const a = Uint8Array.from(m), at = (x, y) => (x < 0 || y < 0 || x >= N || y >= N ? 0 : a[y * N + x]);
+  for (let it = 0, ch = true; ch && it < 40; it++) {
+    ch = false;
+    for (const pass of [0, 1]) {
+      const del = [];
+      for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+        if (!a[y * N + x]) continue;
+        const p = [at(x, y - 1), at(x + 1, y - 1), at(x + 1, y), at(x + 1, y + 1), at(x, y + 1), at(x - 1, y + 1), at(x - 1, y), at(x - 1, y - 1)];
+        const B = p.reduce((s2, v) => s2 + v, 0); if (B < 2 || B > 6) continue;
+        let A = 0; for (let k = 0; k < 8; k++) if (!p[k] && p[(k + 1) % 8]) A++; if (A !== 1) continue;
+        if (pass === 0 ? (p[0] * p[2] * p[4] || p[2] * p[4] * p[6]) : (p[0] * p[2] * p[6] || p[0] * p[4] * p[6])) continue;
+        del.push(y * N + x);
+      }
+      if (del.length) { ch = true; del.forEach(i => { a[i] = 0; }); }
+    }
+  }
+  return a;
+}
+/* お手本との 一致（0〜1）：お手本の 線を どれだけ 通ったか と、よけいな 線が 少ないか の 両方（細くした 線どうしで、少しの ずれは ゆるす） */
+function sjScore(strokes, ch, norm) {
+  if (!strokes || !strokes.some(s => s.length)) return 0;
+  const N = SJ_N; let u = sjInk(strokes, N, 0.075), m = sjGlyph(ch, N);
+  if (norm) { u = sjNorm(u, N); m = sjNorm(m, N); }
+  u = sjThin(u, N); m = sjThin(m, N);
+  const r = Math.round(N * 0.06), du = sjDilate(u, N, r), dm = sjDilate(m, N, r);
+  let mt = 0, mh = 0, ut = 0, uh = 0;
+  for (let i = 0; i < N * N; i++) { if (m[i]) { mt++; if (du[i]) mh++; } if (u[i]) { ut++; if (dm[i]) uh++; } }
+  if (!mt || !ut) return 0;
+  const rec = mh / mt, pre = uh / ut;
+  return rec + pre ? 2 * rec * pre / (rec + pre) : 0;
+}
+/* 書いた 線を 小さく 描く（できた 字・こたえと ならべる） */
+function sjThumb(strokes, px) {
+  const c = document.createElement('canvas'), d = window.devicePixelRatio || 1; c.width = c.height = Math.round(px * d); c.style.width = c.style.height = px + 'px'; c.className = 'sj-th';
+  const g = c.getContext('2d'); g.strokeStyle = '#1d2d25'; g.fillStyle = '#1d2d25'; g.lineCap = g.lineJoin = 'round'; g.lineWidth = 0.07 * c.width;
+  (strokes || []).forEach(st => { if (!st.length) return; g.beginPath(); g.moveTo(st[0][0] * c.width, st[0][1] * c.width); st.forEach(p => g.lineTo(p[0] * c.width, p[1] * c.width)); if (st.length === 1) g.lineTo(st[0][0] * c.width + 0.5, st[0][1] * c.width); g.stroke(); });
+  return c;
+}
+const SJ_TYPES = { trace: 'なぞり書[が]き', copy: '見[み]て 書[か]く（写字[しゃじ]）', name: '絵[え]を 見[み]て 書[か]く', dict: '聞[き]いて 書[か]く（書[か]き取[と]り）' };
+const sjSay = t => { try { if (!('speechSynthesis' in window)) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'ja-JP'; u.rate = 0.8; speechSynthesis.speak(u); } catch (e) {} };
+
+const APP = {
+  id: 'gg.shoji',
+  typeLabel: '書[か]き方[かた]を えらぶ',
+  types: Object.entries(SJ_TYPES).map(([key, name]) => ({ key, name })),
+  levelDesc(lv, type) {
+    const self = type === 'name' || type === 'dict';
+    return { easy: self ? '2文字[もじ]の ことば（ひらがな）' : 'ひらがな 1文字[もじ]', normal: self ? '3〜4文字[もじ]の ことば（ひらがな）' : '2〜4文字[もじ]の ことば（ひらがな）', hard: '漢字[かんじ]の ことば（1〜2文字[もじ]）' }[lv];
+  },
+  make(lv, type) {
+    const t = type || 'trace', n = PER.n || 5, self = t === 'name' || t === 'dict';
+    if (!self && lv === 'easy') return sample(SJ_KANA, Math.min(n, SJ_KANA.length)).map(c => ({ t, target: c, chars: [c] }));
+    const pool = lv === 'hard' ? SJ_KANJI : lv === 'easy' ? SJ_W2 : self ? SJ_W34 : SJ_W2.concat(SJ_W34);
+    return sample(pool, Math.min(n, pool.length)).map(w => { const target = lv === 'hard' ? w.plain : w.yomi; return { t, target, chars: [...target], emo: w.emo, yomi: w.yomi, w: w.w }; });
+  },
+  instr(q) {
+    return { trace: 'うすい 字[じ]の 上[うえ]を なぞって 書[か]きましょう', copy: '上[うえ]の 字[じ]を 見[み]て、マスに 書[か]きましょう',
+      name: '絵[え]の ことばを マスに 書[か]きましょう', dict: '聞[き]こえた ことばを マスに 書[か]きましょう' }[q.t];
+  },
+  render(q, lv, api) {
+    let i = 0, strokes = [], cur = null;
+    q._ink = [];
+    const self = q.t === 'name' || q.t === 'dict';
+    $('stage').innerHTML = `<div class="sj">
+      ${q.t === 'name' ? `<div class="sj-pic"><span class="emo" role="img" aria-label="絵">${q.emo}</span></div>` : ''}
+      ${q.t === 'dict' ? `<button class="sj-listen" id="sjListen" type="button"><span class="emo" aria-hidden="true">🔊</span>${R('もう一度[いちど] 聞[き]く')}</button>` : ''}
+      ${q.t === 'copy' ? `<div class="sj-model" lang="ja">${q.chars.map((c, k) => `<span data-k="${k}">${c}</span>`).join('')}</div>` : ''}
+      <div class="sj-done" id="sjDone" aria-label="書いた 字"></div>
+      <div class="sj-box" id="sjBox"><div class="sj-ghost" id="sjGhost" aria-hidden="true"></div><canvas class="sj-cv" id="sjCv"></canvas></div>
+      <p class="sj-pos" id="sjPos"></p>
+      <div class="sj-ans" id="sjAns" hidden></div>
+    </div>`;
+    const box = $('choices');
+    box.className = 'choices sj-tools';
+    box.innerHTML = `<button class="ch sj-b" id="sjUndo" type="button"><span class="ch-in">${R('1画[かく] もどす')}</span></button><button class="ch sj-b" id="sjClear" type="button"><span class="ch-in">${R('消[け]す')}</span></button><button class="ch sj-b sj-go" id="sjNext" type="button"></button>
+      <div class="sj-judge" id="sjJudge" hidden><button class="ch sj-j jo" type="button" data-pt="1"><b>〇</b><span>${R('書[か]けた')}</span></button><button class="ch sj-j jt" type="button" data-pt="0.5"><b>△</b><span>${R('少[すこ]し ちがう')}</span></button><button class="ch sj-j jn" type="button" data-pt="0"><b>×</b><span>${R('書[か]けなかった')}</span></button></div>`;
+    const cv = $('sjCv'), g = cv.getContext('2d');
+    const size = () => { const r = cv.getBoundingClientRect(), d = window.devicePixelRatio || 1; cv.width = Math.max(1, Math.round(r.width * d)); cv.height = Math.max(1, Math.round(r.height * d)); draw(); };
+    function draw() {
+      g.clearRect(0, 0, cv.width, cv.height);
+      g.strokeStyle = '#1d2d25'; g.fillStyle = '#1d2d25'; g.lineCap = g.lineJoin = 'round'; g.lineWidth = 0.075 * cv.width;
+      strokes.forEach(st => { if (!st.length) return; g.beginPath(); g.moveTo(st[0][0] * cv.width, st[0][1] * cv.height); if (st.length === 1) { g.arc(st[0][0] * cv.width, st[0][1] * cv.height, g.lineWidth / 2, 0, 7); g.fill(); return; } st.forEach(p => g.lineTo(p[0] * cv.width, p[1] * cv.height)); g.stroke(); });
+    }
+    const pt = e => { const r = cv.getBoundingClientRect(); return [Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), Math.min(1, Math.max(0, (e.clientY - r.top) / r.height))]; };
+    cv.addEventListener('pointerdown', e => { if (api.locked || cv.dataset.off) return; e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (x) {} cur = [pt(e)]; strokes.push(cur); draw(); });
+    cv.addEventListener('pointermove', e => { if (!cur) return; e.preventDefault(); const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e]; evs.forEach(ev => cur.push(pt(ev))); draw(); });
+    const up = () => { cur = null; };
+    cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); cv.addEventListener('pointerleave', up);
+    const setup = () => {
+      $('sjGhost').textContent = q.t === 'trace' ? q.chars[i] : '';
+      $('sjPos').innerHTML = q.chars.length > 1 ? R(`${i + 1}文字目[もじめ] ／ ${q.chars.length}文字[もじ]`) : '';
+      $('sjNext').innerHTML = '<span class="ch-in">' + (i < q.chars.length - 1 ? R('つぎの 字[じ]へ ▶') : self ? R('こたえを 見[み]る') : R('できた！')) + '</span>';
+      document.querySelectorAll('.sj-model span').forEach(s => s.classList.toggle('now', Number(s.dataset.k) === i));
+      strokes = []; draw();
+    };
+    $('sjUndo').addEventListener('click', () => { if (api.locked) return; strokes.pop(); draw(); });
+    $('sjClear').addEventListener('click', () => { if (api.locked) return; strokes = []; draw(); });
+    $('sjNext').addEventListener('click', () => {
+      if (api.locked) return;
+      if (!strokes.length) { api.note(R('マスに 書[か]いてから 押[お]して ください')); return; }
+      q._ink[i] = strokes.map(s => s.map(p => [Math.round(p[0] * 1000) / 1000, Math.round(p[1] * 1000) / 1000]));
+      $('sjDone').appendChild(sjThumb(q._ink[i], 46));
+      if (i < q.chars.length - 1) { i++; setup(); api.note(''); return; }
+      finish();
+    });
+    function finish() {
+      const sc = q.chars.map((c, k) => sjScore(q._ink[k], c, q.t !== 'trace')), avg = sc.reduce((a, b) => a + b, 0) / sc.length, pc = Math.round(avg * 100);
+      q._sc = pc; cv.dataset.off = '1';
+      ['sjUndo', 'sjClear', 'sjNext'].forEach(id => { $(id).hidden = true; });
+      const ans = $('sjAns'); ans.hidden = false;
+      ans.innerHTML = `<div class="sj-cmp"><div><small>${R('書[か]いた 字[じ]')}</small><div class="sj-row" id="sjMine"></div></div><div><small>${R('お手本[てほん]')}</small><div class="sj-row sj-mod" lang="ja">${q.target}</div></div></div>
+        <p class="sj-sc">${R(self ? 'お手本[てほん]との 近[ちか]さ（めやす）' : 'お手本[てほん]との 一致[いっち]')} <b>${pc}%</b></p>`;
+      q._ink.forEach(st => $('sjMine').appendChild(sjThumb(st, q.chars.length > 2 ? 52 : 64)));
+      if (q.t === 'dict' || q.t === 'name') sjSay(q.yomi || q.target);
+      if (self) { $('sjJudge').hidden = false; api.note(R('お手本[てほん]と くらべて、〇△× を つけて ください')); return; }
+      S.qnote = '一致 ' + pc + '%';
+      api.score(avg >= 0.7 ? 1 : avg >= 0.5 ? 0.5 : 0);
+    }
+    $('sjJudge').addEventListener('click', e => { const b = e.target.closest('[data-pt]'); if (!b || api.locked) return; const p0 = Number(b.dataset.pt); S.qnote = '近さ ' + q._sc + '% 自分で' + (p0 === 1 ? '〇' : p0 === 0.5 ? '△' : '×'); api.score(p0); });
+    if (q.t === 'dict') { $('sjListen').addEventListener('click', () => sjSay(q.yomi || q.target)); sjSay(q.yomi || q.target); }
+    requestAnimationFrame(size); window.addEventListener('resize', size);
+    setup();
+  },
+  reveal() {},
+  fbText(q, pt) {
+    if (q.t === 'name' || q.t === 'dict') return pt === 1 ? '〇 書[か]けました！' : pt === 0.5 ? '△ おしい！ お手本[てほん]を よく 見[み]て みましょう' : 'お手本[てほん]を 見[み]て、もう一度[いちど] 書[か]いて みましょう';
+    return pt === 1 ? '〇 じょうずに 書[か]けました！（一致[いっち] ' + q._sc + '%）' : pt === 0.5 ? '△ もう少[すこ]し！（一致[いっち] ' + q._sc + '%）' : '× お手本[てほん]を よく 見[み]て 書[か]いて みましょう（一致[いっち] ' + q._sc + '%）';
+  },
+  answerText(q) { return 'こたえは 「' + q.target + '」 です'; },
+  legend: '〇 = 書[か]けた（1点[てん]）　△ = 少[すこ]し ちがう（0.5点[てん]）　× = 書[か]けなかった（0点[てん]）',
+  itemLabel: q => q.target,
+  noReview: true,
+};
+
+/* ===== 共通のしくみ ===== */
+/* ===== 共通のしくみ（難しさ → 10問 → 結果）=====
+   回答は2回まで：1回目で正解=〇(1点)、2回目で正解=△(0.5点)、2回まちがえる=×(0点)で正答を青で示す。
+   各練習は APP（このファイルの前に定義）で、問題の作り方と画面を決める。 */
+const $ = id => document.getElementById(id);
+const shuffle = a => { const b = a.slice(); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
+const sample = (a, n) => shuffle(a).slice(0, Math.max(0, n));
+const randInt = n => Math.floor(Math.random() * n);
+/* 「漢字[かな]」の書き方をふりがな付きにする／ふりがなを外す */
+const R = s => String(s).replace(/([一-鿿々〆ヶ]+)\[([ぁ-ゖー]+)\]/g, '<ruby>$1<rt>$2</rt></ruby>');
+const P = s => String(s).replace(/\[[ぁ-ゖー]+\]/g, '');
+const fmt = n => Number.isInteger(n) ? String(n) : n.toFixed(1);
+/* 職員が人ごとに決めた 問題数・選択肢の数・お題（個人別メニューの GG_FIX。決めていないときは難しさで決まる数） */
+const PER = (() => {
+  const f = window.GG_FIX && typeof window.GG_FIX === 'object' ? window.GG_FIX : {};
+  const n = Math.floor(Number(f.n)), o = f.opts === '' || f.opts == null ? NaN : Math.floor(Number(f.opts));
+  const lim = Math.floor(Number(f.limit));
+  return { n: n >= 1 && n <= 30 ? n : 0, opts: o >= 0 && o <= 12 ? o : null,
+    topics: Array.isArray(f.topics) ? f.topics.map(t => String(t)).filter(Boolean) : [],
+    /* 利用者ごとの くわしい 設定（成績一覧の［詳細設定］）：答えられる回数（1＝1回だけ）・ヒント・制限時間（秒）・文字の大きさ */
+    tries: Number(f.tries) === 1 ? 1 : 0, hint: f.hint === true, limit: [10, 20, 30, 45, 60].includes(lim) ? lim : 0, big: f.big === true,
+    /* 指定の 宿題：職員が 1問ずつ えらんだ 問題（「難しさ:種類:問題の名前の しるし」の 一覧。成績一覧の 組み立てで 作る 一覧と 同じ）。
+       pickx：1問ずつの 細かい 決め方（空白の 場所・カード など。'' は いつもどおり おまかせ） */
+    ...(pk => ({ pick: pk.map(p => p[0]), pickx: pk.map(p => p[1]) }))((Array.isArray(f.pick) ? f.pick : [])
+      .map((k, i) => [String(k), Array.isArray(f.pickx) ? String(f.pickx[i] == null ? '' : f.pickx[i]) : ''])
+      .filter(p => /^(easy|normal|hard):[A-Za-z0-9_-]{0,20}:[0-9a-z]{1,8}$/.test(p[0]))
+      .map(p => [p[0], /^[0-9A-Za-z.:_\-ぁ-ゖー]{0,40}$/.test(p[1]) ? p[1] : '']).slice(0, 30)) };
+})();
+/* 問題の 名前の しるし（FNV-1a。scripts/build_picks.js も この 計算を 使う） */
+function ggHash(s) { let h = 0x811c9dc5; s = String(s); for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); } return (h >>> 0).toString(36); }
+const SET_SIZE = PER.n || 10;
+/* 選択肢の数：決められていれば min〜max の中で使う（その練習で作れる数まで） */
+const optN = (def, min, max) => PER.opts == null ? def : Math.max(min, Math.min(max, PER.opts));
+/* お題：決められていれば、その中から出す（keyOf でお題の名前を取り出す）。合うものがなければ null */
+function topicPool(pool, keyOf) {
+  if (!PER.topics.length) return null;
+  const want = new Set(PER.topics);
+  const got = pool.filter(x => want.has(keyOf(x)));
+  return got.length ? got : null;
+}
+/* 少ないお題で問題数をうめるときは、まぜながら くり返す */
+function fillTo(list, n) { let out = []; while (out.length < n && list.length) out = out.concat(shuffle(list)); return out.slice(0, n); }
+const LEVELS = [
+  { key:'easy',   name:'簡単[かんたん]', stars:1 },
+  { key:'normal', name:'普通[ふつう]',   stars:2 },
+  { key:'hard',   name:'難[むずか]しい', stars:3 },
+];
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
+};
+const GO_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+let S = null, locked = false;
+let curType = APP.types ? store.get(APP.id + '.type', APP.types[0].key) : null;
+if (APP.types && !APP.types.some(t => t.key === curType)) curType = APP.types[0].key;
+/* 難しさの ない 練習では、結果の 画面の ボタンを「課題を えらぶ」に */
+if (APP.nolv) { try { document.getElementById('home').innerHTML = R('課題[かだい]を えらぶ'); } catch (e) {} }
+/* まちがえてよい回数（ふつうは2回目まで。APP.maxMiss で1回だけにもできる） */
+const maxMiss = () => Math.min(APP.maxMiss ? APP.maxMiss(S.qs[S.i], lvOf(S.qs[S.i])) : 2, PER.tries === 1 ? 1 : 2);
+if (PER.big) document.documentElement.classList.add('gg-big');   // 文字を 大きく
+/* 施設のタブレットでは、練習している人ごとに さいこう点を分ける（メニューが GG_USER を知らせる） */
+const WHO = (typeof window.GG_USER === 'string' && /^[A-Za-z0-9_-]{1,20}$/.test(window.GG_USER)) ? window.GG_USER : '';
+/* 個人別メニュー：職員が決めた「難しさ・しゅるい」で開かれたときは、えらぶ画面を出さずに始める */
+const FIX = (() => {
+  const f = window.GG_FIX;
+  if (!f || typeof f !== 'object') return null;
+  const type = APP.types && APP.types.some(t => t.key === f.type) ? f.type : null;
+  /* 難しさの ない 練習（APP.nolv）は、課題（しゅるい）が 決まって いれば すぐ 始める */
+  if (APP.nolv) return type ? { lv: 'normal', type } : null;
+  if (!LEVELS.some(l => l.key === f.lv)) return null;
+  return { lv: f.lv, type };
+})();
+if (FIX && FIX.type) curType = FIX.type;
+const toMenu = () => { try { if (window.parent && window.parent !== window) { window.parent.postMessage({ gg: 'menu' }, '*'); return true; } } catch (e) {} return false; };
+const bestKey = (lv, type) => APP.id + (WHO ? '.' + WHO : '') + '.best.' + (type ? type + '.' : '') + lv;
+
+/* ===== まちがえた問題の復習 =====
+   1回目で まちがえた問題（×・△）を、この端末に 練習ごと・人ごとに ためる（名前は使わない。送らない）。
+   復習や ふだんの練習で 1回で 正解（〇）したら、一覧から 消す。声で こたえる練習（APP.noReview）には 付けない */
+const FK_MAX = 30, FK_SET = 10, FK_MIN = 5;   // 5問 たまったら 復習できる（それまでは「あと○問」と 出す）
+const fkKey = () => APP.id + (WHO ? '.' + WHO : '') + '.fukushu';
+const fkOn = () => !APP.noReview;
+const fkList = () => { const a = store.get(fkKey(), []); return Array.isArray(a) ? a.filter(e => e && e.q && e.lv) : []; };
+const fkLabel = (q, lv, type) => { let l = ''; try { l = APP.itemLabel ? String(APP.itemLabel(q, S) || '') : ''; } catch (e) {} return (type || '') + '|' + lv + '|' + (l || JSON.stringify(q).slice(0, 200)); };
+function fkSave(q, lv, type, pt) {
+  if (!fkOn()) return;
+  let plain; try { plain = JSON.parse(JSON.stringify(q, (k, v) => k.startsWith('_') ? undefined : v)); } catch (e) { return; }
+  const id = fkLabel(q, lv, type), list = fkList().filter(e => e.id !== id);
+  if (pt < 1) list.push({ id, q: plain, lv, type: type || null, at: Date.now() });
+  store.set(fkKey(), list.slice(-FK_MAX));
+}
+/* 復習の問題：同じ字の まぜ方を変えるなど、練習ごとに 作り直せるときは APP.remake で 作り直す */
+function fkQs() {
+  return fkList().slice(0, FK_SET).map(e => { let q = e.q; try { if (APP.remake) q = APP.remake(q, e.lv, e.type) || q; } catch (x) {} return Object.assign({}, q, { _fk: { lv: e.lv, type: e.type } }); });
+}
+const fkBtnHTML = (n, left) => `<span>${R('まちがえた 問題[もんだい]の 復習[ふくしゅう]')}</span><span class="fk-n">${left ? R('のこり ') : ''}${n}${R('問[もん]')}</span>`;
+function renderFkBtns() {
+  const all = fkOn() ? fkList().length : 0, n = all >= FK_MIN || (S && S.review && all) ? Math.min(all, FK_SET) : 0;
+  [$('fkTitle'), $('fkResult')].forEach(b => { if (!b) return;
+    if (n) { b.hidden = false; b.disabled = false; b.classList.remove('fk-wait'); b.innerHTML = fkBtnHTML(n, b.id === 'fkResult' && S && S.review); }
+    else if (all) { b.hidden = false; b.disabled = true; b.classList.add('fk-wait'); b.innerHTML = `<span>${R(`まちがえた 問題[もんだい] ${all}問[もん]`)}</span><span class="fk-n">${R(`あと ${FK_MIN - all}問[もん] で 復習[ふくしゅう]`)}</span>`; }
+    else b.hidden = true; });
+  /* 復習のあとは「もう一度」を出さない（復習のボタンだけ） */
+  if ($('again')) $('again').hidden = !!(S && S.review);
+}
+/* いまの問題の 難しさ・しゅるい（復習では 問題ごとに ちがう） */
+const lvOf = q => (q && q._fk && q._fk.lv) || S.lv;
+
+function show(id) {
+  for (const s of ['title', 'quiz', 'result']) $(s).hidden = s !== id;
+  window.scrollTo(0, 0);
+}
+
+function renderTitle() {
+  if (APP.nolv) {
+    /* 難しさの ない 練習：課題（しゅるい）を 大きな ボタンで 出し、押すと すぐ 始まる */
+    $('typeBox').hidden = true;
+    $('lvLabel').innerHTML = R(APP.typeLabel || '課題[かだい]を えらぶと はじまります');
+    $('levels').innerHTML = APP.types.map(t => {
+      const best = store.get(bestKey('normal', t.key), null);
+      return `<button class="level" type="button" data-type="${t.key}"><span class="lv-name lv-task">${R(t.name)}</span>
+        <span class="lv-info"><span class="lv-desc">${R(APP.levelDesc(null, t.key) || '')}</span>${best != null ? `<span class="lv-best">これまでの さいこう　${fmt(best)}点</span>` : ''}</span>
+        <span class="lv-go" aria-hidden="true">${GO_SVG}</span></button>`;
+    }).join('');
+    renderFkBtns();
+    return;
+  }
+  if (APP.types) {
+    $('typeBox').hidden = false;
+    $('typeLabel').innerHTML = '① ' + R(APP.typeLabel || 'しゅるいを えらぶ');
+    $('lvLabel').innerHTML = '② ' + R('難[むずか]しさを えらぶと はじまります');
+    $('types').innerHTML = APP.types.map(t =>
+      `<button class="type" type="button" data-type="${t.key}" aria-pressed="${t.key === curType}">${R(t.name)}</button>`).join('');
+  } else {
+    $('lvLabel').innerHTML = R('難[むずか]しさを えらぶと はじまります');
+  }
+  renderFkBtns();
+  $('levels').innerHTML = LEVELS.map(l => {
+    const best = store.get(bestKey(l.key, curType), null);
+    return `<button class="level" type="button" data-lv="${l.key}">
+      <span class="lv-name">${R(l.name)}</span>
+      <span class="lv-info">
+        <span class="lv-stars">${'★'.repeat(l.stars)}<span>${'★'.repeat(3 - l.stars)}</span></span>
+        <span class="lv-desc">${R(APP.levelDesc(l.key, curType))}</span>
+        ${best != null ? `<span class="lv-best">これまでの さいこう　${fmt(best)}点</span>` : ''}
+      </span>
+      <span class="lv-go" aria-hidden="true">${GO_SVG}</span>
+    </button>`;
+  }).join('');
+}
+
+/* 指定の 宿題：えらばれた 問題を、えらばれた 順に 作る（同じ 練習の 問題の 作り方を くり返して さがす）。
+   細かい 決め方（PER.pickx）が ある ときは、APP.fromSpec（その 決め方だけで 作る）か APP.applySpec（見つけた 問題を 決め方に 合わせる）を 使う。
+   見つからなかった 問題の 数は PICK_MISS（成績に 付けて 送る） */
+let PICK_MISS = 0;
+function pickQs() {
+  const cache = {}, out = [], keep = curType;
+  PER.pick.forEach((k, i) => {
+    const [lv, ty, h] = k.split(':'), sp = PER.pickx[i] || '';
+    if (APP.types) curType = ty || APP.types[0].key;
+    let q = null;
+    if (sp && APP.fromSpec) { try { q = APP.fromSpec(lv, ty || null, sp) || null; } catch (e) { q = null; } }
+    if (!q) {
+      const c = cache[lv + ':' + ty] = cache[lv + ':' + ty] || { m: new Map(), n: 0 };
+      while (!c.m.has(h) && c.n < 300) {
+        c.n++; let qs = [];
+        try { qs = APP.make(lv, APP.types ? curType : null) || []; } catch (e) { c.n = 300; }
+        qs.forEach(q2 => { let l = ''; try { l = APP.itemLabel(q2); } catch (e) {} const hh = ggHash(l); if (l && !c.m.has(hh)) c.m.set(hh, q2); });
+      }
+      q = c.m.get(h) ? JSON.parse(JSON.stringify(c.m.get(h))) : null;
+      if (q && sp && APP.applySpec) { try { q = APP.applySpec(q, sp, lv, ty || null) || q; } catch (e) {} }
+    }
+    if (q) out.push(Object.assign(q, { _fk: { lv, type: ty || null } }));
+    else PICK_MISS++;
+  });
+  curType = keep;
+  return out;
+}
+const PICKED = PER.pick.length ? pickQs() : [];
+function start(lv, review) {
+  if (lv === 'pick') {
+    S = { lv: PICKED[0]._fk.lv, type: curType, baseType: curType, pick: true, qs: PICKED.map(q => Object.assign({}, q)), i: 0, res: [], t0: Date.now() };
+  } else if (review) {
+    const qs = fkQs(); if (!qs.length) return;
+    S = { lv: qs[0]._fk.lv, type: curType, baseType: curType, review: true, qs, i: 0, res: [], t0: Date.now() };
+  } else S = { lv, type: curType, qs: APP.make(lv, curType), i: 0, res: [], t0: Date.now() };
+  document.querySelectorAll('.setn').forEach(e => { e.textContent = S.qs.length; });
+  show('quiz');
+  renderQ();
+}
+
+function renderQ() {
+  const q = S.qs[S.i];
+  S.errs = 0; locked = false;
+  if ((S.review || S.pick) && APP.types) S.type = curType = q._fk.type || S.baseType;
+  $('qno').textContent = (S.review ? '復習 ' : S.pick ? '宿題 ' : '') + (S.i + 1) + ' / ' + S.qs.length;
+  $('bar').style.width = (S.i / S.qs.length * 100) + '%';
+  fb('', '');
+  $('next').hidden = true;
+  $('instr').innerHTML = R(APP.instr(q, lvOf(q)));
+  $('stage').innerHTML = ''; $('stage').className = 'stage';
+  const ch = $('choices'); ch.innerHTML = ''; ch.className = 'choices'; ch.removeAttribute('style'); ch.removeAttribute('data-n');
+  S.qt0 = Date.now(); S.wrong = []; S.hinted = false; S.late = false; S.qnote = '';   // qnote：練習が 記録に 足す ひとこと（「語頭音ヒントで」「聞き直し 2回」など）
+  APP.render(q, lvOf(q), API);
+  hintSetup();
+  limitStart();
+  window.scrollTo(0, 0);
+}
+/* ヒント：選択肢から 1つ 選ぶ 練習（choiceButtons）だけ。押すと まちがいの 選択肢を 1つ 消す。使った 問題は 正解でも △ */
+function hintSetup() {
+  const old = $('hintBtn'); if (old) old.remove();
+  if (!PER.hint) return;
+  const wrong = () => [...document.querySelectorAll('#choices .ch')].filter(b => b._ok === false && !b.disabled);
+  if (wrong().length < 2) return;
+  const h = document.createElement('button');
+  h.type = 'button'; h.id = 'hintBtn'; h.className = 'hint-btn'; h.innerHTML = '💡 ' + R('ヒント');
+  h.addEventListener('click', () => {
+    if (locked) return;
+    const w = wrong(); if (w.length < 2) { h.disabled = true; return; }
+    const b = w[randInt(w.length)]; b.disabled = true; b.classList.add('hinted');
+    S.hinted = true;
+    if (wrong().length < 2) h.disabled = true;
+  });
+  $('choices').after(h);
+}
+/* 制限時間：時間が 来たら 答えを 見せて ×（記録は「時間切れ」） */
+let limitTimer = 0;
+function limitStart() {
+  clearInterval(limitTimer);
+  const bar = $('limitBar'); if (bar) bar.remove();
+  if (!PER.limit) return;
+  const el = document.createElement('div'); el.id = 'limitBar'; el.className = 'limit-bar'; el.innerHTML = '<i></i><span></span>';
+  document.querySelector('.q-top').after(el);
+  const t0 = Date.now(), L = PER.limit * 1000;
+  const tick = () => {
+    const left = Math.max(0, L - (Date.now() - t0));
+    el.querySelector('i').style.width = (left / L * 100) + '%'; el.querySelector('span').textContent = 'のこり ' + Math.ceil(left / 1000) + '秒';
+    el.classList.toggle('low', left < 5000);
+    if (left <= 0) { clearInterval(limitTimer); if (!locked) { locked = true; S.late = true; try { APP.reveal(S.qs[S.i], lvOf(S.qs[S.i])); } catch (e) {} end(0); } }
+  };
+  tick(); limitTimer = setInterval(tick, 200);
+}
+/* 音の分析のための書き方：「た（2文字目は か）」「こ（順番ちがい・3文字目は こ）」「た（正しくは か）」
+   （成績一覧の「音の分析」が読む。書き方を変えるときは parseWrong も直す） */
+const missAt = (chosen, target, pos, order) => `${chosen}（${order ? '順番ちがい・' : ''}${pos != null ? (pos + 1) + '文字目は' : '正しくは'} ${target}）`;
+/* まちがえて選んだものの名前（職員が「問題ごと」で見る） */
+function optLabel(btn) {
+  if (!btn) return '';
+  try { if (APP.optLabel) { const v = APP.optLabel(btn._v, S.qs[S.i], btn); if (v) return String(v).slice(0, 20); } } catch (e) {}
+  const c = btn.cloneNode(true); c.querySelectorAll('rt,rp').forEach(n => n.remove());
+  const t = c.textContent.replace(/\s+/g, ' ').trim();
+  if (t) return t.slice(0, 20);
+  if (typeof btn._v === 'string' || typeof btn._v === 'number') return P(String(btn._v)).slice(0, 20);
+  return (btn.getAttribute('aria-label') || '').slice(0, 20);
+}
+
+const API = {
+  /* まちがい：1回目は「もう一度」、2回目で正答を示して終わり */
+  miss(btn, label) {
+    if (locked) return;
+    S.errs++;
+    try { const l = label || optLabel(btn); if (l) S.wrong.push(l); } catch (e) {}
+    if (btn) { btn.classList.add('ng'); btn.disabled = true; }
+    if (S.errs >= maxMiss()) {
+      locked = true;
+      try { APP.reveal(S.qs[S.i], lvOf(S.qs[S.i])); } catch (e) {}
+      end(0);
+    } else {
+      mark('ng');
+      fb('ng', R('もう一度[いちど] どうぞ'));
+    }
+  },
+  /* 問題を最後まで正しく答えた */
+  solve() { if (locked) return; locked = true; end(S.errs || S.hinted ? 0.5 : 1); },
+  /* 点数を直接つけて終わる（1＝〇、0.5＝△、0＝×） */
+  score(pt) { if (locked) return; locked = true; end(pt); },
+  /* 途中の声かけ（例：あと 2つ） */
+  note(html) { if (!locked) fb('', html); },
+  get locked() { return locked; },
+};
+
+function fb(cls, html) { const f = $('fb'); f.className = 'fb' + (cls ? ' ' + cls : ''); f.innerHTML = html; }
+function mark(kind) {
+  const m = $('mark');
+  m.className = 'mark ' + kind;
+  m.firstElementChild.textContent = kind === 'ok' ? '〇' : kind === 'tri' ? '△' : '×';
+  void m.offsetWidth;
+  m.classList.add('show');
+}
+function end(pt) {
+  clearInterval(limitTimer); { const b = $('limitBar'); if (b) b.classList.add('done'); } { const h = $('hintBtn'); if (h) h.disabled = true; }
+  if (S.hinted && pt === 1) pt = 0.5;
+  S.res.push(pt);
+  try { const q = S.qs[S.i]; fkSave(q, lvOf(q), S.review ? q._fk.type : (APP.types ? S.type : null), pt); } catch (e) {}
+  (S.det = S.det || [])[S.i] = { sec: Math.round((Date.now() - (S.qt0 || Date.now())) / 100) / 10, wrong: (S.wrong || []).slice(), hint: !!S.hinted, late: !!S.late, note: String(S.qnote || '').replace(/[／（）・]/g, ' ').slice(0, 30) };
+  document.querySelectorAll('#choices button, #stage button').forEach(b => { b.disabled = true; });
+  const custom = APP.fbText ? APP.fbText(S.qs[S.i], pt, lvOf(S.qs[S.i])) : null;
+  if (custom) { mark(pt === 1 ? 'ok' : pt === 0.5 ? 'tri' : 'ng'); fb(pt === 1 ? 'ok' : pt === 0.5 ? 'tri' : 'ng', R(custom)); }
+  else if (pt === 1) { mark('ok'); fb('ok', '〇 せいかい！'); }
+  else if (pt === 0.5) { mark('tri'); fb('tri', '△ せいかい！（2回目）'); }
+  else { mark('ng'); fb('ng', '× ' + R(APP.answerText(S.qs[S.i], lvOf(S.qs[S.i])))); }
+  $('bar').style.width = ((S.i + 1) / S.qs.length * 100) + '%';
+  const last = S.i >= S.qs.length - 1;
+  $('next').innerHTML = last ? R('結果[けっか]を みる') : R('つぎの 問題[もんだい]へ');
+  $('next').hidden = false;
+  try { $('next').focus({ preventScroll: true }); $('next').scrollIntoView({ block: 'nearest' }); } catch (e) {}
+  if (APP.onEnd) { try { APP.onEnd(S.qs[S.i], pt, lvOf(S.qs[S.i])); } catch (e) {} }
+}
+
+function finish() {
+  const n = S.qs.length, score = S.res.reduce((a, b) => a + b, 0);
+  if (S.review) { curType = S.baseType; $('rMeta').innerHTML = R('まちがえた 問題[もんだい]の 復習[ふくしゅう]'); }
+  else if (S.pick) { curType = S.baseType; $('rMeta').innerHTML = R('宿題[しゅくだい]（' + n + '問[もん]）'); }
+  else {
+    const k = bestKey(S.lv, S.type), prev = store.get(k, null);
+    if (prev == null || score > prev) store.set(k, score);
+    const lvName = APP.nolv ? '' : LEVELS.find(l => l.key === S.lv).name;
+    const tName = APP.types ? APP.types.find(t => t.key === S.type).name + (lvName ? '・' : '') : '';
+    $('rMeta').innerHTML = R(tName + lvName);
+  }
+  if (S.pick) $('again').innerHTML = R(`もう一度[いちど]（同[おな]じ ${n}問[もん]）`);
+  else if (!S.review) $('again').innerHTML = R(`もう一度[いちど]（べつの ${n}問[もん]）`);
+  renderFkBtns();
+  $('rStamp').textContent = score >= n * 0.9 ? '💮' : score >= n * 0.6 ? '🌸' : '🌱';
+  $('rScore').innerHTML = `${n}点満点中 <b>${fmt(score)}</b> 点`;
+  $('rMarks').innerHTML = S.res.map(r => r === 1 ? '<span class="o">〇</span>' : r === 0.5 ? '<span class="t">△</span>' : '<span class="x">×</span>').join('');
+  report(score, n);
+  if (APP.legend) $('rLegend').innerHTML = R(APP.legend);
+  if (APP.onFinish) { try { APP.onFinish(); } catch (e) {} }
+  $('rPraise').textContent = score >= n * 0.9 ? 'たいへん よく できました！' : score >= n * 0.6 ? 'よく がんばりました！' : 'ゆっくりで だいじょうぶです。';
+  show('result');
+}
+
+/* 成績をメニュー（ことばの練習アプリ）へ渡す。個人用リンクで開いているときは、メニューが自動で送る */
+/* 1問の しるし「難しさ:種類:名前の しるし」（指定の 宿題の 一覧 PICKDEF と 同じ 形）。
+   成績に 付けて 送り、宿題・復習の 記録を ふだんの 難しさ・種類に 分けて 見られるように する。まぜるの ときは 問題の 種類（APP.qType） */
+function qKeyOf(q) {
+  let l = ''; try { l = APP.itemLabel ? String(APP.itemLabel(q, S) || '') : ''; } catch (e) {}
+  if (!l) return '';
+  let ty = '';
+  if (APP.types) {
+    ty = (q && q._fk && q._fk.type) || S.type || '';
+    if (ty === 'mix') { try { ty = APP.qType ? String(APP.qType(q) || '') : ''; } catch (e) { ty = ''; } }
+  }
+  return lvOf(q) + ':' + ty + ':' + ggHash(l);
+}
+function report(score, n) {
+  const mk = r => r === 1 ? '〇' : r === 0.5 ? '△' : '×';
+  try {
+    const lv = LEVELS.find(l => l.key === S.lv), ty = APP.types && !S.review && !S.pick ? APP.types.find(t => t.key === S.type) : null;
+    window.parent.postMessage({
+      gg: 'result', review: !!S.review, typeName: ty ? P(ty.name) : '', levelName: S.review ? '復習' : S.pick ? '宿題（指定 ' + n + '問）' : APP.nolv ? '' : P(lv.name), score, max: n,
+      marks: S.res.map(mk).join(''),
+      /* 問題ごと：「ことば〇（3.2秒）」「ほうき×（8.5秒・えらんだ：はし、ほし）」 */
+      items: S.qs.map((q, i) => {
+        let l = ''; try { l = APP.itemLabel ? APP.itemLabel(q, S) : ''; } catch (e) {}
+        const d = S.det && S.det[i];
+        let tg = ''; try { tg = APP.itemTarget ? String(APP.itemTarget(q) || '') : ''; } catch (e) {}
+        const more = d ? '（' + d.sec + '秒' + (d.late ? '・時間切れ' : '') + (d.hint ? '・ヒント' : '') + (d.note ? '・' + d.note : '') + (tg ? '・ねらい：' + tg : '') + (d.wrong.length ? '・えらんだ：' + d.wrong.join('、') : '') + '）' : '';
+        return String(l || ('問' + (i + 1))).replace(/[／]/g, '/') + mk(S.res[i]) + more;
+      }),
+      sec: Math.round((Date.now() - S.t0) / 1000),
+      qk: S.qs.map(q => { try { return qKeyOf(q); } catch (e) { return ''; } }),
+      pmiss: S.pick ? PICK_MISS : 0,
+    }, '*');
+  } catch (e) {}
+}
+
+/* 1つだけ正解がある選択肢（多くの練習で使う） */
+function choiceButtons(opts, html, isRight, onRight) {
+  const box = $('choices');
+  box.dataset.n = opts.length;
+  opts.forEach(o => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'ch'; b.innerHTML = '<span class="ch-in">' + html(o) + '</span>'; b._v = o; b._ok = !!isRight(o);   // _ok：ヒントで 消して よいか
+    b.addEventListener('click', () => {
+      if (locked || b.disabled) return;
+      if (isRight(o)) { b.classList.add('ok'); if (onRight) onRight(o, b); API.solve(); }
+      else API.miss(b);
+    });
+    box.appendChild(b);
+  });
+}
+function revealChoice(isRight) {
+  document.querySelectorAll('#choices .ch').forEach(b => { if (isRight(b._v)) b.classList.add('reveal'); });
+}
+
+/* ボタン */
+$('types').addEventListener('click', e => {
+  const b = e.target.closest('.type'); if (!b) return;
+  curType = b.dataset.type; store.set(APP.id + '.type', curType); renderTitle();
+  const nb = document.querySelector('.type[data-type="' + curType + '"]'); if (nb) nb.focus();
+});
+$('levels').addEventListener('click', e => { const b = e.target.closest('.level'); if (!b) return; if (APP.nolv) { curType = b.dataset.type; store.set(APP.id + '.type', curType); start('normal'); } else start(b.dataset.lv); });
+$('next').addEventListener('click', () => { S.i++; if (S.i >= S.qs.length) finish(); else renderQ(); });
+$('again').addEventListener('click', () => start(S.pick ? 'pick' : S.lv));
+['fkTitle', 'fkResult'].forEach(id => { const b = $(id); if (b) b.addEventListener('click', () => start(null, true)); });
+$('home').addEventListener('click', () => { if ((FIX || REVIEW_NOW || PICKED.length) && toMenu()) return; renderTitle(); show('title'); });
+$('quit').addEventListener('click', () => { $('quitScrim').hidden = false; $('stay').focus(); });
+$('stay').addEventListener('click', () => { $('quitScrim').hidden = true; });
+$('leave').addEventListener('click', () => { $('quitScrim').hidden = true; clearInterval(limitTimer); S = null; if (APP.onQuit) { try { APP.onQuit(); } catch (e) {} } if ((FIX || REVIEW_NOW || PICKED.length) && toMenu()) return; renderTitle(); show('title'); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('quitScrim').hidden) $('quitScrim').hidden = true; });
+
+/* メニューの「まちがえた 問題の 復習」から 開いたときは、10問を しないで すぐ 復習 */
+const REVIEW_NOW = window.GG_REVIEW === true && fkOn() && fkList().length > 0;
+if (REVIEW_NOW) {
+  document.documentElement.classList.add('gg-fixed');
+  $('home').innerHTML = 'メニューへ もどる';
+  renderTitle(); start(null, true);
+} else if (PICKED.length) {
+  /* 指定の 宿題：えらばれた 問題だけを すぐに 始める */
+  document.documentElement.classList.add('gg-fixed');
+  $('home').innerHTML = 'メニューへ もどる';
+  renderTitle(); start('pick');
+} else if (FIX) {
+  /* 決められた練習：結果の画面のボタンを「メニューへ もどる」にして、すぐに始める */
+  document.documentElement.classList.add('gg-fixed');
+  $('home').innerHTML = 'メニューへ もどる';
+  renderTitle(); start(FIX.lv);
+} else renderTitle();
+
+<\/script>
+</body>
+</html>
+</script><!-- /shoji：字を書こう（書字） -->
 <script type="text/plain" data-app="narabe"><!DOCTYPE html>
 <html lang="ja">
 <head>
