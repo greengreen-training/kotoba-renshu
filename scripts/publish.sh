@@ -4,7 +4,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 DEST="$1"; MSG="${2:-ことばの練習を更新}"
-cp work/deliver/netlify/index.html work/deliver/netlify/seiseki.html "$DEST"/
+cp work/deliver/netlify/index.html work/deliver/netlify/seiseki.html work/deliver/netlify/game.html "$DEST"/
 mkdir -p "$DEST/images"; cp work/deliver/netlify/images/* "$DEST/images/"
 touch "$DEST/.nojekyll"
 cd "$DEST"; git add -A

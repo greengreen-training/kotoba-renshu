@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#14183a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ことのはクエスト">
+<title>ことのはクエスト</title>
+<link rel="icon" href="@@ICON@@">
+<link rel="apple-touch-icon" href="@@ICON@@">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=BIZ+UDPGothic:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--win:#14183a;--win2:#1f2556;--line:#f4f1e6;--ink:#f4f1e6;--gold:#ffd23f;--hp:#4ad890;--mp:#5ab4ff;--bad:#ff5a6a;--dot:"DotGothic16","BIZ UDPGothic",system-ui,sans-serif;--ui:"BIZ UDPGothic","Hiragino Kaku Gothic ProN",system-ui,sans-serif}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;background:#0b0d20;color:var(--ink);font-family:var(--ui)}
+body{display:flex;justify-content:center;overscroll-behavior:none}
+#app{position:relative;width:100%;max-width:520px;min-height:100%;min-height:100dvh;background:#0b0d20;overflow:hidden;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+.scr{position:absolute;inset:0;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 10px) 12px calc(env(safe-area-inset-bottom) + 12px);overflow:auto}
+.scr[hidden]{display:none}
+ruby rt{font-size:.5em;font-family:var(--ui);font-weight:700;letter-spacing:0}
+.no-ruby rt{display:none}
+.win{background:var(--win);border:3px solid var(--line);border-radius:8px;box-shadow:0 0 0 3px var(--win),0 6px 0 rgba(0,0,0,.4);padding:12px 14px}
+.dot{font-family:var(--dot)}
+button{font:inherit;color:inherit}
+.btn{appearance:none;display:block;width:100%;text-align:center;min-height:58px;padding:10px 14px;border-radius:8px;border:3px solid var(--line);background:var(--win2);color:var(--ink);font-family:var(--dot);font-size:22px;cursor:pointer;box-shadow:0 4px 0 #000;touch-action:manipulation;line-height:1.5}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #000}
+.btn:disabled{opacity:.45}
+.btn.gold{border-color:var(--gold);color:var(--gold)}
+.btn small{display:block;font-size:.62em;opacity:.85;line-height:1.5}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.row>.btn{flex:1 1 0;width:auto}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+h1,h2{margin:0;font-family:var(--dot);font-weight:400}
+.muted{color:#b8b4d8}
+canvas.px{image-rendering:pixelated;image-rendering:crisp-edges}
+/* ---------- タイトル ---------- */
+#title{align-items:center;justify-content:center;gap:18px;text-align:center;background:radial-gradient(ellipse at 50% 30%,#2a2f6e 0%,#0b0d20 70%)}
+.logo{font-family:var(--dot);font-size:clamp(40px,12vw,58px);line-height:1.15;color:var(--gold);text-shadow:4px 4px 0 #8a3a10,-2px -2px 0 #fff3}
+.logo small{display:block;font-size:.36em;color:var(--ink);text-shadow:none;margin-top:6px}
+.blink{animation:blink 1.1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.stars{position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(#fff 1px,transparent 1.5px),radial-gradient(#fff8 1px,transparent 1.5px);background-size:70px 70px,43px 43px;background-position:0 0,20px 30px;opacity:.5}
+/* ---------- 冒険の 地図 ---------- */
+.top{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.top .who{display:flex;align-items:center;gap:8px;flex:1;min-width:0}
+.top .who canvas{width:48px;height:48px;background:#0003;border-radius:6px}
+.bars{flex:1;min-width:0;font-family:var(--dot);font-size:15px;line-height:1.3}
+.bar{height:10px;background:#000;border:2px solid var(--line);border-radius:3px;overflow:hidden;margin:2px 0 4px}
+.bar i{display:block;height:100%;background:var(--hp);transition:width .4s}
+.bar.mp i{background:var(--mp)}
+.gold-t{font-family:var(--dot);color:var(--gold);font-size:18px;white-space:nowrap}
+.areas{display:grid;gap:10px;margin:6px 0 12px}
+.area{display:flex;align-items:center;gap:12px;text-align:left;min-height:76px;padding:8px 12px;border-radius:10px;border:3px solid var(--line);color:#1b1b2b;cursor:pointer;box-shadow:0 4px 0 #000;font-family:var(--dot);font-size:22px;line-height:1.5}
+.area .ic{font-size:40px;line-height:1}
+.area .nm{flex:1}
+.area .pg{font-size:16px;white-space:nowrap}
+.area.lock{filter:grayscale(1) brightness(.55);cursor:default}
+.area.clear .pg{color:#7a1f00}
+.menu4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:auto}
+.menu4 .btn{font-size:16px;min-height:64px;padding:4px}
+.menu4 .btn .e{display:block;font-size:24px;line-height:1.2}
+/* ---------- 場所 ---------- */
+.scene{position:relative;border-radius:10px;border:3px solid var(--line);overflow:hidden;min-height:170px;display:flex;align-items:flex-end;justify-content:center}
+.scene .gnd{position:absolute;left:0;right:0;bottom:0;height:34%;border-top:3px solid #0003}
+.scene canvas{position:relative;width:96px;height:96px;margin-bottom:12px}
+.path{display:grid;gap:10px;margin:12px 0}
+.node{display:flex;align-items:center;gap:12px;min-height:64px;padding:6px 12px;border-radius:10px;border:3px solid var(--line);background:var(--win2);color:var(--ink);font-family:var(--dot);font-size:20px;cursor:pointer;box-shadow:0 4px 0 #000;text-align:left}
+.node .st{font-size:26px;width:34px;text-align:center}
+.node.boss{border-color:var(--gold)}
+.node.lock{opacity:.4;cursor:default}
+.node.next{animation:pulse 1.4s ease-in-out infinite}
+@keyframes pulse{50%{box-shadow:0 4px 0 #000,0 0 0 4px #ffd23f66}}
+/* ---------- 戦い ---------- */
+#battle{padding-top:calc(env(safe-area-inset-top) + 8px)}
+.bstat{display:flex;gap:10px;align-items:center;padding:8px 12px}
+.bstat .nm{font-family:var(--dot);font-size:18px;min-width:5em}
+.field{position:relative;flex:0 0 auto;height:min(34vh,250px);min-height:180px;margin:10px 0;border-radius:10px;border:3px solid var(--line);overflow:hidden;display:flex;align-items:flex-end;justify-content:center}
+.field .gnd{position:absolute;left:0;right:0;bottom:0;height:28%;border-top:3px solid #0003}
+.enemy{position:relative;z-index:1;margin-bottom:8%;animation:bob 1.6s ease-in-out infinite}
+.enemy canvas{display:block;width:min(150px,38vw);height:min(150px,38vw)}
+.enemy.boss canvas{width:min(200px,50vw);height:min(200px,50vw)}
+@keyframes bob{50%{transform:translateY(-6px)}}
+.enemy.hit{animation:hit .45s steps(2) 1}
+@keyframes hit{0%,50%{filter:brightness(4) saturate(0);transform:translateX(-6px)}25%,75%{filter:none;transform:translateX(6px)}100%{transform:none}}
+.enemy.dead{animation:die .9s steps(6) forwards}
+@keyframes die{to{opacity:0;transform:scale(1.2,0);filter:brightness(3)}}
+.ehp{position:absolute;top:8px;left:50%;transform:translateX(-50%);width:60%;z-index:2}
+.ehp .bar i{background:var(--bad)}
+.ename{position:absolute;top:24px;left:0;right:0;text-align:center;z-index:2;font-family:var(--dot);font-size:20px;text-shadow:2px 2px 0 #000}
+.pop{position:absolute;left:50%;top:40%;transform:translateX(-50%);z-index:3;font-family:var(--dot);font-size:44px;color:#fff;text-shadow:3px 3px 0 #000,-2px -2px 0 #000;animation:pop .9s ease-out forwards;pointer-events:none}
+.pop.crit{color:var(--gold);font-size:54px}
+.pop.heal{color:var(--hp)}
+@keyframes pop{0%{opacity:0;transform:translate(-50%,10px) scale(.6)}20%{opacity:1;transform:translate(-50%,-10px) scale(1.1)}100%{opacity:0;transform:translate(-50%,-50px)}}
+#app.shake{animation:shake .4s steps(4) 1}
+@keyframes shake{25%{transform:translate(-8px,4px)}50%{transform:translate(6px,-4px)}75%{transform:translate(-4px,2px)}}
+.flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:50}
+.flash.on{animation:flash .35s ease-out}
+@keyframes flash{30%{opacity:.8}}
+.msg{position:relative;min-height:112px;font-size:22px;line-height:2;cursor:pointer}
+.msg .say{position:absolute;right:8px;bottom:6px;min-height:40px;padding:0 10px;font-size:15px}
+.msg .more{position:absolute;right:16px;bottom:4px;color:var(--gold);animation:blink .8s steps(1) infinite;font-size:20px}
+.cmds{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.cmds .btn{min-height:66px}
+.cmds .btn small{font-family:var(--ui)}
+/* ---------- 問題 ---------- */
+.qbox{margin-top:10px;display:grid;gap:10px}
+.qhead{display:flex;align-items:center;gap:10px}
+.qhead .tag{font-family:var(--dot);color:var(--gold);font-size:16px;border:2px solid var(--gold);border-radius:6px;padding:0 8px;white-space:nowrap}
+.qtext{font-size:24px;line-height:2;flex:1}
+.qpic{font-size:84px;line-height:1.1;text-align:center}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.choices.c3{grid-template-columns:1fr 1fr 1fr}
+.ch{appearance:none;min-height:72px;padding:6px 8px;border-radius:10px;border:3px solid var(--line);background:#f4f1e6;color:#1b1b2b;font-family:var(--ui);font-weight:700;font-size:24px;line-height:1.7;cursor:pointer;box-shadow:0 4px 0 #000;touch-action:manipulation}
+.ch .e{font-size:48px;line-height:1.1}
+.ch:active{transform:translateY(3px);box-shadow:0 1px 0 #000}
+.ch.ok{background:#c9f5d9;border-color:#1d8a4e}
+.ch.ng{background:#ffd0d5;border-color:#c0392b;opacity:.6}
+.ch.reveal{outline:5px solid var(--gold);outline-offset:-3px}
+.ch:disabled{cursor:default}
+.qtools{display:flex;gap:10px}
+.qtools .btn{flex:1;min-height:56px;font-size:19px;line-height:1.5}
+.qtools .btn small{font-size:13px}
+.hintline{font-size:20px;line-height:2;background:#fff8e1;color:#3a2a10;border-radius:8px;padding:6px 12px}
+.hintline b{color:#c0392b;font-size:30px}
+/* ---------- いろいろな 画面 ---------- */
+.panel{display:grid;gap:12px}
+.list{display:grid;gap:8px}
+.item{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:8px;background:var(--win2);border:2px solid #fff3;font-size:20px;line-height:1.7}
+.item .grow{flex:1}
+.item .btn{width:auto;flex:none;min-height:46px;font-size:18px;padding:6px 14px}
+.dex{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.dex .cell{aspect-ratio:1;display:grid;place-items:center;border-radius:8px;background:var(--win2);border:2px solid #fff3;font-size:34px;cursor:pointer}
+.dex .cell.no{font-family:var(--dot);font-size:24px;color:#fff5;cursor:default}
+.stat-t{width:100%;border-collapse:collapse;font-size:19px}
+.stat-t td,.stat-t th{padding:6px 4px;border-bottom:1px solid #fff2;text-align:left}
+.stat-t td.n{text-align:right;font-family:var(--dot)}
+.seg{display:flex;gap:8px;flex-wrap:wrap}
+.seg .btn{width:auto;flex:1 1 auto;min-height:50px;font-size:18px}
+.seg .btn[aria-pressed="true"]{background:var(--gold);color:#1b1b2b;border-color:var(--gold)}
+label.inp{display:grid;gap:6px;font-size:18px}
+label.inp input{font:inherit;font-size:22px;padding:8px 12px;border-radius:8px;border:3px solid var(--line);background:#fff;color:#111}
+.heroes{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.heroes button{display:grid;justify-items:center;gap:4px;padding:8px 4px;border-radius:10px;border:3px solid #fff4;background:var(--win2);cursor:pointer;font-size:16px}
+.heroes button[aria-pressed="true"]{border-color:var(--gold);background:#3a3470}
+.heroes canvas{width:72px;height:72px}
+.toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 12px);transform:translateX(-50%);z-index:60;background:#000c;border:2px solid var(--gold);color:var(--ink);border-radius:999px;padding:6px 16px;font-size:18px;white-space:nowrap;animation:toast 2.2s ease forwards;pointer-events:none}
+@keyframes toast{0%{opacity:0;transform:translate(-50%,-10px)}12%,80%{opacity:1;transform:translate(-50%,0)}100%{opacity:0}}
+.ending{align-items:center;justify-content:center;text-align:center;gap:16px;background:linear-gradient(#59c3ff,#c9f0ff 60%,#5fa84a 60%)}
+.ending .win{width:100%}
+@media (prefers-reduced-motion:reduce){.enemy,.node.next,.blink,.msg .more{animation:none}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="flash" id="flash"></div>
+
+  <!-- タイトル -->
+  <section class="scr" id="title">
+    <div class="stars"></div>
+    <canvas class="px" id="tHero" width="16" height="16" style="width:112px;height:112px"></canvas>
+    <h1 class="logo">ことのは<br>クエスト<small>〜霧[きり]の 町[まち]と 5つの 場所[ばしょ]〜</small></h1>
+    <div style="display:grid;gap:12px;width:min(320px,90%)">
+      <button class="btn gold" id="tCont" type="button" hidden>▶ つづきから</button>
+      <button class="btn" id="tNew" type="button">▶ はじめから</button>
+    </div>
+    <p class="muted blink dot" style="margin:0">ボタンを おしてね</p>
+  </section>
+
+  <!-- 主人公を えらぶ -->
+  <section class="scr" id="make" hidden>
+    <div class="win panel">
+      <h2>主人公[しゅじんこう]を えらぶ</h2>
+      <div class="heroes" id="mHeroes"></div>
+      <label class="inp">なまえ（そのままでも いいです）<input id="mName" maxlength="8" autocomplete="off"></label>
+      <div>
+        <p style="margin:0 0 6px;font-size:18px">むずかしさ</p>
+        <div class="seg" id="mDiff"></div>
+      </div>
+      <button class="btn gold" id="mGo" type="button">冒険[ぼうけん]に 出[で]る ▶</button>
+    </div>
+  </section>
+
+  <!-- 地図 -->
+  <section class="scr" id="map" hidden>
+    <div class="top win" id="mapTop"></div>
+    <div class="areas" id="areas"></div>
+    <div class="menu4">
+      <button class="btn" type="button" data-go="dex"><span class="e">📖</span>ずかん</button>
+      <button class="btn" type="button" data-go="log"><span class="e">📊</span>きろく</button>
+      <button class="btn" type="button" data-go="status"><span class="e">🛡️</span>つよさ</button>
+      <button class="btn" type="button" data-go="settings"><span class="e">⚙️</span>せってい</button>
+    </div>
+  </section>
+
+  <!-- 場所 -->
+  <section class="scr" id="area" hidden>
+    <div class="top win" id="areaTop"></div>
+    <div class="scene" id="areaScene"><div class="gnd"></div><canvas class="px" id="areaHero" width="16" height="16"></canvas></div>
+    <div class="path" id="path"></div>
+    <div class="grid2">
+      <button class="btn" id="inn" type="button">🛏️ 宿屋[やどや]<small>（HP・MP 回復）</small></button>
+      <button class="btn" id="shop" type="button">🛒 お店[みせ]</button>
+    </div>
+    <button class="btn" id="areaBack" type="button" style="margin-top:10px">◀ 地図[ちず]に もどる</button>
+  </section>
+
+  <!-- 戦い -->
+  <section class="scr" id="battle" hidden>
+    <div class="win bstat" id="bstat"></div>
+    <div class="field" id="field"><div class="gnd" id="fgnd"></div>
+      <div class="ehp"><div class="bar"><i id="ehpBar" style="width:100%"></i></div></div>
+      <div class="ename" id="ename"></div>
+      <div class="enemy" id="enemy"><canvas class="px" id="ecv" width="16" height="16"></canvas></div>
+    </div>
+    <div class="win msg" id="msg"><div id="msgText"></div><span class="more" id="msgMore" hidden>▼</span></div>
+    <div class="cmds" id="cmds" hidden>
+      <button class="btn" type="button" data-cmd="atk">⚔️ たたかう<small>ことばの 問題[もんだい]</small></button>
+      <button class="btn" type="button" data-cmd="spell">✨ じゅもん<small>絵[え]の 名前[なまえ]を 言[い]う（MP <span id="spMp"></span>）</small></button>
+      <button class="btn" type="button" data-cmd="item">🌿 どうぐ<small>やくそう <span id="herbN"></span>こ</small></button>
+      <button class="btn" type="button" data-cmd="run">🏃 にげる<small>場所[ばしょ]に もどる</small></button>
+    </div>
+    <div class="win qbox" id="qbox" hidden></div>
+  </section>
+
+  <!-- お店 -->
+  <section class="scr" id="shopScr" hidden>
+    <div class="top win" id="shopTop"></div>
+    <div class="win panel"><h2>🛒 お店[みせ]</h2><p style="margin:0;font-size:19px">「いらっしゃい！ ゆっくり 見[み]て いって くださいな」</p><div class="list" id="shopList"></div></div>
+    <button class="btn" type="button" data-back style="margin-top:12px">◀ もどる</button>
+  </section>
+
+  <!-- ずかん -->
+  <section class="scr" id="dexScr" hidden>
+    <div class="win panel"><h2>📖 ことばの ずかん</h2><p class="muted" style="margin:0;font-size:17px" id="dexN"></p><div id="dexBody" class="panel"></div></div>
+    <button class="btn" type="button" data-back style="margin-top:12px">◀ もどる</button>
+  </section>
+
+  <!-- きろく -->
+  <section class="scr" id="logScr" hidden>
+    <div class="win panel" id="logBody"></div>
+    <button class="btn" type="button" data-back style="margin-top:12px">◀ もどる</button>
+  </section>
+
+  <!-- つよさ -->
+  <section class="scr" id="statusScr" hidden>
+    <div class="win panel" id="statusBody"></div>
+    <button class="btn" type="button" data-back style="margin-top:12px">◀ もどる</button>
+  </section>
+
+  <!-- せってい -->
+  <section class="scr" id="settingsScr" hidden>
+    <div class="win panel" id="setBody"></div>
+    <button class="btn" type="button" data-back style="margin-top:12px">◀ もどる</button>
+  </section>
+
+  <!-- はじまりの 話 -->
+  <section class="scr ending" id="story" hidden style="background:radial-gradient(ellipse at 50% 20%,#3a3f7e,#0b0d20 75%)">
+    <canvas class="px" id="sHero" width="16" height="16" style="width:96px;height:96px"></canvas>
+    <div class="win panel"><div id="storyText" style="font-size:21px;line-height:2.1"></div><button class="btn gold" type="button" id="storyGo">わかった！ ▶</button></div>
+  </section>
+
+  <!-- エンディング -->
+  <section class="scr ending" id="ending" hidden>
+    <div class="win panel" id="endBody"></div>
+  </section>
+</div>
+
+<script>
+/*@@QUEST_DATA@@*/
+</script>
+<script>
+'use strict';
+/* ===================== 基本 ===================== */
+const $ = id => document.getElementById(id);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const P = s => String(s).replace(/\[[ぁ-ゖー]+\]/g, '');
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+/* 漢字[よみ] → ふりがな（せっていで 消せる） */
+const RUBY_RE = /([一-鿿々〆ヶ0-9０-９]+)\[([ぁ-ゖー]+)\]/g;
+const rubyHTML = h => String(h).replace(RUBY_RE, '<ruby>$1<rt>$2</rt></ruby>');   // ふりがなを 消す ときは body.no-ruby で rt を かくす
+const R = s => rubyHTML(esc(s));
+const yomi = s => String(s).replace(/([一-鿿々〆ヶ0-9０-９]+)\[([ぁ-ゖー]+)\]/g, '$2');
+const SMALL = 'ゃゅょぁぃぅぇぉャュョァィゥェォ';
+const head = y => { const c = [...y]; return c[0] + (c[1] && SMALL.includes(c[1]) ? c[1] : ''); };
+
+/* 画面に 出る 字の「漢字[よみ]」を ふりがなに（あとから 出る 字も：文字の ところだけ 置きかえるので、ボタンの はたらきは そのまま） */
+const HAS_RUBY = /[一-鿿々〆ヶ0-9０-９]\[[ぁ-ゖー]+\]/;
+function rubyText(root) {
+  if (!root) return;
+  if (root.nodeType === 3) { if (HAS_RUBY.test(root.nodeValue) && root.parentNode) { const sp = document.createElement('span'); sp.innerHTML = rubyHTML(esc(root.nodeValue)); root.replaceWith(...sp.childNodes); } return; }
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), list = [];
+  while (w.nextNode()) if (HAS_RUBY.test(w.currentNode.nodeValue)) list.push(w.currentNode);
+  list.forEach(rubyText);
+}
+rubyText(document.body);
+new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(rubyText))).observe(document.body, { childList: true, subtree: true, characterData: false });
+
+/* ===================== セーブ ===================== */
+const KEY = 'gg.kotonoha.quest.v1';
+const NEW = () => ({ v: 1, name: 'ゆうしゃ', look: 0, lv: 1, exp: 0, hp: 40, mp: 8, gold: 30, herb: 3, wpn: 0, arm: 0,
+  clear: {}, dex: {}, log: [], wins: 0, done: false, opt: { diff: 'normal', ruby: true, read: 'q', bgm: true, sfx: true } });
+let G = NEW();
+const store = { load() { try { const v = JSON.parse(localStorage.getItem(KEY)); return v && v.v === 1 ? Object.assign(NEW(), v, { opt: Object.assign(NEW().opt, v.opt || {}) }) : null; } catch (e) { return null; } },
+  save() { try { localStorage.setItem(KEY, JSON.stringify(G)); } catch (e) {} } };
+
+/* ===================== つよさ ===================== */
+const maxHP = () => 40 + 9 * (G.lv - 1) + (G.done ? 20 : 0);
+const maxMP = () => 8 + 2 * (G.lv - 1);
+const atk = () => 10 + 3 * (G.lv - 1) + WEAPONS[G.wpn][1];
+const def = () => ARMORS[G.arm][1];
+const needExp = lv => Math.round(18 * lv * Math.pow(1.22, lv - 1));
+const NOPT = { easy: 3, normal: 4, hard: 5 };
+const nOpt = () => NOPT[G.opt.diff] || 4;
+
+/* ===================== ドット絵 ===================== */
+function drawSprite(cv, name, pal) {
+  const g = cv.getContext('2d'), m = SPRITES[name];
+  g.clearRect(0, 0, 16, 16);
+  const col = { '#': pal[0], o: pal[1], m: pal[2], y: pal[3] || '#ffd23f', w: '#ffffff', k: '#111111' };
+  m.forEach((row, y) => [...row].forEach((c, x) => { if (c === '.') return; g.fillStyle = col[c] || '#f0f'; g.fillRect(x, y, 1, 1); }));
+}
+function drawHero(cv, look) {
+  const g = cv.getContext('2d'), pal = HEROES[look].pal, m = SPRITES.hero;
+  g.clearRect(0, 0, 16, 16);
+  m.forEach((row, y) => [...row].forEach((c, x) => { if (c === '.') return; g.fillStyle = c === '#' ? '#111' : pal[c] || '#f0f'; g.fillRect(x, y, 1, 1); }));
+}
+
+/* ===================== 音（ぜんぶ その場で 作る 音。曲も オリジナル） ===================== */
+const SND = (() => {
+  let ac = null, master = null, bg = null, fx = null, timer = 0, song = null, step = 0, nextT = 0;
+  const N = n => 440 * Math.pow(2, (n - 69) / 12);
+  function init() {
+    if (ac) { if (ac.state === 'suspended') ac.resume(); return; }
+    try {
+      ac = new (window.AudioContext || window.webkitAudioContext)();
+      master = ac.createGain(); master.gain.value = 0.6; master.connect(ac.destination);
+      bg = ac.createGain(); bg.gain.value = 0.07; bg.connect(master);
+      fx = ac.createGain(); fx.gain.value = 0.22; fx.connect(master);
+    } catch (e) { ac = null; }
+  }
+  function tone(f, t, d, type, g, dest, slide) {
+    const o = ac.createOscillator(), a = ac.createGain();
+    o.type = type || 'square'; o.frequency.setValueAtTime(f, t); if (slide) o.frequency.exponentialRampToValueAtTime(slide, t + d);
+    a.gain.setValueAtTime(0.0001, t); a.gain.exponentialRampToValueAtTime(g || 0.5, t + 0.01); a.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    o.connect(a); a.connect(dest || fx); o.start(t); o.stop(t + d + 0.03);
+  }
+  function noise(t, d, g) {
+    const b = ac.createBuffer(1, Math.floor(ac.sampleRate * d), ac.sampleRate), ch = b.getChannelData(0);
+    for (let i = 0; i < ch.length; i++) ch[i] = (Math.random() * 2 - 1) * (1 - i / ch.length);
+    const s = ac.createBufferSource(), a = ac.createGain(); s.buffer = b; a.gain.value = g || 0.4; s.connect(a); a.connect(fx); s.start(t);
+  }
+  function seq(notes, len, type, g) { const t = ac.currentTime + 0.02; notes.forEach((n, i) => { if (n) tone(N(n), t + i * len, len * 1.6, type, g); }); }
+  const FX = {
+    sel: () => tone(988, ac.currentTime, 0.05, 'square', 0.3),
+    ok: () => seq([76, 79, 84], 0.07, 'square', 0.35),
+    ng: () => tone(220, ac.currentTime, 0.25, 'square', 0.35, null, 110),
+    atk: () => { noise(ac.currentTime, 0.12, 0.5); tone(660, ac.currentTime, 0.18, 'square', 0.3, null, 160); },
+    hit: () => seq([84, 0, 84, 0, 84], 0.035, 'square', 0.3),
+    crit: () => { noise(ac.currentTime, 0.25, 0.7); seq([72, 79, 84, 91], 0.05, 'sawtooth', 0.3); },
+    hurt: () => { noise(ac.currentTime, 0.3, 0.8); tone(140, ac.currentTime, 0.3, 'triangle', 0.6, null, 60); },
+    heal: () => seq([72, 76, 79, 84, 88], 0.06, 'triangle', 0.5),
+    magic: () => seq([79, 83, 86, 91, 86, 91, 95], 0.05, 'square', 0.25),
+    win: () => seq([67, 72, 76, 79, 0, 76, 79, 84, 84, 84], 0.11, 'square', 0.35),
+    lvup: () => seq([72, 76, 79, 84, 0, 79, 84, 88, 91, 91], 0.09, 'square', 0.35),
+    buy: () => seq([88, 93], 0.08, 'square', 0.3),
+    lose: () => seq([69, 0, 65, 0, 62, 0, 57, 57], 0.16, 'triangle', 0.5),
+  };
+  function sfx(n) { if (!ac || !G.opt.sfx) return; try { FX[n] && FX[n](); } catch (e) {} }
+  /* 曲：[メロディ（8分音符）, ベース（4分音符）, テンポ] */
+  const SONGS = {
+    map: { bpm: 112, mel: [76, 79, 81, 79, 76, 74, 72, 74, 76, 79, 84, 83, 81, 79, 76, 0, 77, 81, 84, 81, 79, 76, 72, 76, 74, 76, 77, 74, 72, 0, 0, 0],
+      bass: [48, 43, 45, 40, 41, 48, 43, 48] },
+    battle: { bpm: 150, mel: [69, 72, 76, 81, 79, 76, 72, 76, 77, 76, 74, 72, 71, 72, 74, 76, 69, 72, 76, 81, 83, 81, 79, 76, 77, 79, 81, 79, 76, 74, 72, 71],
+      bass: [45, 45, 41, 41, 43, 43, 40, 40] },
+    boss: { bpm: 160, mel: [64, 0, 64, 67, 70, 0, 69, 67, 64, 0, 64, 67, 72, 71, 70, 69, 62, 0, 62, 65, 69, 0, 67, 65, 64, 67, 70, 72, 71, 70, 69, 67],
+      bass: [40, 40, 40, 43, 38, 38, 38, 41] },
+  };
+  function tick() {
+    if (!ac || !song) return;
+    const S = SONGS[song], e8 = 60 / S.bpm / 2;
+    while (nextT < ac.currentTime + 0.25) {
+      const m = S.mel[step % S.mel.length]; if (m) tone(N(m), nextT, e8 * 0.9, 'square', 0.5, bg);
+      if (step % 2 === 0) { const b = S.bass[(step / 2) % S.bass.length]; tone(N(b), nextT, e8 * 1.8, 'triangle', 0.9, bg); }
+      step++; nextT += e8;
+    }
+  }
+  function bgm(name) {
+    if (!ac) return;
+    if (!G.opt.bgm) name = null;
+    if (name === song) return;
+    song = name; step = 0; nextT = ac.currentTime + 0.1;
+    clearInterval(timer); if (song) timer = setInterval(tick, 90);
+  }
+  return { init, sfx, bgm, get on() { return !!ac; }, stop() { song = null; clearInterval(timer); } };
+})();
+
+/* ===================== 読み上げ ===================== */
+const canTTS = (() => { try { return 'speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined'; } catch (e) { return false; } })();
+function speak(text, rate) {
+  if (!canTTS) return;
+  try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(yomi(P(text)).replace(/[＿]+/g, '、なになに、')); u.lang = 'ja-JP'; u.rate = rate || 0.9; speechSynthesis.speak(u); } catch (e) {}
+}
+const hush = () => { try { canTTS && speechSynthesis.cancel(); } catch (e) {} };
+
+/* ===================== 画面 ===================== */
+let curScr = 'title', backTo = 'map';
+function show(id) {
+  document.querySelectorAll('.scr').forEach(s => { s.hidden = s.id !== id; });
+  curScr = id; $(id).scrollTop = 0;
+  document.body.classList.toggle('no-ruby', !G.opt.ruby);
+}
+function toast(t) { const d = document.createElement('div'); d.className = 'toast'; d.innerHTML = t; document.body.appendChild(d); setTimeout(() => d.remove(), 2300); }
+function topHTML() {
+  const hp = Math.max(0, G.hp), mh = maxHP(), mp = G.mp, mm = maxMP();
+  return `<div class="who"><canvas class="px" width="16" height="16" data-hero></canvas><div class="bars"><div>${esc(G.name)}　Lv ${G.lv}</div>
+    <div>HP ${hp}/${mh}</div><div class="bar"><i style="width:${hp / mh * 100}%"></i></div>
+    <div>MP ${mp}/${mm}</div><div class="bar mp"><i style="width:${mp / mm * 100}%"></i></div></div></div><div class="gold-t">💰 ${G.gold} G</div>`;
+}
+function paintHeroes(root) { (root || document).querySelectorAll('canvas[data-hero]').forEach(c => drawHero(c, G.look)); }
+
+/* ===================== タイトル・はじめる ===================== */
+function initTitle() {
+  drawHero($('tHero'), 0);
+  const saved = store.load();
+  $('tCont').hidden = !saved;
+  $('tCont').onclick = () => { SND.init(); SND.sfx('sel'); G = saved; goMap(); };
+  $('tNew').onclick = () => {
+    SND.init(); SND.sfx('sel');
+    if (saved && !confirm('はじめから に すると、いまの 記録が 消えます。よろしいですか？')) return;
+    const keepOpt = saved ? saved.opt : null; G = NEW(); if (keepOpt) G.opt = keepOpt; makeScreen();
+  };
+}
+function makeScreen() {
+  show('make');
+  const draw = () => {
+    $('mHeroes').innerHTML = HEROES.map((h, i) => `<button type="button" data-look="${i}" aria-pressed="${G.look === i}"><canvas class="px" width="16" height="16"></canvas>${R(h.name)}</button>`).join('');
+    $('mHeroes').querySelectorAll('canvas').forEach((c, i) => drawHero(c, i));
+    $('mDiff').innerHTML = [['easy', 'やさしい（3つから）'], ['normal', 'ふつう（4つから）'], ['hard', 'むずかしい（5つから）']].map(([k, t]) => `<button class="btn" type="button" data-diff="${k}" aria-pressed="${G.opt.diff === k}">${t}</button>`).join('');
+  };
+  draw();
+  $('mName').value = G.name;
+  $('mHeroes').onclick = e => { const b = e.target.closest('[data-look]'); if (!b) return; G.look = Number(b.dataset.look); SND.sfx('sel'); draw(); };
+  $('mDiff').onclick = e => { const b = e.target.closest('[data-diff]'); if (!b) return; G.opt.diff = b.dataset.diff; SND.sfx('sel'); draw(); };
+  $('mGo').onclick = async () => {
+    G.name = ($('mName').value || '').trim().slice(0, 8) || 'ゆうしゃ';
+    G.hp = maxHP(); G.mp = maxMP(); store.save(); SND.sfx('ok');
+    story();
+  };
+}
+
+/* はじまりの 話（はじめから の とき だけ） */
+function story() {
+  show('story'); drawHero($('sHero'), G.look); SND.bgm('map');
+  const lines = [`ある 朝[あさ]、${esc(G.name)}の 町[まち]が ふしぎな 霧[きり]に つつまれた。`, '霧[きり]の 中[なか]から モンスターが あらわれ、町[まち]は 大[おお]さわぎ。',
+    'モンスターは ことばの 問題[もんだい]が にがて らしい…', `${esc(G.name)}は ことばの 力[ちから]で 霧[きり]を はらう 旅[たび]に 出[で]る ことに した！`];
+  $('storyText').innerHTML = lines.map(l => `<p style="margin:0 0 6px">${rubyHTML(l)}</p>`).join('');
+  if (G.opt.read === 'all') speak(lines.join(''));
+  $('storyGo').onclick = () => { SND.sfx('ok'); hush(); goMap(true); };
+}
+
+/* ===================== 地図 ===================== */
+const nodesOf = ai => [0, 1, 2, 3];
+const areaDone = ai => !!(G.clear[AREAS[ai].id] && G.clear[AREAS[ai].id][3]);
+const areaOpen = ai => ai === 0 || areaDone(ai - 1);
+function goMap(first) {
+  show('map'); SND.bgm('map');
+  $('mapTop').innerHTML = topHTML(); paintHeroes($('mapTop'));
+  $('areas').innerHTML = AREAS.map((a, i) => {
+    const c = G.clear[a.id] || [], n = c.filter(Boolean).length, open = areaOpen(i);
+    return `<button class="area${open ? '' : ' lock'}${areaDone(i) ? ' clear' : ''}" type="button" data-area="${i}" style="background:linear-gradient(90deg,${a.sky[0]},${a.sky[1]})" ${open ? '' : 'aria-disabled="true"'}>
+      <span class="ic" aria-hidden="true">${open ? a.icon : '🔒'}</span><span class="nm">${R(a.name)}</span><span class="pg">${open ? (areaDone(i) ? '★クリア' : n + ' / 4') : 'まだ 行けない'}</span></button>`;
+  }).join('');
+  $('areas').onclick = e => { const b = e.target.closest('[data-area]'); if (!b) return; const i = Number(b.dataset.area); if (!areaOpen(i)) { SND.sfx('ng'); toast('前[まえ]の 場所[ばしょ]の ボスを たおすと 行[い]けます'.replace(/\[[^\]]*\]/g, '')); return; } SND.sfx('sel'); goArea(i); };
+  if (first) setTimeout(() => toast('🏮 まずは 商店街へ 行ってみよう！'), 300);
+}
+document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => { SND.sfx('sel'); backTo = curScr; ({ dex: dexScreen, log: logScreen, status: statusScreen, settings: setScreen })[b.dataset.go](); }));
+document.querySelectorAll('[data-back]').forEach(b => b.addEventListener('click', () => { SND.sfx('sel'); backTo === 'area' ? goArea(curArea) : goMap(); }));
+
+/* ===================== 場所 ===================== */
+let curArea = 0;
+function goArea(ai) {
+  curArea = ai; const A = AREAS[ai], c = G.clear[A.id] || [];
+  show('area'); SND.bgm('map');
+  $('areaTop').innerHTML = topHTML(); paintHeroes($('areaTop'));
+  $('areaScene').style.background = `linear-gradient(${A.sky[0]},${A.sky[1]})`;
+  $('areaScene').querySelector('.gnd').style.background = A.ground;
+  drawHero($('areaHero'), G.look);
+  const next = c.filter(Boolean).length < 4 ? [0, 1, 2, 3].find(i => !c[i]) : -1;
+  $('path').innerHTML = `<p class="win" style="margin:0;font-size:19px;line-height:1.9">${R(A.intro)}</p>` + [0, 1, 2, 3].map(i => {
+    const boss = i === 3, done = !!c[i], open = i === 0 || c[i - 1] || done, m = boss ? A.boss : A.mons[i];
+    return `<button class="node${boss ? ' boss' : ''}${open ? '' : ' lock'}${i === next ? ' next' : ''}" type="button" data-node="${i}">
+      <span class="st">${done ? '⭐' : open ? (boss ? '👑' : '⚔️') : '🔒'}</span><span>${boss ? 'ボス：' : ''}${open ? R(m[0]) : '？？？'}${done ? '<small class="muted">（もう一度[いちど] たたかえる）</small>' : ''}</span></button>`;
+  }).join('');
+  $('path').onclick = e => { const b = e.target.closest('[data-node]'); if (!b) return; const i = Number(b.dataset.node), c2 = G.clear[A.id] || []; if (!(i === 0 || c2[i - 1] || c2[i])) { SND.sfx('ng'); return; } SND.sfx('sel'); battle(ai, i); };
+  $('inn').onclick = () => { G.hp = maxHP(); G.mp = maxMP(); store.save(); SND.sfx('heal'); toast('🛏️ ぐっすり 休んだ。HP と MP が 回復した！'); goArea(ai); };
+  $('shop').onclick = () => { SND.sfx('sel'); backTo = 'area'; shopScreen(); };
+  $('areaBack').onclick = () => { SND.sfx('sel'); goMap(); };
+}
+
+/* ===================== メッセージ（1文字ずつ。おすと すすむ） ===================== */
+let msgWait = null;
+function say(text, opt) {
+  opt = opt || {};
+  return new Promise(res => {
+    const box = $('msgText'), more = $('msgMore'), html = R(text);
+    $('cmds').hidden = true; $('qbox').hidden = true; $('msg').hidden = false;
+    if (G.opt.read === 'all' || opt.read) speak(text);
+    let done = false, i = 0;
+    const plain = P(text), full = () => { done = true; box.innerHTML = html; more.hidden = false; };
+    box.textContent = '';
+    const typer = setInterval(() => { if (done) { clearInterval(typer); return; } i += 2; if (i >= plain.length) { clearInterval(typer); full(); } else box.textContent = plain.slice(0, i); }, 30);
+    msgWait = () => { if (!done) { clearInterval(typer); full(); return; } msgWait = null; more.hidden = true; res(); };
+    if (opt.auto) setTimeout(() => { if (msgWait) { if (!done) full(); msgWait && msgWait(); } }, opt.auto);
+  });
+}
+$('msg').addEventListener('click', () => { if (msgWait) { SND.sfx('sel'); msgWait(); } });
+
+/* ===================== 戦い ===================== */
+let B = null;
+function enemyOf(ai, ni) {
+  const A = AREAS[ai], boss = ni === 3, m = boss ? A.boss : A.mons[ni];
+  const hp = Math.round((40 + 28 * ai) * (boss ? 2.3 : 1) * (G.opt.diff === 'easy' ? 0.85 : 1));
+  return { name: m[0], spr: m[1], pal: m[2], hp, max: hp, atk: 5 + 3 * ai + (boss ? 3 : 0), boss,
+    exp: boss ? 30 + 22 * ai : 8 + 7 * ai, gold: boss ? 40 + 25 * ai : 10 + 6 * ai + Math.floor(Math.random() * 6) };
+}
+function bstat() {
+  const hp = Math.max(0, G.hp), mh = maxHP();
+  $('bstat').innerHTML = `<canvas class="px" width="16" height="16" data-hero style="width:44px;height:44px"></canvas><span class="nm">${esc(G.name)}<br>Lv ${G.lv}</span>
+    <div class="bars"><div>HP ${hp}/${mh}</div><div class="bar"><i style="width:${hp / mh * 100}%;${hp / mh < 0.3 ? 'background:var(--bad)' : ''}"></i></div><div>MP ${G.mp}/${maxMP()}</div><div class="bar mp"><i style="width:${G.mp / maxMP() * 100}%"></i></div></div>`;
+  paintHeroes($('bstat'));
+  $('spMp').textContent = SPELL_MP; $('herbN').textContent = G.herb;
+}
+function pop(text, cls) { const d = document.createElement('div'); d.className = 'pop ' + (cls || ''); d.textContent = text; $('field').appendChild(d); setTimeout(() => d.remove(), 950); }
+function shake() { const a = $('app'); a.classList.remove('shake'); void a.offsetWidth; a.classList.add('shake'); }
+function flash() { const f = $('flash'); f.classList.remove('on'); void f.offsetWidth; f.classList.add('on'); }
+
+async function battle(ai, ni) {
+  const A = AREAS[ai], E = enemyOf(ai, ni);
+  B = { ai, ni, E, streak: 0, used: new Set() };
+  show('battle'); SND.bgm(E.boss ? 'boss' : 'battle');
+  $('field').style.background = `linear-gradient(${A.sky[0]},${A.sky[1]})`; $('fgnd').style.background = A.ground;
+  const en = $('enemy'); en.className = 'enemy' + (E.boss ? ' boss' : ''); drawSprite($('ecv'), E.spr, E.pal);
+  $('ename').innerHTML = R(E.name); $('ehpBar').style.width = '100%';
+  bstat();
+  await say(`${E.name}が あらわれた！`);
+  for (;;) {
+    const cmd = await command();
+    if (cmd === 'run') { await say(`${G.name}は うまく にげきった！`); store.save(); goArea(ai); return; }
+    if (cmd === 'item') {
+      if (!G.herb) { await say('やくそうを 持[も]って いない！　お店[みせ]で 買[か]えるよ'); continue; }
+      if (G.hp >= maxHP()) { await say('HPは まんたんだ！'); continue; }
+      G.herb--; const h = Math.min(HERB_HEAL + G.lv * 2, maxHP() - G.hp); G.hp += h; SND.sfx('heal'); bstat(); store.save();
+      await say(`${G.name}は やくそうを 使[つか]った！　HPが ${h} 回復[かいふく]した！`); continue;
+    }
+    if (cmd === 'spell' && G.mp < SPELL_MP) { await say('MPが たりない！　宿屋[やどや]で 休[やす]むか、「たたかう」で 正解[せいかい]すると MPが ふえるよ'); continue; }
+    let r;
+    if (cmd === 'spell') { G.mp -= SPELL_MP; bstat(); r = await askSay(); }
+    else r = await askChoice();
+    logQ(r);
+    /* こちらの こうげき */
+    if (r.mult > 0) {
+      B.streak = r.first ? B.streak + 1 : 0;
+      const crit = B.streak >= 3 && r.first;
+      if (crit) B.streak = 0;
+      if (cmd === 'atk' && r.first) G.mp = Math.min(maxMP(), G.mp + 1);
+      let d = Math.max(1, Math.round(atk() * r.mult * (0.88 + Math.random() * 0.24) * (crit ? 1.6 : 1)));
+      d = Math.min(d, E.hp);
+      SND.sfx(cmd === 'spell' ? 'magic' : 'atk'); flash(); await sleep(180);
+      E.hp -= d; en.classList.remove('hit'); void en.offsetWidth; en.classList.add('hit'); SND.sfx(crit ? 'crit' : 'hit');
+      pop(d, crit ? 'crit' : ''); $('ehpBar').style.width = (E.hp / E.max * 100) + '%'; bstat();
+      if (crit) await say('かいしんの いちげき！', { auto: 1400 });
+      await say(`${E.name}に ${d}の ダメージ！`, { auto: 1600 });
+      if (E.hp <= 0) { await win(); return; }
+    } else B.streak = 0;
+    /* まちがえたら 相手の こうげき */
+    if (r.wrong) {
+      const d = Math.max(1, Math.round(E.atk * (1 - def()) * (0.85 + Math.random() * 0.3)));
+      SND.sfx('hurt'); shake(); G.hp = Math.max(0, G.hp - d); bstat();
+      await say(`${E.name}の こうげき！　${G.name}は ${d}の ダメージを うけた`, { auto: 1800 });
+      if (G.hp <= 0) { await lose(); return; }
+    }
+    store.save();
+  }
+}
+function command() {
+  return new Promise(res => {
+    $('msg').hidden = true; $('qbox').hidden = true; $('cmds').hidden = false; bstat();
+    $('cmds').querySelector('[data-cmd="spell"]').disabled = false;
+    $('cmds').onclick = e => { const b = e.target.closest('[data-cmd]'); if (!b) return; SND.sfx('sel'); $('cmds').onclick = null; res(b.dataset.cmd); };
+  });
+}
+async function win() {
+  const E = B.E, A = AREAS[B.ai];
+  const en = $('enemy'); en.classList.add('dead'); SND.bgm(null); SND.sfx('win');
+  await say(`${E.name}を たおした！`);
+  G.exp += E.exp; G.gold += E.gold; G.wins++;
+  let drop = Math.random() < (E.boss ? 1 : 0.3);
+  if (drop) G.herb++;
+  await say(`経験値[けいけんち] ${E.exp}と ${E.gold}ゴールドを 手[て]に 入[い]れた！${drop ? '　やくそうを 1つ ひろった！' : ''}`);
+  while (G.exp >= needExp(G.lv)) {
+    G.exp -= needExp(G.lv); G.lv++; G.hp = maxHP(); G.mp = maxMP(); SND.sfx('lvup'); bstat();
+    await say(`${G.name}の レベルが ${G.lv}に 上[あ]がった！　HPと MPが 回復[かいふく]した！`, { read: true });
+  }
+  const c = G.clear[A.id] = G.clear[A.id] || [], first = !c[B.ni]; c[B.ni] = true;
+  store.save();
+  if (E.boss && first) {
+    if (B.ai === AREAS.length - 1) { G.done = true; G.hp = maxHP(); store.save(); return ending(); }
+    await say(`${A.name}の 霧[きり]が 晴[は]れた！　つぎの 場所[ばしょ]「${AREAS[B.ai + 1].name}」へ 行[い]けるように なった！`, { read: true });
+    return goMap();
+  }
+  goArea(B.ai);
+}
+async function lose() {
+  SND.bgm(null); SND.sfx('lose');
+  await say(`${G.name}は 力[ちから]つきて しまった…`);
+  G.hp = maxHP(); G.mp = maxMP(); store.save();
+  await say('…気[き]が つくと 宿屋[やどや]の ベッドの 上[うえ]だった。経験値[けいけんち]も お金[かね]も そのまま。また ちょうせんしよう！');
+  goArea(B.ai);
+}
+
+/* ===================== 問題 ===================== */
+function wordsOf(ai) { return AREAS[ai].words.map(w => ({ emo: w[0], w: w[1], plain: P(w[1]), yomi: yomi(w[1]), hint: w[2] })); }
+function nextWord(ai) {
+  const ws = wordsOf(ai), fresh = ws.filter(w => !B.used.has(w.plain));
+  const w = pick(fresh.length ? fresh : ws); B.used.add(w.plain); return w;
+}
+function qHead(tag, text) { return `<div class="qhead"><span class="tag">${tag}</span><div class="qtext">${text}</div></div>`; }
+/* たたかう：見て えらぶ・聞いて えらぶ・文の あなうめ（ランダム） */
+function askChoice() {
+  const kind = pick(['pick', 'listen', 'fill', canTTS ? 'listen' : 'pick', 'pick']);
+  const n = nOpt(), q = $('qbox');
+  let ans, opts, html, sayText = '', label, fmt = o => o, isOk;
+  if (kind === 'fill') {
+    const F = AREAS[B.ai].fills, f = pick(F.filter(x => !B.used.has(x[0])).length ? F.filter(x => !B.used.has(x[0])) : F); B.used.add(f[0]);
+    /* 文の 選択肢は 作った 3つだけ（ほかの 文の ことばを まぜると、正しく 聞こえる ものが 入る ことが あるため） */
+    opts = shuffle(f.slice(1, 4));
+    ans = f[1]; label = P(f[0]).replace('＿＿', '［' + P(f[1]) + '］');
+    html = qHead('文[ぶん]', R(f[0]).replace('＿＿', '<span style="border-bottom:3px solid var(--gold);padding:0 1.2em">　</span>')) + `<p class="muted" style="margin:0;font-size:17px">${R('あいている ところに 入[はい]る ことばを えらぼう')}</p>`;
+    fmt = o => R(o); isOk = o => o === ans; sayText = f[0];
+  } else {
+    const w = nextWord(B.ai), others = shuffle(wordsOf(B.ai).filter(x => x.plain !== w.plain)).slice(0, n - 1);
+    opts = shuffle([w].concat(others)); ans = w; label = w.plain; isOk = o => o.plain === w.plain;
+    if (kind === 'pick') {
+      html = qHead('見[み]て', R('この 絵[え]は なに？')) + `<div class="qpic" aria-hidden="true">${w.emo}</div>`;
+      fmt = o => R(o.w);
+    } else {
+      html = qHead('聞[き]いて', R('聞[き]こえた ものを えらぼう')) + `<div class="qtools"><button class="btn gold" type="button" id="qListen">🔊 もう一度[いちど] 聞[き]く</button></div>`;
+      fmt = o => `<span class="e" aria-hidden="true">${o.emo}</span>`; sayText = w.yomi;
+    }
+  }
+  return new Promise(res => {
+    $('msg').hidden = true; $('cmds').hidden = true; q.hidden = false;
+    q.innerHTML = rubyHTML(html + `<div class="choices${opts.length === 3 ? ' c3' : ''}" id="qch"></div>
+      <div class="qtools"><button class="btn" type="button" id="qHint">💡 ヒント<small>（いりょくが へる）</small></button>${kind !== 'listen' ? `<button class="btn" type="button" id="qRead">🔊 読[よ]む</button>` : ''}</div>`);
+    const box = $('qch'); let wrong = 0, hint = false, done = false, again = 0;
+    opts.forEach(o => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'ch'; b.innerHTML = fmt(o); b._o = o; b._ok = isOk(o);
+      if (kind === 'listen') b.setAttribute('aria-label', o.plain);
+      b.onclick = () => {
+        if (done || b.disabled) return;
+        if (b._ok) {
+          done = true; b.classList.add('ok'); SND.sfx('ok'); box.querySelectorAll('.ch').forEach(x => { x.disabled = true; });
+          setTimeout(() => res({ kind, label, first: !wrong && !hint, wrong, hint, again, mult: wrong ? 0.5 : hint ? 0.6 : 1 }), 450);
+        } else {
+          wrong++; b.classList.add('ng'); b.disabled = true; SND.sfx('ng');
+          if (wrong >= 2) {
+            done = true; box.querySelectorAll('.ch').forEach(x => { x.disabled = true; if (x._ok) x.classList.add('reveal'); });
+            speak(kind === 'fill' ? label : ans.yomi);
+            q.insertAdjacentHTML('beforeend', `<p class="hintline" style="margin:0">${R('こたえは')} 「${kind === 'fill' ? R(ans) : R(ans.w)}」</p>`);
+            setTimeout(() => res({ kind, label, first: false, wrong, hint, again, mult: 0 }), 1600);
+          } else toast('もう一度 えらんでみよう');
+        }
+      };
+      box.appendChild(b);
+    });
+    $('qHint').onclick = () => {
+      const bad = [...box.querySelectorAll('.ch:not(:disabled)')].filter(x => !x._ok);
+      if (bad.length < 2 || done) return; SND.sfx('sel'); hint = true; const x = pick(bad); x.disabled = true; x.classList.add('ng');
+    };
+    if ($('qRead')) $('qRead').onclick = () => { SND.sfx('sel'); speak(kind === 'fill' ? sayText : 'この 絵は なに？'); };
+    if ($('qListen')) $('qListen').onclick = () => { again++; speak(sayText, 0.85); };
+    if (kind === 'listen') speak(sayText, 0.85);
+    else if (G.opt.read !== 'none' && kind === 'fill') speak(sayText);
+  });
+}
+/* じゅもん：絵の 名前を 声に 出して 言う（言えたかは 自分で つける）。ヒント：意味 → はじめの 音 → お手本 */
+function askSay() {
+  const w = nextWord(B.ai), q = $('qbox');
+  return new Promise(res => {
+    $('msg').hidden = true; $('cmds').hidden = true; q.hidden = false;
+    let step = 0;
+    const draw = () => {
+      q.innerHTML = rubyHTML(qHead('じゅもん', R('この 絵[え]の 名前[なまえ]を 声[こえ]に 出[だ]して となえよう！')) + `<div class="qpic" aria-hidden="true">${w.emo}</div>
+        ${step >= 1 ? `<p class="hintline" style="margin:0">${R(w.hint)}</p>` : ''}
+        ${step >= 2 ? `<p class="hintline" style="margin:0">「<b>${head(w.yomi)}</b>」${R('で はじまる ことば')}</p>` : ''}
+        ${step >= 3 ? `<p class="hintline" style="margin:0;font-size:30px;text-align:center">${R(w.w)}</p>` : ''}
+        <div class="qtools"><button class="btn" type="button" id="sHint">💡 ${['ヒント①　どんな もの？', 'ヒント②　はじめの 音[おと]', 'ヒント③　お手本[てほん]', 'もう一度[いちど] 聞[き]く'][step]}</button></div>
+        <div class="grid2"><button class="btn gold" type="button" id="sOk">⭕ となえられた！</button><button class="btn" type="button" id="sNg">むずかしかった</button></div>
+        <p class="muted" style="margin:0;font-size:16px">${R(step === 0 ? 'ヒントなしで 言[い]えたら 大[おお]きな いりょく！' : step < 3 ? 'ヒントを 使[つか]っても こうげき できるよ' : 'お手本[てほん]を まねして 言[い]って みよう')}</p>`);
+      $('sHint').onclick = () => {
+        SND.sfx('sel');
+        if (step < 3) step++;
+        draw();
+        if (step === 1) speak(w.hint); else if (step === 2) speak(head(w.yomi), 0.7); else speak(w.yomi, 0.8);
+      };
+      $('sOk').onclick = () => { SND.sfx('ok'); res({ kind: 'say', label: w.plain, first: step === 0, wrong: 0, hint: step > 0, step, mult: [1.6, 1, 1, 0.5][step] }); };
+      $('sNg').onclick = async () => {
+        SND.sfx('ng'); speak(w.yomi, 0.8);
+        if (step < 3) { step = 3; draw(); q.insertAdjacentHTML('beforeend', `<p class="muted" style="margin:0;font-size:16px">${R('こたえを 聞[き]いて、声[こえ]に 出[だ]して みよう')}</p>`); }
+        await sleep(1800); res({ kind: 'say', label: w.plain, first: false, wrong: 1, hint: true, step: 4, mult: 0 });
+      };
+    };
+    draw();
+  });
+}
+function logQ(r) {
+  G.log.push({ k: r.kind, w: r.label, ok: !!r.first, h: !!r.hint, s: r.step == null ? undefined : r.step, a: r.mult > 0, t: Date.now(), area: AREAS[B.ai].id });
+  if (G.log.length > 600) G.log = G.log.slice(-600);
+  if (r.mult > 0 && r.kind !== 'fill') {
+    if (!G.dex[r.label]) toast('📖 ずかんに「' + r.label + '」を 登録！');
+    G.dex[r.label] = (G.dex[r.label] || 0) + 1;
+  }
+}
+
+/* ===================== お店・ずかん・きろく・つよさ・せってい ===================== */
+function shopScreen() {
+  show('shopScr');
+  const draw = () => {
+    $('shopTop').innerHTML = topHTML(); paintHeroes($('shopTop'));
+    const row = (name, info, price, owned, id) => `<div class="item"><span class="grow">${R(name)}<br><small class="muted">${info}</small></span>${owned ? '<span class="dot" style="color:var(--gold)">そうび中</span>' : `<button class="btn" type="button" data-buy="${id}"${G.gold < price ? ' disabled' : ''}>${price} G</button>`}</div>`;
+    $('shopList').innerHTML = row('🌿 やくそう', 'HPが 回復する（いま ' + G.herb + 'こ）', HERB_PRICE, false, 'herb')
+      + WEAPONS.map((w, i) => i <= G.wpn ? (i === G.wpn ? row('⚔️ ' + w[0], 'こうげき ＋' + w[1], 0, true) : '') : row('⚔️ ' + w[0], 'こうげき ＋' + w[1], w[2], false, 'w' + i)).join('')
+      + ARMORS.map((w, i) => i <= G.arm ? (i === G.arm ? row('🛡️ ' + w[0], 'うける ダメージ −' + Math.round(w[1] * 100) + '%', 0, true) : '') : row('🛡️ ' + w[0], 'うける ダメージ −' + Math.round(w[1] * 100) + '%', w[2], false, 'a' + i)).join('');
+  };
+  draw();
+  $('shopList').onclick = e => {
+    const b = e.target.closest('[data-buy]'); if (!b) return; const id = b.dataset.buy;
+    const price = id === 'herb' ? HERB_PRICE : id[0] === 'w' ? WEAPONS[+id.slice(1)][2] : ARMORS[+id.slice(1)][2];
+    if (G.gold < price) return;
+    G.gold -= price; SND.sfx('buy');
+    if (id === 'herb') G.herb++; else if (id[0] === 'w') G.wpn = +id.slice(1); else G.arm = +id.slice(1);
+    store.save(); toast('まいど ありがとう！'); draw();
+  };
+}
+function dexScreen() {
+  show('dexScr');
+  const all = AREAS.slice(0, 5).map(a => ({ a, ws: wordsOfArea(a) })), got = Object.keys(G.dex).length, total = all.reduce((s, x) => s + x.ws.length, 0);
+  $('dexN').textContent = `あつめた ことば ${got} / ${total}　（絵を おすと 名前を 読み上げます）`;
+  $('dexBody').innerHTML = all.map(({ a, ws }) => `<h2 style="font-size:20px">${a.icon} ${R(a.name)}</h2><div class="dex">${ws.map(w => G.dex[w.plain]
+    ? `<button class="cell" type="button" data-say="${esc(w.yomi)}" title="${esc(w.plain)}" aria-label="${esc(w.plain)}">${w.emo}</button>` : '<span class="cell no" aria-label="まだ">？</span>').join('')}</div>`).join('');
+  $('dexBody').onclick = e => { const b = e.target.closest('[data-say]'); if (!b) return; speak(b.dataset.say, 0.85); toast(b.title); };
+}
+const wordsOfArea = a => a.words.map(w => ({ emo: w[0], w: w[1], plain: P(w[1]), yomi: yomi(w[1]) }));
+function logScreen() {
+  show('logScr');
+  const L = G.log, K = [['pick', '見[み]て えらぶ'], ['listen', '聞[き]いて えらぶ'], ['fill', '文[ぶん]の あなうめ'], ['say', 'じゅもん（名前[なまえ]を 言[い]う）']];
+  const today = new Date().toDateString(), td = L.filter(x => new Date(x.t).toDateString() === today);
+  const miss = {}; L.filter(x => !x.ok).forEach(x => { miss[x.w] = (miss[x.w] || 0) + 1; });
+  const top = Object.entries(miss).sort((a, b) => b[1] - a[1]).slice(0, 8);
+  const pct = a => a.length ? Math.round(a.filter(x => x.ok).length / a.length * 100) + '%' : '—';
+  $('logBody').innerHTML = `<h2>📊 きろく</h2>
+    <p style="margin:0;font-size:19px">きょう ${td.length}問　・　ぜんぶで ${L.length}問　・　たおした モンスター ${G.wins}ひき</p>
+    <table class="stat-t"><tr><th>しゅるい</th><th>問題[もんだい]の 数</th><th>ヒントなしで せいかい</th></tr>
+    ${K.map(([k, n]) => { const a = L.filter(x => x.k === k); return `<tr><td>${R(n)}</td><td class="n">${a.length}</td><td class="n">${pct(a)}</td></tr>`; }).join('')}</table>
+    <h2 style="font-size:20px">にがてな ことば（まちがえた・ヒントを 使[つか]った 回数）</h2>
+    ${top.length ? `<div class="list">${top.map(([w, n]) => `<div class="item"><span class="grow">${esc(w)}</span><span class="dot">${n}回</span></div>`).join('')}</div>` : '<p class="muted" style="margin:0">まだ ありません</p>'}`;
+}
+function statusScreen() {
+  show('statusScr');
+  $('statusBody').innerHTML = `<h2>🛡️ つよさ</h2><div style="display:flex;gap:14px;align-items:center"><canvas class="px" width="16" height="16" data-hero style="width:96px;height:96px"></canvas>
+    <table class="stat-t"><tr><td>なまえ</td><td class="n">${esc(G.name)}</td></tr><tr><td>レベル</td><td class="n">${G.lv}</td></tr>
+    <tr><td>つぎの レベルまで</td><td class="n">${needExp(G.lv) - G.exp}</td></tr><tr><td>HP</td><td class="n">${G.hp}/${maxHP()}</td></tr><tr><td>MP</td><td class="n">${G.mp}/${maxMP()}</td></tr>
+    <tr><td>こうげき</td><td class="n">${atk()}</td></tr><tr><td>ぶき</td><td class="n">${R(WEAPONS[G.wpn][0])}</td></tr><tr><td>ぼうぐ</td><td class="n">${R(ARMORS[G.arm][0])}</td></tr>
+    <tr><td>やくそう</td><td class="n">${G.herb}こ</td></tr><tr><td>お金</td><td class="n">${G.gold} G</td></tr></table></div>
+    <p class="muted" style="margin:0;font-size:17px">${R('「たたかう」で ヒントなしに 正解[せいかい]すると MPが 1 ふえます。3回[かい] つづけて 正解[せいかい]すると「かいしんの いちげき」！')}</p>`;
+  paintHeroes($('statusBody'));
+}
+function setScreen() {
+  show('settingsScr');
+  const seg = (k, list) => `<div class="seg">${list.map(([v, t]) => `<button class="btn" type="button" data-opt="${k}" data-v="${v}" aria-pressed="${String(G.opt[k]) === String(v)}">${t}</button>`).join('')}</div>`;
+  const draw = () => {
+    $('setBody').innerHTML = `<h2>⚙️ せってい</h2>
+      <div><p style="margin:0 0 6px;font-size:18px">むずかしさ（えらぶ 数）</p>${seg('diff', [['easy', 'やさしい 3つ'], ['normal', 'ふつう 4つ'], ['hard', 'むずかしい 5つ']])}</div>
+      <div><p style="margin:0 0 6px;font-size:18px">ふりがな</p>${seg('ruby', [[true, 'つける'], [false, 'つけない']])}</div>
+      <div><p style="margin:0 0 6px;font-size:18px">読[よ]み上[あ]げ</p>${seg('read', [['all', 'メッセージも'], ['q', '問題だけ'], ['none', 'おしたとき だけ']])}</div>
+      <div><p style="margin:0 0 6px;font-size:18px">おんがく</p>${seg('bgm', [[true, 'オン'], [false, 'オフ']])}</div>
+      <div><p style="margin:0 0 6px;font-size:18px">こうかおん</p>${seg('sfx', [[true, 'オン'], [false, 'オフ']])}</div>
+      <button class="btn" type="button" id="setName">✏️ なまえを かえる</button>
+      <button class="btn" type="button" id="setReset" style="border-color:var(--bad);color:#ffb0b8">記録[きろく]を ぜんぶ 消[け]す</button>
+      <p class="muted" style="margin:0;font-size:15px">記録は この スマホの 中だけに 残ります。</p>`;
+    document.body.classList.toggle('no-ruby', !G.opt.ruby);
+  };
+  draw();
+  $('setBody').onclick = e => {
+    const b = e.target.closest('[data-opt]');
+    if (b) { const k = b.dataset.opt, v = b.dataset.v; G.opt[k] = v === 'true' ? true : v === 'false' ? false : v; SND.sfx('sel'); store.save(); if (k === 'bgm') SND.bgm(G.opt.bgm ? 'map' : null); draw(); return; }
+    if (e.target.closest('#setName')) { const n = prompt('あたらしい なまえ（8文字まで）', G.name); if (n && n.trim()) { G.name = n.trim().slice(0, 8); store.save(); toast('なまえを かえました'); } return; }
+    if (e.target.closest('#setReset')) { if (confirm('記録を ぜんぶ 消して、はじめから に しますか？')) { localStorage.removeItem(KEY); location.reload(); } }
+  };
+}
+function ending() {
+  show('ending'); SND.bgm('map'); SND.sfx('lvup');
+  const L = G.log, ok = L.filter(x => x.ok).length;
+  $('endBody').innerHTML = `<h2 style="font-size:30px;color:var(--gold)">🌈 霧[きり]が 晴[は]れた！</h2>
+    <p style="margin:0;font-size:21px;line-height:2">${R('町[まち]に 青空[あおぞら]が もどった。人[ひと]びとは ' + esc(G.name) + 'に 大[おお]きな はくしゅを おくった！')}</p>
+    <table class="stat-t"><tr><td>レベル</td><td class="n">${G.lv}</td></tr><tr><td>こたえた 問題</td><td class="n">${L.length}問</td></tr><tr><td>ヒントなしで せいかい</td><td class="n">${ok}問</td></tr><tr><td>あつめた ことば</td><td class="n">${Object.keys(G.dex).length}</td></tr></table>
+    <p class="muted" style="margin:0">${R('これからも どの 場所[ばしょ]でも たたかえます。ずかんを ぜんぶ うめよう！（最大[さいだい]HPが 20 ふえた）')}</p>
+    <button class="btn gold" type="button" id="endGo">▶ 地図[ちず]に もどる</button>`;
+  $('endGo').onclick = () => { SND.sfx('sel'); goMap(); };
+}
+
+/* ===================== はじまり ===================== */
+document.addEventListener('pointerdown', () => SND.init(), { once: true });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { SND.bgm(null); hush(); } else SND.bgm(curScr === 'battle' && B ? (B.E.boss ? 'boss' : 'battle') : 'map'); });
+initTitle();
+</script>
+</body>
+</html>

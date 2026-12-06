@@ -9,4 +9,5 @@ echo "版：$KR_VERSION"
 python3 scripts/build_apps.py      # 各練習を1つずつ組み立てる（src/gg/*.html）
 python3 scripts/build.py           # 全部を1つのアプリにまとめる（work/グリーン・グリーン_ことばの練習.html）
 python3 scripts/build_staff.py     # 成績一覧ページを作り、公開用フォルダにそろえる（work/deliver/netlify/）
+python3 scripts/build_game.py      # ことばの RPG「ことのはクエスト」（work/deliver/netlify/game.html）
 echo "できました：work/deliver/netlify/"
