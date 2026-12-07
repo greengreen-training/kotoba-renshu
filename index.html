@@ -83,6 +83,32 @@ h1,h2,h3,p{margin:0}
 .plan-sum li .st{font-size:16px;color:#8a4500;white-space:nowrap}
 .plan-sum li.ok .st{color:#3f8f5a}
 .plan-head{display:grid;gap:2px}
+/* 入り口（宿題／いつもの 練習） */
+.doors{display:grid;gap:16px}
+.door{display:grid;grid-template-columns:auto 1fr;grid-template-areas:"ic t" "ic s" "dg dg";align-items:center;gap:4px 16px;text-align:left;padding:20px 20px 18px;border-radius:24px;border:4px solid var(--line);background:var(--card);cursor:pointer;font:inherit;color:var(--ink);box-shadow:0 6px 0 #cfdccc}
+.door .ic{grid-area:ic;font-size:56px;line-height:1}
+.door .t{grid-area:t;font-family:var(--font-display);font-weight:900;font-size:38px;line-height:1.5}
+.door .s{grid-area:s;font-size:20px;font-weight:700;line-height:1.7;color:var(--muted)}
+.door .s b{color:#b35c00}
+.door .door-go{grid-area:dg;justify-self:stretch;text-align:center;margin-top:8px;padding:12px;border-radius:999px;font-family:var(--font-display);font-weight:900;font-size:26px;color:#fff;background:var(--leaf-dark);box-shadow:0 4px 0 #1f4a2c}
+.door.dhw{background:#fff6dc;border-color:#e3a325;box-shadow:0 6px 0 #d9b25e}
+.door.dhw .t{color:#8a5200}.door.dhw .s{color:#5c4a1a}
+.door.dhw .door-go{background:#d9480f;box-shadow:0 4px 0 #8f2f0a}
+.door.dhw.all{background:#e9f6e6;border-color:#3f8f5a;box-shadow:0 6px 0 #8fc29c}
+.door.dhw.all .t,.door.dhw.all .s b{color:#2a6b40}.door.dhw.all .door-go{background:#3f8f5a;box-shadow:0 4px 0 #22573a}
+.door:active{transform:translateY(3px);box-shadow:none}
+.view-bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.view-back{min-height:52px;padding:6px 18px;border-radius:999px;border:3px solid var(--leaf-dark);background:#fff;color:var(--leaf-dark);font:inherit;font-family:var(--font-display);font-weight:900;font-size:20px;cursor:pointer}
+.view-ttl{font-family:var(--font-display);font-weight:900;font-size:26px;color:var(--leaf-dark)}
+@media (max-width:560px){.door .t{font-size:32px}.door .ic{font-size:46px}.door .s{font-size:17px}}
+/* 宿題が 出ているとき：いちばん上に 黄色の 大きな わくで はっきり 出す */
+.plan.is-hw{background:#fff6dc;border:4px solid #e3a325;border-radius:24px;padding:18px 16px 20px;box-shadow:0 6px 0 #d9b25e}
+.plan.is-hw .plan-head h2{font-size:36px;color:#8a5200;line-height:1.5}
+.plan.is-hw .plan-head h2::before{content:"📝";margin-right:8px}
+.plan.is-hw .hw-due{font-size:22px;color:#5c4a1a}
+.plan.is-hw .hw-due b{background:#fff;color:#b35c00;border:2px solid #e3a325}
+.plan.is-hw .app.is-hwi{border:3px solid #e3a325}
+@media (max-width:560px){.plan.is-hw .plan-head h2{font-size:30px}.plan.is-hw{padding:14px 12px 16px}}
 /* 指定の 宿題（いちばん上に 大きく） */
 .hw-big{background:#fff6dc;border:4px solid #e3a325;border-radius:24px;padding:18px 18px 20px;display:grid;gap:12px;box-shadow:0 6px 0 #d9b25e}
 .hw-big h2{margin:0;font-family:var(--font-display);font-weight:900;font-size:40px;line-height:1.5;color:#8a5200;display:flex;align-items:center;gap:10px}
@@ -264,10 +290,19 @@ h1,h2,h3,p{margin:0}
       <span class="me-state" id="meState"></span>
     </div>
 
+    <!-- 宿題が あるとき：はじめの 画面は「宿題」と「いつもの 練習」の 2つの 入り口だけ -->
+    <section class="doors" id="doorBox" hidden aria-label="入り口">
+      <button class="door dhw" id="doorHw" type="button"><span class="ic" aria-hidden="true">📝</span><span class="t"><ruby>宿題<rt>しゅくだい</rt></ruby></span><span class="s" id="doorHwSt"></span><span class="door-go"><ruby>開<rt>ひら</rt></ruby>く ▶</span></button>
+      <button class="door usual" id="doorUsual" type="button"><span class="ic" aria-hidden="true">📚</span><span class="t">いつもの <ruby>練習<rt>れんしゅう</rt></ruby></span><span class="s"><ruby>宿題<rt>しゅくだい</rt></ruby>では ない <ruby>練習<rt>れんしゅう</rt></ruby></span><span class="door-go"><ruby>開<rt>ひら</rt></ruby>く ▶</span></button>
+    </section>
+    <div class="view-bar" id="viewBar" hidden>
+      <button class="view-back" id="viewBack" type="button">◀ <ruby>入<rt>い</rt></ruby>り<ruby>口<rt>ぐち</rt></ruby>に もどる</button>
+      <span class="view-ttl" id="viewTitle"></span>
+    </div>
     <section class="hw-big" id="hwBig" hidden aria-labelledby="hwBigTitle"></section>
+    <section class="plan" id="planBox" hidden aria-labelledby="planTitle"></section>
     <section class="fb-box" id="fbBox" hidden aria-labelledby="fbTitle"></section>
     <section class="fk-box" id="fkBox" hidden aria-labelledby="fkTitle"></section>
-    <section class="plan" id="planBox" hidden aria-labelledby="planTitle"></section>
 
     <div class="lead" id="menuLead">
       <p><ruby>練習<rt>れんしゅう</rt></ruby>を ひとつ えらんで ください</p>
@@ -582,7 +617,7 @@ h1,h2,h3,p{margin:0}
     </section>
 
     <p class="note">練習の記録（さいこう点・設定など）は、この端末のブラウザに保存されます。職員から受け取った個人用リンク・施設のタブレット用リンクで開いたときは、1回（10問）ごとの成績が職員に自動で送られます。</p>
-    <p class="ver" id="appVer">版 2026-12-06 21:41</p>
+    <p class="ver" id="appVer">版 2026-12-07 14:43</p>
   </div>
 </main>
 
@@ -1105,6 +1140,18 @@ function renderFbBox() {
   });
   const sb = $('fbSeen'); if (sb) sb.addEventListener('click', () => { try { localStorage.setItem('gg.fbseen.' + id, JSON.stringify(list.map(x => x.id + x.fat))); } catch (e) {} renderFbBox(); });
 }
+/* ---------- 宿題と いつもの 練習を 分ける（松本さん「入り口も 完全に 別に」2026-12-07） ----------
+   宿題＝1問ずつ えらんだ 問題・回数の 決まった 練習（回数の ない 練習しか なく、期限・くり返しが あるときは 全部）。
+   宿題が あると、はじめの 画面は 2つの 入り口だけ。いつもの 練習は、メニューの 宿題でない 練習、なければ 全部の 練習 */
+let menuView = 'top', viewWho = null;
+function planSplit(p) {
+  const hw = hasHW(p), anyTimes = !!p && p.items.some(it => it.times);
+  const isHwItem = it => !!(it.pick && it.pick.length) || (hw && (anyTimes ? !!it.times : true));
+  const hwItems = p ? p.items.filter(it => isHwItem(it) && cardOf(it.app)) : [];
+  const usual = p ? p.items.filter(it => !isHwItem(it) && cardOf(it.app)) : [];
+  return { hw, isHwItem, split: hwItems.length > 0, usual, usualFull: hwItems.length > 0 && !usual.length };
+}
+function setView(v) { menuView = v; planSig = ''; renderPlan(); try { window.scrollTo(0, 0); } catch (e) {} }
 /* ---------- 指定の 宿題（職員が 1問ずつ えらんだ 問題）：メニューの いちばん上に 大きく 出す ---------- */
 function renderHwBig(p, counts) {
   const box = $('hwBig'); if (!box) return;
@@ -1134,10 +1181,37 @@ function renderPlan() {
   const hw = hasHW(p);
   const counts = p ? p.items.map((it, i) => HW.count(id, p, i)) : [];
   renderHwBig(p, counts);
-  const sig = p ? id + '|' + JSON.stringify(p.items) + '|' + (p.due || '') + '|' + (p.repeat || '') + '|' + hwSince(p) + '|' + counts.join(',') : '';
-  document.querySelectorAll('#menu .stage').forEach(st => { st.hidden = !!p; });
-  $('menuLead').hidden = !!p;
-  box.hidden = !p;
+  const SP = planSplit(p), isHwItem = SP.isHwItem, split = SP.split;
+  if (id !== viewWho) { viewWho = id; menuView = 'top'; }
+  if (!split) menuView = 'top';
+  const V = split ? menuView : '';
+  const sig = p ? id + '|' + V + '|' + JSON.stringify(p.items) + '|' + (p.due || '') + '|' + (p.repeat || '') + '|' + hwSince(p) + '|' + counts.join(',') : '';
+  /* 入り口・もどる */
+  $('doorBox').hidden = V !== 'top';
+  $('viewBar').hidden = !V || V === 'top';
+  $('viewTitle').innerHTML = V === 'hw' ? '📝 <ruby>宿題<rt>しゅくだい</rt></ruby>' : V === 'usual' ? '📚 いつもの <ruby>練習<rt>れんしゅう</rt></ruby>' : '';
+  if (V === 'top') {
+    const hwi = p.items.map((it, i) => ({ it, i })).filter(x => isHwItem(x.it) && cardOf(x.it.app));
+    const left = hwi.reduce((a, x) => a + Math.max(0, (x.it.times || (x.it.pick && x.it.pick.length ? 1 : 0)) - counts[x.i]), 0);
+    const pf = periodFrom(p), due = pf ? dueText((d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`)(new Date(pf.getFullYear(), pf.getMonth(), pf.getDate() + 6))) : dueText(p.due);
+    const allDone = hwi.some(x => x.it.times || x.it.pick) && !left;
+    $('doorHw').classList.toggle('all', allDone);
+    $('doorHwSt').innerHTML = (allDone ? '<b>✓ ぜんぶ できました</b>' : hwi.length + 'つ' + (left ? '・のこり <b>' + left + '<ruby>回<rt>かい</rt></ruby></b>' : ''))
+      + (due && !allDone ? '<br><b class="due"></b> までに' : '');
+    if (due && !allDone) $('doorHwSt').querySelector('.due').textContent = due;
+  }
+  /* 宿題の 画面だけ 宿題（hwBig・宿題の わく）、いつもの 画面だけ 復習。ひとことは 入り口の 画面 */
+  if (V && V !== 'hw') $('hwBig').hidden = true;
+  if (V && V !== 'usual') $('fkBox').hidden = true;
+  if (V && V !== 'top') $('fbBox').hidden = true;
+  const fullMenu = !p || (V === 'usual' && SP.usualFull);
+  document.querySelectorAll('#menu .stage').forEach(st => { st.hidden = !fullMenu; });
+  $('menuLead').hidden = !fullMenu;
+  /* わくに 出す 練習：宿題の 画面＝宿題（1問ずつ えらんだ ものは hwBig に 出るので のぞく）、いつもの 画面＝宿題でない もの、分けないとき＝全部 */
+  const showIt = it => !p ? false : V === 'hw' ? isHwItem(it) && !(it.pick && it.pick.length) : V === 'usual' ? !isHwItem(it) : V === 'top' ? false : !(it.pick && it.pick.length && !$('hwBig').hidden);
+  const inHw = V === 'hw' || (!V && hw);
+  box.hidden = !p || !p.items.some(it => showIt(it) && cardOf(it.app));
+  box.className = 'plan' + (inHw ? ' is-hw' : '');
   if (sig === planSig) return;
   planSig = sig;
   box.innerHTML = '';
@@ -1145,7 +1219,7 @@ function renderPlan() {
   const who = SEND.shared ? honor(SEND.nameOf(id) || id) : 'あなた';
   const head = document.createElement('div');
   head.className = 'plan-head';
-  if (hw) {
+  if (inHw) {
     /* 毎週の 宿題は、期限＝今週の 最後の 日 */
     const pf = periodFrom(p), due = pf ? dueText((d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`)(new Date(pf.getFullYear(), pf.getMonth(), pf.getDate() + 6))) : dueText(p.due);
     head.innerHTML = '<h2 id="planTitle"><span></span>の ' + (pf ? '<ruby>今週<rt>こんしゅう</rt></ruby>の ' : '') + '<ruby>宿題<rt>しゅくだい</rt></ruby></h2>' + (due ? '<p class="hw-due"><b></b> までに やりましょう</p>' : '')
@@ -1160,15 +1234,15 @@ function renderPlan() {
   /* いま 出ている 課題の まとめ（できた ものに ✓、回数が あるものは あと○回） */
   const sum = document.createElement('ul');
   sum.className = 'plan-sum'; sum.setAttribute('aria-label', 'いま 出ている 課題');
-  p.items.forEach((it, i) => { const src = cardOf(it.app); if (!src) return;
+  p.items.forEach((it, i) => { const src = cardOf(it.app); if (!inHw || !src || !showIt(it) || !isHwItem(it)) return;
     const li = document.createElement('li'), ok = it.times && counts[i] >= it.times;
     li.className = ok ? 'ok' : '';
     li.innerHTML = `<span class="mk" aria-hidden="true">${ok ? '✓' : '・'}</span><span class="nm"></span><span class="st">${it.times ? (ok ? 'できた' : 'あと ' + (it.times - counts[i]) + '<ruby>回<rt>かい</rt></ruby>') : ''}</span>`;
     li.querySelector('.nm').innerHTML = src.querySelector('.app-name').innerHTML;
     sum.appendChild(li); });
-  box.appendChild(sum);
+  if (sum.children.length) box.appendChild(sum);
   const goal = p.items.map((it, i) => it.times ? { need: it.times, did: counts[i] } : null).filter(Boolean);
-  if (goal.length && goal.every(g => g.did >= g.need)) {
+  if (inHw && goal.length && goal.every(g => g.did >= g.need)) {
     const all = document.createElement('p');
     all.className = 'hw-all';
     all.innerHTML = '<span class="hw-check" aria-hidden="true">✓</span><span><ruby>宿題<rt>しゅくだい</rt></ruby>が ぜんぶ できました。よく がんばりました！</span>';
@@ -1177,8 +1251,9 @@ function renderPlan() {
   const list = document.createElement('div');
   list.className = 'apps';
   p.items.forEach((it, i) => {
-    const src = cardOf(it.app); if (!src) return;
+    const src = cardOf(it.app); if (!src || !showIt(it)) return;
     const b = src.cloneNode(true);
+    if (inHw) b.classList.add('is-hwi');
     b.removeAttribute('data-app');
     b.dataset.planApp = it.app;
     const chips = fixLabel(it).split('・').filter(Boolean);
@@ -1205,6 +1280,9 @@ function renderPlan() {
   });
   box.appendChild(list);
 }
+$('doorHw').addEventListener('click', () => setView('hw'));
+$('doorUsual').addEventListener('click', () => setView('usual'));
+$('viewBack').addEventListener('click', () => setView('top'));
 function refreshPlan() {
   const id = SEND.who();
   if (!id) { renderPlan(); return; }
@@ -1217,8 +1295,10 @@ function openApp(id, push, fix, review) {
   /* 個人別メニューがある人は、決められた練習だけを、決めた難しさで開く */
   const plan = activePlan();
   if (plan) {
-    if (!fix || !plan.items.some(x => sameFix(x, fix))) fix = plan.items.find(x => x.app === id) || null;
-    if (!fix) {
+    const SP = planSplit(plan);
+    if (SP.usualFull && menuView === 'usual' && (!fix || !plan.items.some(x => sameFix(x, fix)))) fix = null;   // いつもの 練習（全部の 練習から）：宿題の 設定を 使わない
+    else if (!fix || !plan.items.some(x => sameFix(x, fix))) fix = plan.items.find(x => x.app === id) || null;
+    if (!fix && !(SP.usualFull && menuView === 'usual')) {
       renderPlan();
       if (current) closeApp(false);
       else if (location.hash) { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} }
