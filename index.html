@@ -617,7 +617,7 @@ h1,h2,h3,p{margin:0}
     </section>
 
     <p class="note">練習の記録（さいこう点・設定など）は、この端末のブラウザに保存されます。職員から受け取った個人用リンク・施設のタブレット用リンクで開いたときは、1回（10問）ごとの成績が職員に自動で送られます。</p>
-    <p class="ver" id="appVer">版 2026-12-07 14:43</p>
+    <p class="ver" id="appVer">版 2026-12-07 21:09</p>
   </div>
 </main>
 
@@ -31053,7 +31053,7 @@ var SCENES = (function () {
           frames: [
             { scene: "w1", caption: "<ruby>夕方<rt>ゆうがた</rt></ruby>に なりました", voiceText: "ゆうがたに なりました" },
             { scene: "w1", caption: "きょうの <ruby>仕事<rt>しごと</rt></ruby>が おわりました", voiceText: "きょうの しごとが おわりました" },
-            { scene: "w1", caption: "いっしょに <ruby>働<rt>はたら</rt></ruby>いた <ruby>人<rt>ひと</rt></ruby>に <ruby>声<rt>こえ</rt></ruby>を かけます", voiceText: "いっしょに はたらいた ひとに こえを かけます" }
+            { scene: "w2", caption: "いっしょに <ruby>働<rt>はたら</rt></ruby>いた <ruby>人<rt>ひと</rt></ruby>に <ruby>声<rt>こえ</rt></ruby>を かけます", voiceText: "いっしょに はたらいた ひとに こえを かけます" }
           ]
         }
       ]
@@ -31080,8 +31080,8 @@ var SCENES = (function () {
           targetLabel: "相手の ようすを たずねる ことば",
           fallbackBg: "linear-gradient(to bottom, #e0f2fe, #fef9c3)",
           frames: [
-            { scene: "r1", caption: "<ruby>友<rt>とも</rt></ruby>だちと あいさつを しました", voiceText: "ともだちと あいさつを しました" },
-            { scene: "r1", caption: "<ruby>友<rt>とも</rt></ruby>だちの ようすが <ruby>気<rt>き</rt></ruby>に なります", voiceText: "ともだちの ようすが きに なります" }
+            { scene: "r2", caption: "<ruby>友<rt>とも</rt></ruby>だちと あいさつを しました", voiceText: "ともだちと あいさつを しました" },
+            { scene: "r2", caption: "<ruby>友<rt>とも</rt></ruby>だちの ようすが <ruby>気<rt>き</rt></ruby>に なります", voiceText: "ともだちの ようすが きに なります" }
           ]
         }
       ]
@@ -31100,7 +31100,7 @@ var SCENES = (function () {
           frames: [
             { scene: "c1", caption: "<ruby>食堂<rt>しょくどう</rt></ruby>で メニューを <ruby>見<rt>み</rt></ruby>て います", voiceText: "しょくどうで メニューを みて います" },
             { scene: "c1", caption: "<ruby>食<rt>た</rt></ruby>べたい ものが <ruby>決<rt>き</rt></ruby>まりました", voiceText: "たべたい ものが きまりました" },
-            { scene: "c1", caption: "<ruby>店員<rt>てんいん</rt></ruby>さんを <ruby>呼<rt>よ</rt></ruby>びます。<ruby>手<rt>て</rt></ruby>を あげて…", voiceText: "てんいんさんを よびます。てを あげて" }
+            { scene: "c2", caption: "<ruby>店員<rt>てんいん</rt></ruby>さんを <ruby>呼<rt>よ</rt></ruby>びます。<ruby>手<rt>て</rt></ruby>を あげて…", voiceText: "てんいんさんを よびます。てを あげて" }
           ]
         }
       ]
@@ -31630,15 +31630,15 @@ function bindButtonHandlers() {
 
   // ===== AI生成イラスト（あれば最優先で表示、なければSVGにフォールバック） =====
   const SCENE_IMG_DIR = 'images/';
-  const SCENE_IMG_ALL = ['m1','m2','n1','n2','y1','y2','g1','g2','e2','e3','e4','d1','d2','d3','d4','t1','t2','h1','h2','h3','h4','b1','s1','w1','r1','c1','a2','p1','k1','k2','o1','o2'];
+  const SCENE_IMG_ALL = ['m1','m2','n1','n2','y1','y2','g1','g2','e2','e3','e4','d1','d2','d3','d4','t1','t2','h1','h2','h3','h4','b1','s1','w1','r1','c1','a2','p1','k1','k2','o1','o2','w2','c2','r2'];
   const SCENE_IMG = {
     hana: SCENE_IMG_ALL,
     male: SCENE_IMG_ALL,
     young_male: SCENE_IMG_ALL,
     young_female: SCENE_IMG_ALL
   };
-  const SCENE_IMG_SHARED = ['e1','e4','b1','s1','w1','r1','c1','a2','p1','k1','k2','o1','o2']; // 主人公が登場しない共用シーン（hanaの画像を使い回す）
-  const SCENE_IMG_ONLY = { hana: ['b2'] };   // その主人公の絵しか まだ ない場面
+  const SCENE_IMG_SHARED = ['e1','e4','b1','s1','w1','r1','c1','a2','p1','k1','k2','o1','o2','w2','r2']; // 主人公が登場しない共用シーン（hanaの画像を使い回す）
+  const SCENE_IMG_ONLY = { hana: ['b2'], male: ['b2'], young_male: ['b2'] };   // 一部の主人公の絵しか まだ ない場面（young_female の b2 は まだ）
   const SCENE_FALLBACK = { b2: 'b1' };       // 主人公の絵が ない（または 読めない）ときは、人の出ない 共用の絵を 出す
   const SCENE_IMG_FAILED = {};
 
