@@ -83,6 +83,17 @@ h1,h2,h3,p{margin:0}
 .plan-sum li .st{font-size:16px;color:#8a4500;white-space:nowrap}
 .plan-sum li.ok .st{color:#3f8f5a}
 .plan-head{display:grid;gap:2px}
+/* 宿題が 出ているとき：いちばん上に 黄色の 大きな わくで はっきり 出す */
+.plan.is-hw{background:#fff6dc;border:4px solid #e3a325;border-radius:24px;padding:18px 16px 20px;box-shadow:0 6px 0 #d9b25e}
+.plan.is-hw .plan-head h2{font-size:36px;color:#8a5200;line-height:1.5}
+.plan.is-hw .plan-head h2::before{content:"📝";margin-right:8px}
+.plan.is-hw .hw-due{font-size:22px;color:#5c4a1a}
+.plan.is-hw .hw-due b{background:#fff;color:#b35c00;border:2px solid #e3a325}
+.plan.is-hw .app.is-hwi{border:3px solid #e3a325}
+.hw-tag{display:inline-block;margin:0 8px 4px 0;padding:2px 12px;border-radius:999px;background:#d9480f;color:#fff;font-family:var(--font-display);font-weight:900;font-size:16px;line-height:1.6;vertical-align:middle;letter-spacing:.1em}
+.app.hw-done .hw-tag{background:#3f8f5a}
+.plan-sub{margin:10px 0 0;padding-top:12px;border-top:2px dashed #e3c27a;font-family:var(--font-display);font-weight:900;font-size:22px;color:var(--leaf-dark)}
+@media (max-width:560px){.plan.is-hw .plan-head h2{font-size:30px}.plan.is-hw{padding:14px 12px 16px}}
 /* 指定の 宿題（いちばん上に 大きく） */
 .hw-big{background:#fff6dc;border:4px solid #e3a325;border-radius:24px;padding:18px 18px 20px;display:grid;gap:12px;box-shadow:0 6px 0 #d9b25e}
 .hw-big h2{margin:0;font-family:var(--font-display);font-weight:900;font-size:40px;line-height:1.5;color:#8a5200;display:flex;align-items:center;gap:10px}
@@ -265,9 +276,9 @@ h1,h2,h3,p{margin:0}
     </div>
 
     <section class="hw-big" id="hwBig" hidden aria-labelledby="hwBigTitle"></section>
+    <section class="plan" id="planBox" hidden aria-labelledby="planTitle"></section>
     <section class="fb-box" id="fbBox" hidden aria-labelledby="fbTitle"></section>
     <section class="fk-box" id="fkBox" hidden aria-labelledby="fkTitle"></section>
-    <section class="plan" id="planBox" hidden aria-labelledby="planTitle"></section>
 
     <div class="lead" id="menuLead">
       <p><ruby>練習<rt>れんしゅう</rt></ruby>を ひとつ えらんで ください</p>
@@ -1137,7 +1148,14 @@ function renderPlan() {
   const sig = p ? id + '|' + JSON.stringify(p.items) + '|' + (p.due || '') + '|' + (p.repeat || '') + '|' + hwSince(p) + '|' + counts.join(',') : '';
   document.querySelectorAll('#menu .stage').forEach(st => { st.hidden = !!p; });
   $('menuLead').hidden = !!p;
-  box.hidden = !p;
+  /* 1問ずつ えらんだ 宿題は 上の 大きな わく（hwBig）に 出るので、ここには 出さない */
+  const bigShown = !$('hwBig').hidden;
+  const showIt = it => !(bigShown && it.pick && it.pick.length);
+  /* 宿題の 練習：回数が 決まっている もの（回数の ない 練習しか なく、期限・くり返しが あるときは 全部） */
+  const anyTimes = p && p.items.some(it => it.times);
+  const isHwItem = it => hw && (anyTimes ? !!it.times : true);
+  box.hidden = !p || !p.items.some(it => showIt(it) && cardOf(it.app));
+  box.className = 'plan' + (hw ? ' is-hw' : '');
   if (sig === planSig) return;
   planSig = sig;
   box.innerHTML = '';
@@ -1160,13 +1178,13 @@ function renderPlan() {
   /* いま 出ている 課題の まとめ（できた ものに ✓、回数が あるものは あと○回） */
   const sum = document.createElement('ul');
   sum.className = 'plan-sum'; sum.setAttribute('aria-label', 'いま 出ている 課題');
-  p.items.forEach((it, i) => { const src = cardOf(it.app); if (!src) return;
+  p.items.forEach((it, i) => { const src = cardOf(it.app); if (!src || !showIt(it) || !isHwItem(it)) return;
     const li = document.createElement('li'), ok = it.times && counts[i] >= it.times;
     li.className = ok ? 'ok' : '';
     li.innerHTML = `<span class="mk" aria-hidden="true">${ok ? '✓' : '・'}</span><span class="nm"></span><span class="st">${it.times ? (ok ? 'できた' : 'あと ' + (it.times - counts[i]) + '<ruby>回<rt>かい</rt></ruby>') : ''}</span>`;
     li.querySelector('.nm').innerHTML = src.querySelector('.app-name').innerHTML;
     sum.appendChild(li); });
-  box.appendChild(sum);
+  if (sum.children.length) box.appendChild(sum);
   const goal = p.items.map((it, i) => it.times ? { need: it.times, did: counts[i] } : null).filter(Boolean);
   if (goal.length && goal.every(g => g.did >= g.need)) {
     const all = document.createElement('p');
@@ -1174,11 +1192,12 @@ function renderPlan() {
     all.innerHTML = '<span class="hw-check" aria-hidden="true">✓</span><span><ruby>宿題<rt>しゅくだい</rt></ruby>が ぜんぶ できました。よく がんばりました！</span>';
     box.appendChild(all);
   }
-  const list = document.createElement('div');
-  list.className = 'apps';
+  const list = document.createElement('div'), other = document.createElement('div');
+  list.className = 'apps'; other.className = 'apps';
   p.items.forEach((it, i) => {
-    const src = cardOf(it.app); if (!src) return;
-    const b = src.cloneNode(true);
+    const src = cardOf(it.app); if (!src || !showIt(it)) return;
+    const b = src.cloneNode(true), hwi = isHwItem(it);
+    if (hwi) { b.classList.add('is-hwi'); const nm = b.querySelector('.app-name'); if (nm) nm.insertAdjacentHTML('beforebegin', '<span class="hw-tag"><ruby>宿題<rt>しゅくだい</rt></ruby></span>'); }
     b.removeAttribute('data-app');
     b.dataset.planApp = it.app;
     const chips = fixLabel(it).split('・').filter(Boolean);
@@ -1201,9 +1220,14 @@ function renderPlan() {
       if (ok) b.classList.add('hw-done');
     }
     b.addEventListener('click', () => openApp(it.app, true, it));
-    list.appendChild(b);
+    (hw && !hwi ? other : list).appendChild(b);
   });
-  box.appendChild(list);
+  if (list.children.length) box.appendChild(list);
+  if (other.children.length) {
+    const h = document.createElement('h3'); h.className = 'plan-sub';
+    h.innerHTML = 'そのほかの <ruby>練習<rt>れんしゅう</rt></ruby>（<ruby>宿題<rt>しゅくだい</rt></ruby>では ありません）';
+    box.appendChild(h); box.appendChild(other);
+  }
 }
 function refreshPlan() {
   const id = SEND.who();
