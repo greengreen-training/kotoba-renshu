@@ -287,6 +287,13 @@ details p{font-size:13px;color:var(--muted);margin-top:4px;word-break:break-all}
 .fb-cmp{display:block;font-size:13.5px;color:#46574b;line-height:1.8;white-space:nowrap}
 .fb-cond{display:block;font-size:13.5px;color:#46574b;line-height:1.6}
 .fb-tnote{margin:6px 0 0;font-size:12.5px;line-height:1.9;color:#5a6a5e}
+.fb-gnote{margin:0 0 8px;font-size:14px;line-height:1.9;color:#46574b}
+.fb-good{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.fb-good li{display:grid;grid-template-columns:minmax(9em,1.1fr) minmax(7em,1.3fr) auto;gap:4px 14px;align-items:center;border:2px solid #e2ebdd;border-radius:12px;padding:6px 12px;font-size:17px;line-height:1.9;break-inside:avoid}
+.fb-good .ap{font-size:15px;color:#46574b}.fb-good .ap small{display:block;font-size:12.5px;line-height:1.5}
+.fb-good .q{font-weight:700;font-size:19px}
+.fb-good .mk{white-space:nowrap;font-size:15px}.fb-good .mk i{font-style:normal;margin:0 8px;color:#46574b}
+.fb-good .mk b{font-size:19px;margin-left:1px}.fb-good .mk b.o{color:#c0392b}.fb-good .mk b.x{color:#2a5f9e}.fb-good .mk b.t{color:#b7791f}
 .fb-sheet{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .fb-top h1 .fb-when{display:inline-block;font-size:17px;color:#1f2a22;margin-left:12px;font-weight:700;white-space:nowrap}
 .fb-hw{list-style:none;margin:0;padding:0;display:grid;gap:8px}
@@ -516,6 +523,7 @@ pre.code{max-height:260px;overflow:auto;background:#f6faf3;border:1.5px solid va
         <div class="field" style="min-width:240px"><label for="fbWhen">いつの分</label><select id="fbWhen"></select></div>
       </div>
       <label class="m-on" style="margin-top:10px"><input type="checkbox" id="fbGraph" checked><span>練習した日・回数・時間を、前の週（月）と くらべる <b>グラフ</b>も 出す（2週目・2か月目から 出ます）</span></label>
+      <label class="m-on" style="margin-top:6px"><input type="checkbox" id="fbGood" checked><span>前の週（月）に まちがえて、この週（月）に できた <b>問題の例</b>（×→〇）も 出す（8問まで）</span></label>
       <div class="field" id="fbNameBox" style="margin-top:10px" hidden><label for="fbName">資料に出す名前（名前のメモ。この端末だけに保存し、送信はしません）</label>
         <div class="row" id="fbNameRow"></div></div>
       <div class="field" style="margin-top:10px"><label for="fbNote">職員からの ひとこと（そのまま 資料に 入ります。漢字には 印刷のときに 読みがなが 付きません）</label>
@@ -2354,6 +2362,26 @@ function fbCmp(a, pa) {
   return { p: Math.round(p * 100), pp: Math.round(pp * 100), dir: Math.abs(d) >= Math.max(0.05, 1.96 * se) ? Math.sign(d) : 0 };
 }
 const fbCond = a => [a.level === '宿題' ? '宿題（指定の 問題）' : a.level, a.type].filter(Boolean).join('・');
+/* 資料に 出す ときは 読みがなを つける（RB で ふりがなに なる 書き方） */
+const FB_LVR = { 簡単: '簡単[かんたん]', 普通: '普通[ふつう]', 難しい: '難[むずか]しい' };
+const fbCondR = a => [a.level === '宿題' ? '宿題[しゅくだい]（指定[してい]の 問題[もんだい]）' : (FB_LVR[a.level] || a.level), a.type].filter(Boolean).join('・');
+/* できるように なった 問題（2026-12-08 松本さん「×→〇の 課題例が 出せると いい」）：
+   同じ 練習・難しさ・種類の 同じ 問題で、前の 期間は 〇が 1回も なく（×か△だけ）、この 期間の いちばん 新しい 結果が 〇。
+   宿題（指定）・復習で 解いた 問題も、1問ごとの 難しさ・種類（splitAll）で ふだんの 問題と 合わせる */
+function fbGood(D) {
+  const pool = (lst, side, m) => splitAll(lst).slice().sort((a, b) => a.at - b.at).forEach(r => {
+    if (!r.items || !r.max) return;
+    String(r.items).split('／').filter(Boolean).map(parseItem).forEach(q => {
+      if (!q.mk || !q.label) return;
+      const app = baseApp(r.app), k = [app, r.level, r.type, q.label].join('\u0001');
+      const e = m.get(k) || { app, level: r.level || '', type: r.type || '', label: q.label, prev: [], cur: [] };
+      e[side].push(q.mk); m.set(k, e);
+    });
+  });
+  const m = new Map(); pool(D.before, 'prev', m); pool(D.list, 'cur', m);
+  return [...m.values()].filter(e => e.prev.length && !e.prev.includes('〇') && e.cur.length && e.cur[e.cur.length - 1] === '〇')
+    .sort((a, b) => (b.cur.every(x => x === '〇') - a.cur.every(x => x === '〇')) || b.prev.length - a.prev.length || stageOf(a.app) - stageOf(b.app) || a.label.localeCompare(b.label, 'ja'));
+}
 function fbData() {
   const u = $('fbUser').value, kind = fbKind(), ps = fbPeriods(kind), P = ps[Number($('fbWhen').value) || 0];
   if (!u || !P) return null;
@@ -2366,7 +2394,7 @@ function fbData() {
     return { key: [r.app, hw ? '宿題' : fk ? '' : r.level, hw || fk ? '' : r.type].join('\u0001'), app: r.app, level: hw ? '宿題' : fk ? '' : r.level, type: hw || fk ? '' : r.type, nocmp: hw || fk }; };
   const sum = (arr, out) => { arr.forEach(r => { const c = condOf(r), a = out[c.key] = out[c.key] || Object.assign(c, { n: 0, sc: 0, mx: 0 }); a.n++; a.sc += r.score; a.mx += r.max; }); return out; };
   const apps = sum(list, {}), papps = sum(before, {});
-  const lvRank = l => l === '宿題' ? 9 : ['やさしい', 'ふつう', 'むずかしい'].indexOf(l) + 1;
+  const lvRank = l => l === '宿題' ? 9 : ['簡単', '普通', '難しい'].indexOf(l) + 1;
   const order = Object.keys(apps).sort((a, b) => { const x = apps[a], y = apps[b];
     return stageOf(x.app) - stageOf(y.app) || x.app.localeCompare(y.app, 'ja') || lvRank(x.level) - lvRank(y.level) || x.level.localeCompare(y.level, 'ja') || x.type.localeCompare(y.type, 'ja'); });
   return { u, kind, P, list, before, apps, papps, order,
@@ -2433,9 +2461,19 @@ function renderFb() {
     const a = D.apps[key], p = pct(a), c = fbCmp(a, D.papps[key]), cond = fbCond(a);
     const trend = !c ? '' : `<span class="fb-cmp">${RB(`${pName} ${c.pp}% → ${cName} ${c.p}%`)}</span>`
       + (c.dir > 0 ? `<span class="fb-up">${RB('上[あ]がりました')} ↑</span>` : c.dir < 0 ? `<span class="fb-down">${RB('下[さ]がりました')} ↓</span>` : `<span>${RB('同[おな]じくらい')}</span>`);
-    return `<tr><td>${fbName(a.app)}${cond ? `<span class="fb-cond">${RB(cond.replace('宿題（指定の 問題）', '宿題[しゅくだい]（指定[してい]の 問題[もんだい]）'))}</span>` : ''}</td><td class="n">${a.n}回</td>
+    return `<tr><td>${fbName(a.app)}${cond ? `<span class="fb-cond">${RB(fbCondR(a))}</span>` : ''}</td><td class="n">${a.n}回</td>
       <td>${p == null ? RB('録音[ろくおん]の 練習[れんしゅう]') : `<span class="fb-bar"><span><i style="width:${p}%"></i></span><b>${p}%</b></span>`}</td>${D.before.length ? `<td>${trend}</td>` : ''}</tr>`;
   }).join('');
+  /* できるように なった 問題（×→〇） */
+  let goodH = '';
+  if ($('fbGood').checked && D.before.length) {
+    const gs = fbGood(D), mks = a => a.slice(-4).map(x => `<b class="${x === '〇' ? 'o' : x === '△' ? 't' : 'x'}">${x}</b>`).join('');
+    if (gs.length) goodH = `<div><h2 class="fb-h">${RB('できるように なった 問題[もんだい]')}</h2>
+      <p class="fb-gnote">${RB(`${pName}は まちがえて、${cName}は できた 問題[もんだい]です（同[おな]じ 練習[れんしゅう]・難[むずか]しさ・種類[しゅるい]）。`)}</p>
+      <ul class="fb-good">${gs.slice(0, 8).map(g => { const c = fbCondR(g);
+        return `<li><span class="ap">${fbName(g.app)}${c ? `<small>${RB(c)}</small>` : ''}</span><span class="q">${esc(g.label)}</span><span class="mk">${RB(pName)} ${mks(g.prev)}<i>→</i>${RB(cName)} ${mks(g.cur)}</span></li>`; }).join('')}</ul>
+      ${gs.length > 8 ? `<p class="fb-gnote">${RB(`ほかに ${gs.length - 8}問[もん] あります。`)}</p>` : ''}</div>`;
+  }
   /* いまの 宿題 */
   const m = menus && menus[D.u];
   let hwH = '';
@@ -2466,6 +2504,7 @@ function renderFb() {
       <table class="fb-tbl"><thead><tr><th>${RB('練習[れんしゅう]')}</th><th style="text-align:right">${RB('回数[かいすう]')}</th><th>${RB('できた 割合[わりあい]')}</th>${D.before.length ? `<th>${RB('前[まえ]と くらべて')}</th>` : ''}</tr></thead><tbody>${tbl}</tbody></table>
       ${D.before.length ? `<p class="fb-tnote">${RB('※ 同[おな]じ 練習[れんしゅう]・難[むずか]しさ・種類[しゅるい]の 記録[きろく]どうしで くらべています。↑↓は、問題[もんだい]の 数[かず]から 見[み]て、たまたまの ちがいより 大[おお]きい ときだけ 出[で]ます。宿題[しゅくだい]（指定[してい]の 問題[もんだい]）と 復習[ふくしゅう]は、出[で]る 問題[もんだい]が 毎回[まいかい] ちがうので くらべません。')}</p>` : ''}</div>`
       : `<p>${RB('この 期間[きかん]は 練習[れんしゅう]の 記録[きろく]が ありません。')}</p>`}
+    ${goodH}
     ${hwH}
     <div><h2 class="fb-h">${RB('職員[しょくいん]から ひとこと')}</h2><div class="fb-note" id="fbNoteOut">${esc(note)}</div></div>
     <p class="fb-foot">${new Date().getFullYear()}年${new Date().getMonth() + 1}月${new Date().getDate()}日 作成</p>
@@ -2480,6 +2519,8 @@ function fbSuggest() {
   const scored = D.order.filter(k => D.apps[k].mx).map(k => { const a = D.apps[k], c = fbCmp(a, D.papps[k]); return { a: nm(a), p: Math.round((a.sc / a.mx) * 100), pp: c ? c.pp : null, dir: c ? c.dir : 0 }; });
   const up = scored.filter(x => x.dir > 0).sort((x, y) => (y.p - y.pp) - (x.p - x.pp))[0];
   if (up) out.push(`「${up.a}」は、前の${unit}より よく できるように なりました（${up.pp}% → ${up.p}%）。`);
+  const gs = D.before.length ? fbGood(D) : [];
+  if (gs.length) out.push(`前の${unit}に まちがえた「${gs.slice(0, 2).map(g => g.label).join('」「')}」${gs.length > 2 ? 'など ' + gs.length + '問' : ''}が、この${unit}は できました。`);
   else { const best = scored.sort((x, y) => y.p - x.p)[0]; if (best && best.p >= 70) out.push(`「${best.a}」は ${best.p}% できました。`); }
   if (D.before.length && D.list.length > D.before.length) out.push(`前の${unit}より 練習の回数が ふえましたね。`);
   out.push('この調子で 続けていきましょう。');
@@ -2488,6 +2529,7 @@ function fbSuggest() {
 $('fbUser').addEventListener('change', renderFb);
 $('fbWhen').addEventListener('change', renderFb);
 $('fbGraph').addEventListener('change', renderFb);
+$('fbGood').addEventListener('change', renderFb);
 document.querySelectorAll('input[name=fbKind]').forEach(r => r.addEventListener('change', () => { $('fbWhen').dataset.kind = ''; renderFb(); }));
 $('fbNote').addEventListener('input', () => { const o = $('fbNoteOut'); if (o) o.textContent = $('fbNote').value.trim(); });
 $('fbAuto').addEventListener('click', () => { const t = fbSuggest(); if (!t) { $('fbMsg').className = 'msg err'; $('fbMsg').textContent = '利用者を えらんで ください。'; return; } $('fbNote').value = t; $('fbMsg').textContent = ''; renderFb(); });

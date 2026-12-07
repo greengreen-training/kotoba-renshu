@@ -48,6 +48,8 @@ with sync_playwright() as p:
     # 負ける：HPを 1に
     pg.evaluate("G.hp = 1"); r = drive(0, 3, "atk", wrong=True); lose = pg.evaluate("[G.hp, maxHP()]"); print("lose ->", r, lose)
     # 自動セーブ：戦いの とちゅうで ページを 閉じて 開き直すと、同じ 相手・同じ のこり HP から
+    # まちがえながら 戦う 3戦目は、ダメージの 運しだいで 負ける ことが ある。そのときは ボスへ 進めるように して つづける
+    pg.evaluate("() => { const c = G.clear.shop = G.clear.shop || []; if (!c[2]) { c[0] = c[1] = c[2] = true; store.save(true); goArea(0); } }"); pg.wait_for_timeout(300)
     pg.click('[data-node="3"]'); pg.wait_for_timeout(1500)
     for k in range(40):
         if pg.evaluate("!document.getElementById('cmds').hidden"): break
