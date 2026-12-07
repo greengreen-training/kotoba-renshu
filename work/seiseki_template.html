@@ -284,6 +284,9 @@ details p{font-size:13px;color:var(--muted);margin-top:4px;word-break:break-all}
 .fb-bar span i{display:block;height:100%;background:var(--green);border-radius:999px}
 .fb-bar b{width:3.2em;text-align:right}
 .fb-up{color:#c0392b;font-weight:700}.fb-down{color:#2a5f9e;font-weight:700}
+.fb-cmp{display:block;font-size:13.5px;color:#46574b;line-height:1.8;white-space:nowrap}
+.fb-cond{display:block;font-size:13.5px;color:#46574b;line-height:1.6}
+.fb-tnote{margin:6px 0 0;font-size:12.5px;line-height:1.9;color:#5a6a5e}
 .fb-sheet{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .fb-top h1 .fb-when{display:inline-block;font-size:17px;color:#1f2a22;margin-left:12px;font-weight:700;white-space:nowrap}
 .fb-hw{list-style:none;margin:0;padding:0;display:grid;gap:8px}
@@ -2342,17 +2345,30 @@ function fbPeriods(kind) {
   return out;
 }
 const fbKind = () => (document.querySelector('input[name=fbKind]:checked') || {}).value || 'week';
+/* 前の 期間と くらべる：同じ 名前・難しさ・種類の 記録どうし。宿題・復習は くらべない。
+   矢印は、問題の 数から 見た たまたまの ぶれ（2つの 割合の ちがいの 標準誤差 × 1.96）より 大きく、5ポイント以上 ちがう ときだけ */
+function fbCmp(a, pa) {
+  if (!a || !pa || a.nocmp || !a.mx || !pa.mx) return null;
+  const p = a.sc / a.mx, pp = pa.sc / pa.mx, all = (a.sc + pa.sc) / (a.mx + pa.mx);
+  const se = Math.sqrt(Math.max(all * (1 - all), 0.0025) * (1 / a.mx + 1 / pa.mx)), d = p - pp;
+  return { p: Math.round(p * 100), pp: Math.round(pp * 100), dir: Math.abs(d) >= Math.max(0.05, 1.96 * se) ? Math.sign(d) : 0 };
+}
+const fbCond = a => [a.level === '宿題' ? '宿題（指定の 問題）' : a.level, a.type].filter(Boolean).join('・');
 function fbData() {
   const u = $('fbUser').value, kind = fbKind(), ps = fbPeriods(kind), P = ps[Number($('fbWhen').value) || 0];
   if (!u || !P) return null;
   const prev = kind === 'week' ? { s: new Date(P.s.getFullYear(), P.s.getMonth(), P.s.getDate() - 7), e: P.s } : { s: new Date(P.s.getFullYear(), P.s.getMonth() - 1, 1), e: P.s };
   const pick = (a, b) => rows.filter(r => r.user === u && r.at >= a && r.at < b);
   const list = pick(P.s, P.e), before = pick(prev.s, prev.e);
-  const apps = {};
-  list.forEach(r => { const a = apps[r.app] = apps[r.app] || { n: 0, sc: 0, mx: 0 }; a.n++; a.sc += r.score; a.mx += r.max; });
-  const papps = {};
-  before.forEach(r => { const a = papps[r.app] = papps[r.app] || { n: 0, sc: 0, mx: 0 }; a.n++; a.sc += r.score; a.mx += r.max; });
-  const order = Object.keys(apps).sort((a, b) => stageOf(a) - stageOf(b) || a.localeCompare(b, 'ja'));
+  /* 表の 1行＝練習の 名前・難しさ・種類が そろった 記録（2026-12-08 松本さん「直接 比較できるように」）。
+     指定の 宿題（1問ずつ えらんだ 問題）は「宿題」に まとめ、復習と 同じく 前の 期間とは くらべない（出る 問題が 毎回 ちがうため） */
+  const condOf = r => { const hw = /^宿題/.test(r.level), fk = String(r.app).endsWith(FK_SUF) || r.level === '復習';
+    return { key: [r.app, hw ? '宿題' : fk ? '' : r.level, hw || fk ? '' : r.type].join('\u0001'), app: r.app, level: hw ? '宿題' : fk ? '' : r.level, type: hw || fk ? '' : r.type, nocmp: hw || fk }; };
+  const sum = (arr, out) => { arr.forEach(r => { const c = condOf(r), a = out[c.key] = out[c.key] || Object.assign(c, { n: 0, sc: 0, mx: 0 }); a.n++; a.sc += r.score; a.mx += r.max; }); return out; };
+  const apps = sum(list, {}), papps = sum(before, {});
+  const lvRank = l => l === '宿題' ? 9 : ['やさしい', 'ふつう', 'むずかしい'].indexOf(l) + 1;
+  const order = Object.keys(apps).sort((a, b) => { const x = apps[a], y = apps[b];
+    return stageOf(x.app) - stageOf(y.app) || x.app.localeCompare(y.app, 'ja') || lvRank(x.level) - lvRank(y.level) || x.level.localeCompare(y.level, 'ja') || x.type.localeCompare(y.type, 'ja'); });
   return { u, kind, P, list, before, apps, papps, order,
     days: new Set(list.map(r => dayKey(r.at))), pdays: new Set(before.map(r => dayKey(r.at))),
     min: Math.round(list.reduce((a, r) => a + r.sec, 0) / 60), pmin: Math.round(before.reduce((a, r) => a + r.sec, 0) / 60) };
@@ -2411,10 +2427,13 @@ function renderFb() {
     }
   }
   const pct = a => a.mx ? Math.round((a.sc / a.mx) * 100) : null;
-  const tbl = D.order.map(app => {
-    const a = D.apps[app], p = pct(a), pa = D.papps[app], pp = pa ? pct(pa) : null;
-    const trend = p == null || pp == null ? '' : p - pp >= 5 ? `<span class="fb-up">${RB('上[あ]がりました')} ↑</span>` : pp - p >= 5 ? `<span class="fb-down">${RB('下[さ]がりました')} ↓</span>` : RB('同[おな]じくらい');
-    return `<tr><td>${fbName(app)}</td><td class="n">${a.n}回</td>
+  const nowP = ($('fbWhen').value || '0') === '0', wk = D.kind === 'week';
+  const pName = nowP ? (wk ? '先週[せんしゅう]' : '先月[せんげつ]') : (wk ? '前[まえ]の 週[しゅう]' : '前[まえ]の 月[つき]'), cName = nowP ? (wk ? '今週[こんしゅう]' : '今月[こんげつ]') : (wk ? 'この 週[しゅう]' : 'この 月[つき]');
+  const tbl = D.order.map(key => {
+    const a = D.apps[key], p = pct(a), c = fbCmp(a, D.papps[key]), cond = fbCond(a);
+    const trend = !c ? '' : `<span class="fb-cmp">${RB(`${pName} ${c.pp}% → ${cName} ${c.p}%`)}</span>`
+      + (c.dir > 0 ? `<span class="fb-up">${RB('上[あ]がりました')} ↑</span>` : c.dir < 0 ? `<span class="fb-down">${RB('下[さ]がりました')} ↓</span>` : `<span>${RB('同[おな]じくらい')}</span>`);
+    return `<tr><td>${fbName(a.app)}${cond ? `<span class="fb-cond">${RB(cond.replace('宿題（指定の 問題）', '宿題[しゅくだい]（指定[してい]の 問題[もんだい]）'))}</span>` : ''}</td><td class="n">${a.n}回</td>
       <td>${p == null ? RB('録音[ろくおん]の 練習[れんしゅう]') : `<span class="fb-bar"><span><i style="width:${p}%"></i></span><b>${p}%</b></span>`}</td>${D.before.length ? `<td>${trend}</td>` : ''}</tr>`;
   }).join('');
   /* いまの 宿題 */
@@ -2444,7 +2463,8 @@ function renderFb() {
     <div><h2 class="fb-h">${RB('練習[れんしゅう]した 日[ひ]')}</h2><div class="fb-days${D.kind === 'month' ? ' fb-month' : ''}">${daysH}</div></div>
     ${trendH}
     ${D.order.length ? `<div><h2 class="fb-h">${RB('項目[こうもく]ごとの 成績[せいせき]')}</h2>
-      <table class="fb-tbl"><thead><tr><th>${RB('練習[れんしゅう]')}</th><th style="text-align:right">${RB('回数[かいすう]')}</th><th>${RB('できた 割合[わりあい]')}</th>${D.before.length ? `<th>${RB('前[まえ]と くらべて')}</th>` : ''}</tr></thead><tbody>${tbl}</tbody></table></div>`
+      <table class="fb-tbl"><thead><tr><th>${RB('練習[れんしゅう]')}</th><th style="text-align:right">${RB('回数[かいすう]')}</th><th>${RB('できた 割合[わりあい]')}</th>${D.before.length ? `<th>${RB('前[まえ]と くらべて')}</th>` : ''}</tr></thead><tbody>${tbl}</tbody></table>
+      ${D.before.length ? `<p class="fb-tnote">${RB('※ 同[おな]じ 練習[れんしゅう]・難[むずか]しさ・種類[しゅるい]の 記録[きろく]どうしで くらべています。↑↓は、問題[もんだい]の 数[かず]から 見[み]て、たまたまの ちがいより 大[おお]きい ときだけ 出[で]ます。宿題[しゅくだい]（指定[してい]の 問題[もんだい]）と 復習[ふくしゅう]は、出[で]る 問題[もんだい]が 毎回[まいかい] ちがうので くらべません。')}</p>` : ''}</div>`
       : `<p>${RB('この 期間[きかん]は 練習[れんしゅう]の 記録[きろく]が ありません。')}</p>`}
     ${hwH}
     <div><h2 class="fb-h">${RB('職員[しょくいん]から ひとこと')}</h2><div class="fb-note" id="fbNoteOut">${esc(note)}</div></div>
@@ -2456,8 +2476,9 @@ function fbSuggest() {
   if (!D.list.length) return 'この期間は練習の記録がありませんでした。無理のない範囲で、また一緒に練習しましょう。';
   const unit = D.kind === 'week' ? '週' : '月', out = [];
   out.push(D.kind === 'week' && D.days.size >= 5 ? `この${unit}は ${D.days.size}日も 練習できました。` : `この${unit}は ${D.days.size}日、${D.list.length}回 練習できました。`);
-  const scored = D.order.filter(a => D.apps[a].mx).map(a => ({ a, p: Math.round((D.apps[a].sc / D.apps[a].mx) * 100), pp: D.papps[a] && D.papps[a].mx ? Math.round((D.papps[a].sc / D.papps[a].mx) * 100) : null }));
-  const up = scored.filter(x => x.pp != null && x.p - x.pp >= 5).sort((x, y) => (y.p - y.pp) - (x.p - x.pp))[0];
+  const nm = a => { const c = fbCond(a); return a.app + (c ? '（' + c + '）' : ''); };
+  const scored = D.order.filter(k => D.apps[k].mx).map(k => { const a = D.apps[k], c = fbCmp(a, D.papps[k]); return { a: nm(a), p: Math.round((a.sc / a.mx) * 100), pp: c ? c.pp : null, dir: c ? c.dir : 0 }; });
+  const up = scored.filter(x => x.dir > 0).sort((x, y) => (y.p - y.pp) - (x.p - x.pp))[0];
   if (up) out.push(`「${up.a}」は、前の${unit}より よく できるように なりました（${up.pp}% → ${up.p}%）。`);
   else { const best = scored.sort((x, y) => y.p - x.p)[0]; if (best && best.p >= 70) out.push(`「${best.a}」は ${best.p}% できました。`); }
   if (D.before.length && D.list.length > D.before.length) out.push(`前の${unit}より 練習の回数が ふえましたね。`);
