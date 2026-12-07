@@ -161,6 +161,7 @@ try:
         uc = b.new_context(viewport={"width": 420, "height": 900}); uc.route("https://script.google.com/**", gas)
         up = uc.new_page(); up.on("pageerror", lambda e: errs.append("app:" + str(e)))
         up.goto(BASE + f"?u=8&s={DEP}"); up.wait_for_timeout(1500)
+        up.click("#doorHw"); up.wait_for_timeout(300)
         up.locator(".hb-go").first.click(); up.wait_for_timeout(1500)
         fr = up.frames[1]
         q = fr.evaluate("() => ({ px: window.GG_FIX.pickx, bl: S && S.qs ? S.qs.map(q => q.blanks) : null })")

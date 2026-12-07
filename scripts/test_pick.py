@@ -65,6 +65,8 @@ try:
         uc = b.new_context(viewport={"width": 420, "height": 900}); uc.route("https://script.google.com/**", gas)
         up = uc.new_page(); up.on("pageerror", lambda e: errs.append("app:" + str(e)))
         up.goto(BASE + f"?u=7&s={DEP}"); up.wait_for_timeout(1500)
+        check("アプリ：はじめは 入り口だけ（宿題・いつもの 練習）", up.locator("#doorBox").is_visible() and not up.locator("#hwBig").is_visible() and up.locator("#menu .stage:visible").count() == 0, up.inner_text("#menu")[:200])
+        up.click("#doorHw"); up.wait_for_timeout(300)
         hb = up.locator("#hwBig")
         top = up.evaluate("() => { const h = document.getElementById('hwBig'), f = document.getElementById('fbBox'), pl = document.getElementById('planBox'); return h.compareDocumentPosition(pl) & 4; }")
         check("アプリ：いちばん上に 大きな 宿題（3問・あと2回）", hb.is_visible() and "3" in hb.inner_text() and "あと 2" in hb.inner_text() and top, hb.inner_text() if hb.count() else "")

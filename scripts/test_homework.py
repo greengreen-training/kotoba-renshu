@@ -98,19 +98,36 @@ try:
         uc.route("https://script.google.com/**", gas)
         up = uc.new_page(); up.on("pageerror", lambda e: errs.append("app:" + str(e)))
         up.goto(BASE + f"?u=3&s={DEP}"); up.wait_for_timeout(1500)
-        check("アプリ：宿題は いちばん上の 黄色い わく（宿題の しるし 2つ・宿題でない 練習は 下に 分ける）", "is-hw" in up.get_attribute("#planBox", "class") and up.locator("#planBox .hw-tag").count() == 2 and up.locator("#planBox .plan-sub").count() == 1 and up.locator("#planBox .plan-sub + .apps .app").count() == 1 and up.evaluate("() => !!(document.getElementById('planBox').compareDocumentPosition(document.getElementById('fbBox')) & 4)"), up.inner_text("#planBox")[:400])
+        # はじめの 画面は 入り口だけ（宿題／いつもの 練習）
+        st = up.inner_text("#doorHwSt")
+        check("アプリ：入り口だけ（宿題・いつもの 練習）・宿題の 入り口に のこり回数と 期限", up.locator("#doorBox").is_visible() and up.locator("#planBox").is_hidden() and up.locator("#menu .stage:visible").count() == 0
+              and "のこり" in st and "4" in st and "12月1日（火）" in st, st)
+        up.screenshot(path=f"{SHOTS}/hw_doors.png", full_page=True)
+        up.click("#doorHw"); up.wait_for_timeout(300)
+        check("アプリ：宿題の 画面（黄色い わく・宿題だけ 2つ・入り口は かくれる）", "is-hw" in up.get_attribute("#planBox", "class") and up.locator("#planBox .app").count() == 2 and up.locator("#doorBox").is_hidden() and up.locator("#viewBar").is_visible(), up.inner_text("#planBox")[:300])
         up.screenshot(path=f"{SHOTS}/hw_top.png", full_page=True)
         check("アプリ：いま出ている宿題の まとめ（回数の ある 2つ）", up.locator("#planBox .plan-sum li").count() == 2 and "あと" in up.inner_text("#planBox .plan-sum"), up.inner_text("#planBox .plan-sum") if up.locator("#planBox .plan-sum").count() else "なし")
         check("アプリ：見出し", up.inner_text("#planTitle").replace("しゅくだい","").replace("\n","") == "あなたの 宿題", up.inner_text("#planTitle"))
         check("アプリ：期限", "12月1日（火）" in up.inner_text(".hw-due"), up.inner_text("#planBox")[:200])
         cards = up.locator("#planBox .app")
-        check("アプリ：3つ", cards.count() == 3)
         chips = [c.inner_text() for c in up.locator("#planBox .app .chip").all()]
-        for want in ["お題：魚・野菜", "2つの お題", "まぜる字 0", "カード 5枚", "お題 21こ", "カテゴリ", "簡単", "難しい"]:
+        for want in ["お題：魚・野菜", "2つの お題", "まぜる字 0", "カテゴリ", "簡単", "難しい"]:
             check("アプリ：チップ " + want, want in chips, chips)
+        up.click("#viewBack"); up.wait_for_timeout(200); up.click("#doorUsual"); up.wait_for_timeout(300)
+        chips2 = [c.inner_text() for c in up.locator("#planBox .app .chip").all()]
+        check("アプリ：いつもの 練習（宿題でない 仲間えらび だけ・黄色でない）", up.locator("#planBox .app").count() == 1 and "is-hw" not in up.get_attribute("#planBox", "class") and "カード 5枚" in chips2 and "お題 21こ" in chips2, chips2)
+        up.screenshot(path=f"{SHOTS}/hw_usual.png", full_page=True)
+        up.click("#viewBack"); up.wait_for_timeout(200); up.click("#doorHw"); up.wait_for_timeout(300)
         check("アプリ：回数の点", up.locator("#planBox .hw").count() == 2 and up.locator(".hw-dots i").count() == 4, up.locator(".hw-dots i").count())
 
+        def view(pg):
+            if pg.locator("#doorBox").is_visible(): return "top"
+            return "hw" if "宿題" in pg.inner_text("#viewTitle").replace("しゅくだい", "") else "usual"
         def run(app_glyph_text, result, close=True):
+            want = "usual" if app_glyph_text == "nakama" else "hw"
+            if view(up) != want:
+                if up.locator("#viewBack").is_visible(): up.click("#viewBack"); up.wait_for_timeout(200)
+                up.click("#doorUsual" if want == "usual" else "#doorHw"); up.wait_for_timeout(300)
             up.locator(f"#planBox .app[data-plan-app={app_glyph_text}]").first.click(); up.wait_for_timeout(1200)
             fr = up.frame_locator("iframe")
             frame = up.frames[1]
@@ -141,6 +158,7 @@ try:
         check("アプリ：まだ ぜんぶ ではない", up.locator(".hw-all").count() == 0)
         for k in range(2):
             run("goso", {"typeName": "カテゴリ", "levelName": "簡単", "score": 2, "max": 0, "items": ["魚", "野菜"]})
+        if view(up) != "hw": up.click("#viewBack"); up.wait_for_timeout(200); up.click("#doorHw"); up.wait_for_timeout(300)
         check("アプリ：ぜんぶ できた", up.locator(".hw-all").count() == 1 and "3 / 3回" in up.inner_text("#planBox"), up.inner_text("#planBox")[:300])
         up.wait_for_timeout(2500)
         m = get("menu=3")
@@ -148,6 +166,8 @@ try:
         # 別の端末（記録はこの端末にない）でも、受け取り先の数で ✓ が出る
         u2 = b.new_context(viewport={"width": 420, "height": 900}); u2.route("https://script.google.com/**", gas)
         p2 = u2.new_page(); p2.goto(BASE + f"?u=3&s={DEP}"); p2.wait_for_timeout(1500)
+        check("別の端末：入り口に ぜんぶ できました", "ぜんぶ できました" in p2.inner_text("#doorHwSt"), p2.inner_text("#doorHwSt"))
+        p2.click("#doorHw"); p2.wait_for_timeout(300)
         check("別の端末：ぜんぶ できた", p2.locator(".hw-all").count() == 1, p2.inner_text("#planBox")[:300])
 
         # ---------- 職員：進み具合・回数ごと・問題ごと ----------
@@ -246,6 +266,7 @@ try:
         check("受け取り：くり返しを保存・版5・今週のはじまり", mm.get("extra", {}).get("repeat") == f"w{dow}" and mm.get("v", 0) >= 5 and mm.get("from", "").endswith("15:00:00.000Z") and mm.get("due") == "", {k: mm.get(k) for k in ("extra", "v", "from", "due")})
         check("くり返し：保存の知らせ（版5なら 注意は 出ない）", "前のまま" not in sp.inner_text("#mSaveMsg"), sp.inner_text("#mSaveMsg"))
         up.reload(); up.wait_for_timeout(1500)
+        up.click("#doorHw"); up.wait_for_timeout(300)
         ttl = up.inner_text("#planTitle").replace("こんしゅう", "").replace("しゅくだい", "").replace("\n", "")
         check("アプリ：今週の宿題・期限は今週の最後の日", "今週の 宿題" in ttl and "までに" in up.inner_text("#planBox"), [ttl, up.inner_text("#planBox")[:120]])
         # 成績一覧：先週の 結果（3週間前に 決めた 人・先週 2回・今週 1回）
