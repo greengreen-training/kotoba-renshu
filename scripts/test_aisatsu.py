@@ -50,7 +50,10 @@ with sync_playwright() as p:
         bad = [x for x in got if not x[1].startswith("images/") and x != ["e1", "svg"]]   # e1（ごはんの場面）だけは もとから 描いた絵
         check(f"{proto}：全部の コマが 絵（{len(got)}場面）", not bad, bad)
         if proto == "hana": check("hana の 寝る前は 本人の 絵", dict(got)["b2"] == "images/hana_b2.webp", dict(got).get("b2"))
-        if proto == "young_male": check("ほかの 主人公の 寝る前は 共用の 絵", dict(got)["b2"] == "images/hana_b1.webp", dict(got).get("b2"))
+        if proto in ("male", "young_male"): check(f"{proto} の 寝る前は 本人の 絵", dict(got)["b2"] == f"images/{proto}_b2.webp", dict(got).get("b2"))
+        if proto == "young_female": check("young_female の 寝る前は（絵が できるまで）共用の 絵", dict(got)["b2"] in ("images/hana_b1.webp", "images/young_female_b2.webp"), dict(got).get("b2"))
+        check(f"{proto}：店員さんを 呼ぶ 絵は 本人の 絵", dict(got)["c2"] == f"images/{proto}_c2.webp", dict(got).get("c2"))
+        check(f"{proto}：帰る 同僚・友だちとの 会話は 共用の 絵", dict(got)["w2"] == "images/hana_w2.webp" and dict(got)["r2"] == "images/hana_r2.webp", [dict(got).get("w2"), dict(got).get("r2")])
         if proto == "male": check("帰りの時間の 見送りは 主人公の 絵", dict(got)["t2"] == "images/male_t2.webp", dict(got).get("t2"))
     # ふやした 場面を 最後まで（2つの ことばの「久しぶりの再会」と「誕生日会」）
     f.evaluate("() => { window.__res = []; const o = window.parent.postMessage.bind(window.parent); window.parent.postMessage = (m, t) => { if (m && m.gg === 'result') window.__res.push(m); try { o(m, t); } catch (e) {} }; }")

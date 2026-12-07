@@ -321,7 +321,7 @@ bash scripts/publish.sh ../kotoba-pages "変更の説明"   # main に入れて�
   - 主人公ごとの絵が 一部の人にしか ないときは `SCENE_IMG_ONLY`（今は hana の b2〈あくびをする絵〉だけ）と `SCENE_FALLBACK`（ない人・読めないときは 共用の絵 b1 を出す）。あとで 4人分の絵ができたら、ファイルを `src/aisatsu_images/` に入れて `SCENE_IMG_ONLY` から `SCENE_IMG_ALL` へ 移す。
   - AI の絵を ふやすときの注意：Hugging Face の無料の GPU は 1日の 回数に 上限がある（2026-12-06 は 10枚ほどで 止まった）。「割れる」などの ことばを 入れると 安全の しかけで 黒板の絵（英語の文字）に なる（hana_e1 が それ）。
   - **いまは 準備中（公開しない）**：松本さんの指示「残りの絵が できるまで 公開しないで」（2026-12-06）。9場面とも `draft: true` を つけてあり、`STAGES` の すぐ後ろで 取りのぞく（利用者の画面にも、成績一覧のお題にも 出ない。`extract_topics.js` も draft を 飛ばす）。確かめるときだけ、ブラウザの localStorage の `gg.aisatsu.draft` を `"1"` にすると 17場面 出る。
-  - 残りの絵（2026-12-07 に 予定）：w2＝帰る同僚（共用）、c2＝手をあげて店員さんを呼ぶ（主人公4人分）、r2＝友だちとの会話（共用。r1 と 同じ 友だち：茶色の短い髪・丸めがね・紺の上着）、b2＝あくび（male・young_male・young_female の3人分。hana は できている）。できたら STAGES の 仕事のあと／お店で／久しぶりの再会 の コマを w2・c2・r2 に かえ、b2 を `SCENE_IMG_ALL` へ、`SCENE_IMG_ONLY` を 空に、9場面の `draft: true` を 外す。そのあと テストを 17 に もどして 公開。
+  - 絵の 進み（2026-12-07）：w2（帰る同僚・共用）、r2（友だちとの会話・共用）、c2（手をあげて店員さんを呼ぶ・4人分）、b2（あくび）の hana・male・young_male は できて、コマに 入れた（仕事のあと3コマ目＝w2、お店で3コマ目＝c2、久しぶりの再会の「お元気ですか」の2コマ＝r2）。**残りは young_female の b2 だけ**（1日の上限で 止まった。それまでは 共用の b1 を 出す）。できたら `SCENE_IMG_ALL` に 'b2' を 足して `SCENE_IMG_ONLY` を 空に、9場面の `draft: true` を 外し、`test_hw_apps.py` を 17・`test_aisatsu.py` を「ふだんから 17場面」に して 公開。余力が あれば hana_c2（メニューに 文字のような 線）と young_female_c2（店員さんが 2人）を 作りなおす。
   - 主人公の見た目（絵を作る指示文に使う）：hana＝白髪をおだんご・ピンクのセーター（白いえり）・こい灰色のスカート／male＝頭のてっぺんがうすい白髪のおじいさん・水色のえり付きセーター・うすい灰色のズボン／young_male＝黒の短い髪の若い男性・緑のTシャツ・こい灰色のズボン／young_female＝黒髪のポニーテール（赤いゴム）の若い女性・オレンジのセーター（白いえり）・こい灰色のスカート。絵柄の指示文は「Cute flat vector cartoon illustration in a Japanese picture-book style, thick dark navy outlines, soft pastel colors, simple shapes, chibi proportions with big round heads and rosy pink cheeks, no text, no letters」＋場面の説明、大きさは 1280x720。できた絵は そのまま webp で `src/aisatsu_images/<主人公>_<場面>.webp`（共用は hana_）。
   - テスト：`scripts/test_aisatsu.py`（ふだんは 8場面だけ／しるしを つけると 17場面。4人の主人公 × 全部のコマで 絵が 読めるか、2つのことばの場面を 最後まで進めて 成績が 渡るか）。`test_hw_apps.py` の「aisatsu all」は いまは 8（公開するときに 17）。
 
@@ -344,3 +344,4 @@ bash scripts/publish.sh ../kotoba-pages "変更の説明"   # main に入れて�
 - 2026-12-06 夜：挨拶語の 場面を ふやした（おやすみなさい・さようなら・お疲れさまです・お久しぶりです・お元気ですか・すみません・ごめんなさい・どうぞ・ありがとうございます・おめでとうございます）。
 - 2026-12-06 21時：松本さんの指示で、ふやした挨拶語の場面は 残りの絵が できるまで 準備中（非公開）に。残りの絵は 12-07 に 予定。
 - 2026-12-06 21時：`test_pick2.py` が ときどき 落ちる 原因を 直した（成績一覧の 問題の一覧は 組み立てるたびに 並びが かわり、同じ名前の 問題が 普通と 難しいの 両方に ある ことがある。名前で さがす 確かめには 名前が 1つしか ない 問題を つかう）。
+- 2026-12-07 夜：挨拶語の 残りの絵を 8枚 作って コマに 入れた（残りは young_female の あくびの絵 1枚）。全部 そろうまで 準備中の まま。続きは 12-08 夜に 予定。
