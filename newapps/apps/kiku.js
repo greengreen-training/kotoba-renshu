@@ -155,7 +155,7 @@ const APP = {
     const said = q.t === 'word' ? [q.yomi] : q.t === 'story' ? KK_ST[q.si].s.concat([q.q]) : [q.t === 'yn' ? q.q : q.text];
     const play = () => kkSay(said);
     $('stage').innerHTML = `<div class="kk-wrap">
-      ${q.t === 'yn' && q.emo ? `<div class="kk-pic"><span class="emo" role="img" aria-label="絵">${q.emo}</span></div>` : ''}
+      ${q.t === 'yn' && q.emo ? `<div class="kk-pic"><span class="emo" role="img" aria-label="絵">${pwPic(q.emo)}</span></div>` : ''}
       ${q.t === 'story' ? `<div class="kk-story" aria-hidden="true">📖</div>` : ''}
       <button class="kk-listen" id="kkListen" type="button"><span class="emo" aria-hidden="true">🔊</span><span class="lb" id="kkLb">${R('もう一度[いちど] 聞[き]く')}</span></button>
       <div class="kk-text" id="kkText" ${kkCan ? 'hidden' : ''}>${kkCan ? '' : `<p class="kk-no">${R('この 端末[たんまつ]では 読[よ]み上[あ]げが 使[つか]えないので、文字[もじ]で 出[だ]して います')}</p>` + said.map(t => `<p>${R(t)}</p>`).join('')}</div>
@@ -164,7 +164,7 @@ const APP = {
     if (!kkCan) $('kkListen').hidden = true;
     const box = $('choices');
     if (q.t === 'word') {
-      choiceButtons(q.opts, o => `<span class="emo kk-emo" role="img" aria-label="${o[1]}">${o[0]}</span>`, o => o[1] === q.plain);
+      choiceButtons(q.opts, o => `<span class="emo kk-emo" role="img" aria-label="${o[1]}">${pwPic(o[0])}</span>`, o => o[1] === q.plain);
       box.classList.add('kk-pics'); box.querySelectorAll('.ch').forEach(b => b.classList.add('card-pick'));
     } else if (q.t === 'yn') {
       choiceButtons(['はい', 'いいえ'], o => `<span class="kk-yn">${o}</span>`, o => o === q.a);

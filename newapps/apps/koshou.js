@@ -24,7 +24,7 @@ const APP = {
     dropTake(); stopAll();
     let step = 0;
     q._step = 0;
-    $('stage').innerHTML = `<div class="ks-wrap"><div class="ks-pic"><span class="emo" role="img" aria-label="絵">${q.emo}</span></div><div class="ks-hint" id="ksHint" aria-live="polite"></div></div>`;
+    $('stage').innerHTML = `<div class="ks-wrap"><div class="ks-pic"><span class="emo" role="img" aria-label="絵">${pwPic(q.emo)}</span></div><div class="ks-hint" id="ksHint" aria-live="polite"></div></div>`;
     const box = $('choices');
     box.className = 'choices say';
     box.innerHTML = `

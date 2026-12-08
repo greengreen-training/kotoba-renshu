@@ -148,6 +148,17 @@ bash scripts/publish.sh ../kotoba-pages "変更の説明"   # main に入れて�
 - **絵の名前を言おう**（koshou）：絵を 見て 名前を 言う。［ヒント］を 押すごとに ①意味（文と 読み上げ）→ ②はじめの 音（「○」で はじまる）→ ③お手本（ことばを 出して 読み上げ）。言えたかは 本人か 付きそいが つける。〇＝ヒントなし、△＝①②で 言えた、×＝③の あと・言えなかった。記録の ひとことは「ヒントなし」「意味ヒントで」「語頭音ヒントで」「復唱で 言えた」「…言えなかった」（common.js の `S.qnote` → 問題ごとの（ ）の 中）。難しさ＝頻度帯。
 - どちらも 指定の 宿題で 1問ずつ えらべる（聞く の「はい・いいえ（簡単）」「指示（難しい）」は 名前が 毎回 変わるので 一覧に ない。`build_picks.js` は 種類の ある 練習は その 組み合わせだけ のぞく）。テスト：`scripts/test_kiku.py`。
 
+### 絵の ことば 146語の 絵（2026-12-08〜。松本さん「146枚から、毎晩10枚ずつ」「スケジューリングしておいて」）
+- 絵の名前を言おう・聞いてえらぼう・字を書こう の 絵文字を、挨拶語と 同じ 絵本ふうの 絵に かえる 作業。**146枚 全部 そろう までは 公開しない**（アプリは 絵文字の まま）。
+- 一覧：`tools/pw_images/manifest.json`（`items`＝番号・絵文字・ことば・英語の 説明 `en`・ファイル `pw_NNN.webp`・できた 日 `done`、`style`＝絵の 指示の 頭、`live`＝公開するか）。道具：`tools/pw_images/pw.py`
+  - `python3 tools/pw_images/pw.py next 10` … まだの 10語と 絵の 指示（style＋en）を 出す
+  - `python3 tools/pw_images/pw.py add 番号 元の絵` … 外側の 白を すけさせ、切りぬき、512×512 の webp に して `src/pw_images/` に 置き、できた 日を つける
+  - `ng 番号 "メモ"`（ことわられた・うまく いかない → 回数を 数えて 後回し）／`en 番号 "英語"`（絵の 説明を 書きかえる）
+  - `status`（何枚 できたか・後回しの ことば）／`live`（全部 そろって いれば 公開に する）
+- 絵の 作り方：Hugging Face の Z-Image-Turbo（`gr1_z_image_turbo_generate`、1024×1024）。無料の 枠は 1日 8〜10枚 くらい（「ZeroGPU quota exceeded」で 止まる）。**黒板の 絵（"maybe not safe"）が 返る ときは 安全の しくみで ことわられた**（犬は 3通りの 言い方で ことわられた。別の 言い方で ためす）。
+- しくみ：`picwords.js` の `PW_IMG`（`build_apps.py` の `pw_js()` が `live` の ときだけ 絵文字→ファイルを 入れる。ためしに 見る ときは `KR_PW_LIVE=1`）と `pwPic(絵文字)`（絵が あれば `<img class="pw-img">`、読みこめなければ 絵文字に もどる）。koshou・kiku（選択肢も）・shoji で 使う。大きさは `common.css` の `.emo .pw-img`（絵文字と 同じ 1.15em）。`build_staff.py` が `src/pw_images/*.webp` を `images/` に 写す。
+- 毎晩の 作業は スケジュール（20:37 ごろ）で 別の 会話が 行う。全部 そろったら `pw.py live` → 組み立て → 全テスト → 公開。テスト：`scripts/test_pw_images.py`。
+
 ### ことのはクエスト（ことばの RPG・2026-12-06〜。松本さん「40代前半の失語症の方。世代に合うように」）
 - 練習アプリとは **別の ページ**：`https://greengreen-training.github.io/kotoba-renshu/game.html`。元は `newapps/game/quest.html`（画面と しくみ）と `quest_data.js`（場所・ことば・文・モンスター・ドット絵）。`scripts/build_game.py` が 1つに まとめ、ホーム画面の アイコン（主人公の ドット絵）を 入れて `work/deliver/netlify/game.html` に 置く（`build_all.sh`・`publish.sh` に 入って いる）。
 - ファミコン・スーファミ風（ドット絵・メッセージ窓・効果音と 曲は その場で 作る オリジナル。既存の ゲームの キャラクター・曲は 使わない）。場所は 商店街 → 駅前 → オフィス街 → 我が家 → 休日の 公園 → 霧の 城（各 3戦＋ボス）。ことばは 大人の 暮らしの 場面（各 16語・文 8つ）。

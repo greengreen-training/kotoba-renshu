@@ -111,7 +111,7 @@ const APP = {
     q._ink = [];
     const self = q.t === 'name' || q.t === 'dict';
     $('stage').innerHTML = `<div class="sj">
-      ${q.t === 'name' ? `<div class="sj-pic"><span class="emo" role="img" aria-label="絵">${q.emo}</span></div>` : ''}
+      ${q.t === 'name' ? `<div class="sj-pic"><span class="emo" role="img" aria-label="絵">${pwPic(q.emo)}</span></div>` : ''}
       ${q.t === 'dict' ? `<button class="sj-listen" id="sjListen" type="button"><span class="emo" aria-hidden="true">🔊</span>${R('もう一度[いちど] 聞[き]く')}</button>` : ''}
       ${q.t === 'copy' ? `<div class="sj-model" lang="ja">${q.chars.map((c, k) => `<span data-k="${k}">${c}</span>`).join('')}</div>` : ''}
       <div class="sj-done" id="sjDone" aria-label="書いた 字"></div>

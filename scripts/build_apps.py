@@ -5,6 +5,15 @@ N = f"{ROOT}/newapps"; SRC = f"{ROOT}/src"; OUT = f"{ROOT}/src/gg"; _os.makedirs
 import os; os.makedirs(OUT, exist_ok=True)
 def R(s): return re.sub(r"([一-鿿々〆ヶ]+)\[([ぁ-ゖー]+)\]", r"<ruby>\1<rt>\2</rt></ruby>", s)
 def rd(p): return open(p, encoding="utf-8").read()
+# 絵の ことばの 絵（tools/pw_images/manifest.json。全部 そろって live の ときだけ 使う。KR_PW_LIVE=1 で ためしに 入れる）
+def pw_js():
+    import json as _j
+    js = rd(f"{N}/apps/picwords.js")
+    man = _j.load(open(f"{ROOT}/tools/pw_images/manifest.json", encoding="utf-8"))
+    live = man.get("live") or _os.environ.get("KR_PW_LIVE") == "1"
+    m = {it["emo"]: it["file"] for it in man["items"] if live and it["done"] and _os.path.exists(f"{ROOT}/src/pw_images/{it['file']}")}
+    assert js.count("/*@@PW_IMG@@*/{}") == 1
+    return js.replace("/*@@PW_IMG@@*/{}", _j.dumps(m, ensure_ascii=False))
 common_css, common_js, shell = rd(f"{N}/common.css"), rd(f"{N}/common.js"), rd(f"{N}/shell.html")
 
 # 元のアプリからデータ部分をそのまま取り出す
@@ -90,13 +99,13 @@ APPS = {
    fill={"/*@@REC@@*/": rec_js, "/*@@SAYWORD@@*/": sayword_js}),
  "shoji": dict(js=f"{N}/apps/shoji.js", css=f"{N}/apps/shoji.css", plain="字を書こう（書字）", title=R("字[じ]を 書[か]こう") + '<span class="t-grade">' + R("書字[しょじ]") + '</span>', glyph="書",
    lead=R("タブレットペンや 指[ゆび]で、大[おお]きな マスに 字[じ]を 書[か]く 練習[れんしゅう]です。なぞり書[が]き・見[み]て 書[か]く は お手本[てほん]との 重[かさ]なりで 〇△× が つきます。絵[え]を 見[み]て 書[か]く・聞[き]いて 書[か]く は こたえと くらべて 自分[じぶん]で つけます。"),
-   fill={"/*@@PICWORDS@@*/": rd(f"{N}/apps/picwords.js")}),
+   fill={"/*@@PICWORDS@@*/": pw_js()}),
  "kiku": dict(js=f"{N}/apps/kiku.js", css=f"{N}/apps/kiku.css", plain="聞いてえらぼう", title=R("聞[き]いて えらぼう"), glyph="聞",
    lead=R("読[よ]み上[あ]げを 聞[き]いて こたえる 練習[れんしゅう]です。ことば（絵[え]を えらぶ）・はい／いいえ・色[いろ]と 形[かたち]の 指示[しじ]・おはなしの 4つの しゅるいが あります。何回[なんかい] 聞[き]き直[なお]しても かまいません。"),
-   fill={"/*@@PICWORDS@@*/": rd(f"{N}/apps/picwords.js")}),
+   fill={"/*@@PICWORDS@@*/": pw_js()}),
  "koshou": dict(js=f"{N}/apps/koshou.js", css=[f"{N}/apps/serifu2.css", f"{N}/apps/sayword.css", f"{N}/apps/koshou.css"], plain="絵の名前を言おう（録音）", title=R("絵[え]の 名前[なまえ]を 言[い]おう") + '<span class="t-grade">' + R("録音[ろくおん]") + '</span>', glyph="名",
    lead=R("絵[え]を 見[み]て、その 名前[なまえ]を 声[こえ]に 出[だ]して 言[い]う 練習[れんしゅう]です。言[い]えない ときは ヒント（どんな もの？→ はじめの 音[おと] → お手本[てほん]）を 1つずつ 出[だ]せます。録音[ろくおん]して 自分[じぶん]の 声[こえ]も 聞[き]けます。"),
-   fill={"/*@@REC@@*/": rec_js, "/*@@SAYWORD@@*/": sayword_js, "/*@@PICWORDS@@*/": rd(f"{N}/apps/picwords.js")}),
+   fill={"/*@@REC@@*/": rec_js, "/*@@SAYWORD@@*/": sayword_js, "/*@@PICWORDS@@*/": pw_js()}),
  "doushi": dict(js=f"{N}/ports/doushi.js", css=f"{N}/ports/doushi.css", plain="動詞の練習", title=R("動詞[どうし]の 練習[れんしゅう]"), glyph="見る",
    lead=R("文[ぶん]に 合[あ]う 動[うご]きの ことばを えらぶ 練習[れんしゅう]です。反対[はんたい]の ことばは 2問[もん] つづけて 出[で]ます。こたえは 1回[かい]で きまります。"),
    fill={"/*@@DOUSHI_DATA@@*/": dou_data}),

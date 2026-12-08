@@ -162,5 +162,9 @@ const PW_SMALL = 'ゃゅょぁぃぅぇぉャュョァィゥェォ';
 /* はじめの 1拍（「きゅ」「シャ」など 小さい 字は くっつける） */
 const pwHead = y => { const c = [...y]; return c[0] + (c[1] && PW_SMALL.includes(c[1]) ? c[1] : ''); };
 const pwKata2Hira = s => String(s).replace(/[ァ-ヶ]/g, c => String.fromCharCode(c.charCodeAt(0) - 0x60));
+/* 絵（2026-12〜。tools/pw_images）：作った 絵が ある ことばは、絵文字の かわりに 絵を 出す。
+   組み立てで 入る（全部 そろって manifest の live が true の ときだけ。それまでは 空で、絵文字の まま）。読みこめない ときは 絵文字に もどす */
+const PW_IMG = /*@@PW_IMG@@*/{};
+function pwPic(emo) { const f = PW_IMG[emo]; return f ? `<img class="pw-img" src="images/${f}" alt="" draggable="false" data-e="${emo}" onerror="this.replaceWith(this.dataset.e)">` : emo; }
 const PW = PW_DATA.map(([emo, w, cat, band, hint], i) => ({ i, emo, w, plain: pwPlain(w), yomi: pwYomi(w), cat, band, hint }));
 const PW_LV = { easy: 1, normal: 2, hard: 3 };

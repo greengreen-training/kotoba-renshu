@@ -1,0 +1,1324 @@
+{
+ "note": "絵の ことば（picwords）146語の 絵。1日 10枚ずつ 作る。全部 そろったら live を true に して 公開（それまでは アプリは 絵文字の まま）",
+ "style": "Cute flat vector cartoon illustration in a Japanese picture-book style, thick dark navy outlines, soft pastel colors, simple shapes, no text, no letters. In the middle of a plain white background: ",
+ "live": false,
+ "items": [
+  {
+   "no": 0,
+   "emo": "🐕",
+   "word": "犬",
+   "cat": "animal",
+   "en": "a cute Shiba Inu, full body, side view",
+   "file": "pw_000.webp",
+   "done": "",
+   "ng": 1,
+   "ngnote": "dog/Shiba Inu は 3通り とも 黒板（安全の しくみ）"
+  },
+  {
+   "no": 1,
+   "emo": "🐈",
+   "word": "猫",
+   "cat": "animal",
+   "en": "a cat sitting, full body",
+   "file": "pw_001.webp",
+   "done": ""
+  },
+  {
+   "no": 2,
+   "emo": "🐄",
+   "word": "牛",
+   "cat": "animal",
+   "en": "a black and white dairy cow standing, full body, side view",
+   "file": "pw_002.webp",
+   "done": ""
+  },
+  {
+   "no": 3,
+   "emo": "🐟",
+   "word": "魚",
+   "cat": "sea",
+   "en": "a single fish swimming, side view",
+   "file": "pw_003.webp",
+   "done": ""
+  },
+  {
+   "no": 4,
+   "emo": "🐦",
+   "word": "鳥",
+   "cat": "bird",
+   "en": "a small sparrow-like bird perched",
+   "file": "pw_004.webp",
+   "done": ""
+  },
+  {
+   "no": 5,
+   "emo": "🚗",
+   "word": "車",
+   "cat": "vehicle",
+   "en": "a small family car, side view",
+   "file": "pw_005.webp",
+   "done": ""
+  },
+  {
+   "no": 6,
+   "emo": "🚃",
+   "word": "電車",
+   "cat": "vehicle",
+   "en": "a Japanese commuter train, side view",
+   "file": "pw_006.webp",
+   "done": ""
+  },
+  {
+   "no": 7,
+   "emo": "🚌",
+   "word": "バス",
+   "cat": "vehicle",
+   "en": "a city bus, side view",
+   "file": "pw_007.webp",
+   "done": ""
+  },
+  {
+   "no": 8,
+   "emo": "🚲",
+   "word": "自転車",
+   "cat": "vehicle",
+   "en": "a bicycle, side view",
+   "file": "pw_008.webp",
+   "done": ""
+  },
+  {
+   "no": 9,
+   "emo": "🚢",
+   "word": "船",
+   "cat": "vehicle",
+   "en": "a passenger ship on calm water",
+   "file": "pw_009.webp",
+   "done": ""
+  },
+  {
+   "no": 10,
+   "emo": "✈️",
+   "word": "飛行機",
+   "cat": "vehicle",
+   "en": "a passenger airplane flying",
+   "file": "pw_010.webp",
+   "done": ""
+  },
+  {
+   "no": 11,
+   "emo": "🏠",
+   "word": "家",
+   "cat": "place",
+   "en": "a small Japanese house with a roof",
+   "file": "pw_011.webp",
+   "done": ""
+  },
+  {
+   "no": 12,
+   "emo": "📖",
+   "word": "本",
+   "cat": "tool",
+   "en": "an open book",
+   "file": "pw_012.webp",
+   "done": ""
+  },
+  {
+   "no": 13,
+   "emo": "📰",
+   "word": "新聞",
+   "cat": "tool",
+   "en": "a folded newspaper with only gray lines, no readable text",
+   "file": "pw_013.webp",
+   "done": ""
+  },
+  {
+   "no": 14,
+   "emo": "☂️",
+   "word": "傘",
+   "cat": "tool",
+   "en": "an open umbrella",
+   "file": "pw_014.webp",
+   "done": ""
+  },
+  {
+   "no": 15,
+   "emo": "👞",
+   "word": "靴",
+   "cat": "wear",
+   "en": "a pair of leather shoes",
+   "file": "pw_015.webp",
+   "done": ""
+  },
+  {
+   "no": 16,
+   "emo": "👒",
+   "word": "帽子",
+   "cat": "wear",
+   "en": "a sun hat with a brim",
+   "file": "pw_016.webp",
+   "done": ""
+  },
+  {
+   "no": 17,
+   "emo": "🪑",
+   "word": "椅子",
+   "cat": "tool",
+   "en": "a wooden chair",
+   "file": "pw_017.webp",
+   "done": ""
+  },
+  {
+   "no": 18,
+   "emo": "🕰️",
+   "word": "時計",
+   "cat": "tool",
+   "en": "a round wall clock with hands and no numbers",
+   "file": "pw_018.webp",
+   "done": ""
+  },
+  {
+   "no": 19,
+   "emo": "☎️",
+   "word": "電話",
+   "cat": "tool",
+   "en": "an old-fashioned home telephone with a handset",
+   "file": "pw_019.webp",
+   "done": ""
+  },
+  {
+   "no": 20,
+   "emo": "📺",
+   "word": "テレビ",
+   "cat": "tool",
+   "en": "a flat-screen television",
+   "file": "pw_020.webp",
+   "done": ""
+  },
+  {
+   "no": 21,
+   "emo": "🔑",
+   "word": "鍵",
+   "cat": "tool",
+   "en": "a metal key",
+   "file": "pw_021.webp",
+   "done": ""
+  },
+  {
+   "no": 22,
+   "emo": "💊",
+   "word": "薬",
+   "cat": "tool",
+   "en": "medicine tablets and a capsule",
+   "file": "pw_022.webp",
+   "done": ""
+  },
+  {
+   "no": 23,
+   "emo": "🥚",
+   "word": "卵",
+   "cat": "food",
+   "en": "a white chicken egg",
+   "file": "pw_023.webp",
+   "done": ""
+  },
+  {
+   "no": 24,
+   "emo": "🥛",
+   "word": "牛乳",
+   "cat": "food",
+   "en": "a glass bottle of milk",
+   "file": "pw_024.webp",
+   "done": ""
+  },
+  {
+   "no": 25,
+   "emo": "🍞",
+   "word": "パン",
+   "cat": "food",
+   "en": "a loaf of bread",
+   "file": "pw_025.webp",
+   "done": ""
+  },
+  {
+   "no": 26,
+   "emo": "🍎",
+   "word": "りんご",
+   "cat": "fruit",
+   "en": "a red apple",
+   "file": "pw_026.webp",
+   "done": "2026-12-08"
+  },
+  {
+   "no": 27,
+   "emo": "🍌",
+   "word": "バナナ",
+   "cat": "fruit",
+   "en": "a bunch of yellow bananas",
+   "file": "pw_027.webp",
+   "done": ""
+  },
+  {
+   "no": 28,
+   "emo": "✋",
+   "word": "手",
+   "cat": "body",
+   "en": "a human hand with five fingers open, palm facing the viewer",
+   "file": "pw_028.webp",
+   "done": ""
+  },
+  {
+   "no": 29,
+   "emo": "🦶",
+   "word": "足",
+   "cat": "body",
+   "en": "a human foot, side view",
+   "file": "pw_029.webp",
+   "done": ""
+  },
+  {
+   "no": 30,
+   "emo": "👁️",
+   "word": "目",
+   "cat": "body",
+   "en": "a single human eye with eyelashes",
+   "file": "pw_030.webp",
+   "done": ""
+  },
+  {
+   "no": 31,
+   "emo": "👂",
+   "word": "耳",
+   "cat": "body",
+   "en": "a single human ear",
+   "file": "pw_031.webp",
+   "done": ""
+  },
+  {
+   "no": 32,
+   "emo": "👃",
+   "word": "鼻",
+   "cat": "body",
+   "en": "a human nose, side view",
+   "file": "pw_032.webp",
+   "done": ""
+  },
+  {
+   "no": 33,
+   "emo": "👄",
+   "word": "口",
+   "cat": "body",
+   "en": "human lips, a mouth slightly smiling",
+   "file": "pw_033.webp",
+   "done": ""
+  },
+  {
+   "no": 34,
+   "emo": "🦷",
+   "word": "歯",
+   "cat": "body",
+   "en": "a single white tooth",
+   "file": "pw_034.webp",
+   "done": ""
+  },
+  {
+   "no": 35,
+   "emo": "☀️",
+   "word": "太陽",
+   "cat": "nature",
+   "en": "the sun with rays",
+   "file": "pw_035.webp",
+   "done": ""
+  },
+  {
+   "no": 36,
+   "emo": "🌙",
+   "word": "月",
+   "cat": "nature",
+   "en": "a yellow crescent moon",
+   "file": "pw_036.webp",
+   "done": ""
+  },
+  {
+   "no": 37,
+   "emo": "⭐",
+   "word": "星",
+   "cat": "nature",
+   "en": "a yellow five-pointed star",
+   "file": "pw_037.webp",
+   "done": ""
+  },
+  {
+   "no": 38,
+   "emo": "🔥",
+   "word": "火",
+   "cat": "nature",
+   "en": "a burning fire with flames",
+   "file": "pw_038.webp",
+   "done": ""
+  },
+  {
+   "no": 39,
+   "emo": "⛰️",
+   "word": "山",
+   "cat": "nature",
+   "en": "a mountain with a snowy peak",
+   "file": "pw_039.webp",
+   "done": ""
+  },
+  {
+   "no": 40,
+   "emo": "🌳",
+   "word": "木",
+   "cat": "plant",
+   "en": "a tree with a green round crown and brown trunk",
+   "file": "pw_040.webp",
+   "done": ""
+  },
+  {
+   "no": 41,
+   "emo": "❄️",
+   "word": "雪",
+   "cat": "nature",
+   "en": "falling snowflakes",
+   "file": "pw_041.webp",
+   "done": ""
+  },
+  {
+   "no": 42,
+   "emo": "✏️",
+   "word": "鉛筆",
+   "cat": "tool",
+   "en": "a pencil",
+   "file": "pw_042.webp",
+   "done": ""
+  },
+  {
+   "no": 43,
+   "emo": "✂️",
+   "word": "はさみ",
+   "cat": "tool",
+   "en": "a pair of scissors",
+   "file": "pw_043.webp",
+   "done": ""
+  },
+  {
+   "no": 44,
+   "emo": "🥢",
+   "word": "箸",
+   "cat": "tool",
+   "en": "a pair of chopsticks",
+   "file": "pw_044.webp",
+   "done": ""
+  },
+  {
+   "no": 45,
+   "emo": "🔪",
+   "word": "包丁",
+   "cat": "tool",
+   "en": "a Japanese kitchen knife lying on a wooden cutting board",
+   "file": "pw_045.webp",
+   "done": ""
+  },
+  {
+   "no": 46,
+   "emo": "🔨",
+   "word": "ハンマー",
+   "cat": "tool",
+   "en": "a hammer",
+   "file": "pw_046.webp",
+   "done": ""
+  },
+  {
+   "no": 47,
+   "emo": "👓",
+   "word": "眼鏡",
+   "cat": "wear",
+   "en": "a pair of eyeglasses",
+   "file": "pw_047.webp",
+   "done": ""
+  },
+  {
+   "no": 48,
+   "emo": "🧤",
+   "word": "手袋",
+   "cat": "wear",
+   "en": "a pair of knitted gloves",
+   "file": "pw_048.webp",
+   "done": ""
+  },
+  {
+   "no": 49,
+   "emo": "🧦",
+   "word": "靴下",
+   "cat": "wear",
+   "en": "a pair of socks",
+   "file": "pw_049.webp",
+   "done": ""
+  },
+  {
+   "no": 50,
+   "emo": "💍",
+   "word": "指輪",
+   "cat": "wear",
+   "en": "a gold ring with a gem",
+   "file": "pw_050.webp",
+   "done": ""
+  },
+  {
+   "no": 51,
+   "emo": "🔋",
+   "word": "電池",
+   "cat": "tool",
+   "en": "a battery (AA cell)",
+   "file": "pw_051.webp",
+   "done": ""
+  },
+  {
+   "no": 52,
+   "emo": "💡",
+   "word": "電球",
+   "cat": "tool",
+   "en": "a light bulb",
+   "file": "pw_052.webp",
+   "done": ""
+  },
+  {
+   "no": 53,
+   "emo": "✉️",
+   "word": "封筒",
+   "cat": "tool",
+   "en": "a closed paper envelope",
+   "file": "pw_053.webp",
+   "done": ""
+  },
+  {
+   "no": 54,
+   "emo": "💉",
+   "word": "注射",
+   "cat": "tool",
+   "en": "a medical syringe",
+   "file": "pw_054.webp",
+   "done": ""
+  },
+  {
+   "no": 55,
+   "emo": "🧼",
+   "word": "石けん",
+   "cat": "tool",
+   "en": "a bar of soap with bubbles",
+   "file": "pw_055.webp",
+   "done": ""
+  },
+  {
+   "no": 56,
+   "emo": "🚒",
+   "word": "消防車",
+   "cat": "vehicle",
+   "en": "a red fire engine, side view",
+   "file": "pw_056.webp",
+   "done": ""
+  },
+  {
+   "no": 57,
+   "emo": "🚑",
+   "word": "救急車",
+   "cat": "vehicle",
+   "en": "a white Japanese ambulance with a red stripe, side view",
+   "file": "pw_057.webp",
+   "done": ""
+  },
+  {
+   "no": 58,
+   "emo": "🚓",
+   "word": "パトカー",
+   "cat": "vehicle",
+   "en": "a black and white Japanese police car, side view",
+   "file": "pw_058.webp",
+   "done": ""
+  },
+  {
+   "no": 59,
+   "emo": "🚥",
+   "word": "信号",
+   "cat": "place",
+   "en": "a traffic light with red, yellow and green lights",
+   "file": "pw_059.webp",
+   "done": ""
+  },
+  {
+   "no": 60,
+   "emo": "📮",
+   "word": "ポスト",
+   "cat": "place",
+   "en": "a red Japanese mailbox (post box) standing on a pole base",
+   "file": "pw_060.webp",
+   "done": ""
+  },
+  {
+   "no": 61,
+   "emo": "⛺",
+   "word": "テント",
+   "cat": "place",
+   "en": "a camping tent",
+   "file": "pw_061.webp",
+   "done": ""
+  },
+  {
+   "no": 62,
+   "emo": "🌈",
+   "word": "虹",
+   "cat": "nature",
+   "en": "a rainbow with clouds",
+   "file": "pw_062.webp",
+   "done": ""
+  },
+  {
+   "no": 63,
+   "emo": "⚡",
+   "word": "雷",
+   "cat": "nature",
+   "en": "a lightning bolt from a dark cloud",
+   "file": "pw_063.webp",
+   "done": ""
+  },
+  {
+   "no": 64,
+   "emo": "🌍",
+   "word": "地球",
+   "cat": "nature",
+   "en": "the planet Earth globe",
+   "file": "pw_064.webp",
+   "done": ""
+  },
+  {
+   "no": 65,
+   "emo": "⛄",
+   "word": "雪だるま",
+   "cat": "nature",
+   "en": "a snowman with a hat and scarf",
+   "file": "pw_065.webp",
+   "done": ""
+  },
+  {
+   "no": 66,
+   "emo": "🎸",
+   "word": "ギター",
+   "cat": "tool",
+   "en": "an acoustic guitar",
+   "file": "pw_066.webp",
+   "done": ""
+  },
+  {
+   "no": 67,
+   "emo": "🦴",
+   "word": "骨",
+   "cat": "body",
+   "en": "a single white bone",
+   "file": "pw_067.webp",
+   "done": ""
+  },
+  {
+   "no": 68,
+   "emo": "🍇",
+   "word": "ぶどう",
+   "cat": "fruit",
+   "en": "a bunch of purple grapes",
+   "file": "pw_068.webp",
+   "done": ""
+  },
+  {
+   "no": 69,
+   "emo": "🍓",
+   "word": "いちご",
+   "cat": "fruit",
+   "en": "a red strawberry",
+   "file": "pw_069.webp",
+   "done": ""
+  },
+  {
+   "no": 70,
+   "emo": "🍊",
+   "word": "みかん",
+   "cat": "fruit",
+   "en": "a Japanese mandarin orange with a leaf",
+   "file": "pw_070.webp",
+   "done": ""
+  },
+  {
+   "no": 71,
+   "emo": "🍅",
+   "word": "トマト",
+   "cat": "veg",
+   "en": "a red tomato",
+   "file": "pw_071.webp",
+   "done": ""
+  },
+  {
+   "no": 72,
+   "emo": "🥕",
+   "word": "にんじん",
+   "cat": "veg",
+   "en": "a carrot with green leaves",
+   "file": "pw_072.webp",
+   "done": ""
+  },
+  {
+   "no": 73,
+   "emo": "🧅",
+   "word": "玉ねぎ",
+   "cat": "veg",
+   "en": "an onion",
+   "file": "pw_073.webp",
+   "done": ""
+  },
+  {
+   "no": 74,
+   "emo": "🥒",
+   "word": "きゅうり",
+   "cat": "veg",
+   "en": "a green cucumber",
+   "file": "pw_074.webp",
+   "done": ""
+  },
+  {
+   "no": 75,
+   "emo": "🍉",
+   "word": "スイカ",
+   "cat": "fruit",
+   "en": "a slice of watermelon",
+   "file": "pw_075.webp",
+   "done": ""
+  },
+  {
+   "no": 76,
+   "emo": "🍋",
+   "word": "レモン",
+   "cat": "fruit",
+   "en": "a yellow lemon",
+   "file": "pw_076.webp",
+   "done": ""
+  },
+  {
+   "no": 77,
+   "emo": "🍍",
+   "word": "パイナップル",
+   "cat": "fruit",
+   "en": "a pineapple",
+   "file": "pw_077.webp",
+   "done": ""
+  },
+  {
+   "no": 78,
+   "emo": "🍰",
+   "word": "ケーキ",
+   "cat": "food",
+   "en": "a slice of strawberry shortcake",
+   "file": "pw_078.webp",
+   "done": ""
+  },
+  {
+   "no": 79,
+   "emo": "🐎",
+   "word": "馬",
+   "cat": "animal",
+   "en": "a brown horse standing, full body, side view",
+   "file": "pw_079.webp",
+   "done": ""
+  },
+  {
+   "no": 80,
+   "emo": "🐖",
+   "word": "豚",
+   "cat": "animal",
+   "en": "a pink pig, full body, side view",
+   "file": "pw_080.webp",
+   "done": ""
+  },
+  {
+   "no": 81,
+   "emo": "🐓",
+   "word": "ニワトリ",
+   "cat": "bird",
+   "en": "a white chicken (hen) with a red comb, full body",
+   "file": "pw_081.webp",
+   "done": ""
+  },
+  {
+   "no": 82,
+   "emo": "🐁",
+   "word": "ネズミ",
+   "cat": "animal",
+   "en": "a gray mouse, full body",
+   "file": "pw_082.webp",
+   "done": ""
+  },
+  {
+   "no": 83,
+   "emo": "🐇",
+   "word": "うさぎ",
+   "cat": "animal",
+   "en": "a white rabbit with long ears, full body",
+   "file": "pw_083.webp",
+   "done": ""
+  },
+  {
+   "no": 84,
+   "emo": "🐢",
+   "word": "亀",
+   "cat": "animal",
+   "en": "a turtle, side view",
+   "file": "pw_084.webp",
+   "done": ""
+  },
+  {
+   "no": 85,
+   "emo": "🦋",
+   "word": "蝶",
+   "cat": "bug",
+   "en": "a colorful butterfly",
+   "file": "pw_085.webp",
+   "done": ""
+  },
+  {
+   "no": 86,
+   "emo": "🐘",
+   "word": "ゾウ",
+   "cat": "animal",
+   "en": "an elephant, full body, side view",
+   "file": "pw_086.webp",
+   "done": ""
+  },
+  {
+   "no": 87,
+   "emo": "🦒",
+   "word": "キリン",
+   "cat": "animal",
+   "en": "a giraffe, full body",
+   "file": "pw_087.webp",
+   "done": ""
+  },
+  {
+   "no": 88,
+   "emo": "🐻",
+   "word": "クマ",
+   "cat": "animal",
+   "en": "a brown bear, full body",
+   "file": "pw_088.webp",
+   "done": ""
+  },
+  {
+   "no": 89,
+   "emo": "🐒",
+   "word": "サル",
+   "cat": "animal",
+   "en": "a monkey, full body",
+   "file": "pw_089.webp",
+   "done": ""
+  },
+  {
+   "no": 90,
+   "emo": "🐅",
+   "word": "トラ",
+   "cat": "animal",
+   "en": "a tiger, full body, side view",
+   "file": "pw_090.webp",
+   "done": ""
+  },
+  {
+   "no": 91,
+   "emo": "🐧",
+   "word": "ペンギン",
+   "cat": "bird",
+   "en": "a penguin standing",
+   "file": "pw_091.webp",
+   "done": ""
+  },
+  {
+   "no": 92,
+   "emo": "🐍",
+   "word": "ヘビ",
+   "cat": "animal",
+   "en": "a green snake coiled",
+   "file": "pw_092.webp",
+   "done": ""
+  },
+  {
+   "no": 93,
+   "emo": "🐸",
+   "word": "カエル",
+   "cat": "animal",
+   "en": "a green frog sitting",
+   "file": "pw_093.webp",
+   "done": ""
+  },
+  {
+   "no": 94,
+   "emo": "🦀",
+   "word": "カニ",
+   "cat": "sea",
+   "en": "a red crab",
+   "file": "pw_094.webp",
+   "done": ""
+  },
+  {
+   "no": 95,
+   "emo": "🦐",
+   "word": "エビ",
+   "cat": "sea",
+   "en": "a shrimp, side view",
+   "file": "pw_095.webp",
+   "done": ""
+  },
+  {
+   "no": 96,
+   "emo": "🐙",
+   "word": "タコ",
+   "cat": "sea",
+   "en": "an octopus",
+   "file": "pw_096.webp",
+   "done": ""
+  },
+  {
+   "no": 97,
+   "emo": "🔬",
+   "word": "顕微鏡",
+   "cat": "tool",
+   "en": "a microscope",
+   "file": "pw_097.webp",
+   "done": ""
+  },
+  {
+   "no": 98,
+   "emo": "🔭",
+   "word": "望遠鏡",
+   "cat": "tool",
+   "en": "a telescope on a tripod",
+   "file": "pw_098.webp",
+   "done": ""
+  },
+  {
+   "no": 99,
+   "emo": "🧲",
+   "word": "磁石",
+   "cat": "tool",
+   "en": "a red and blue horseshoe magnet",
+   "file": "pw_099.webp",
+   "done": ""
+  },
+  {
+   "no": 100,
+   "emo": "👑",
+   "word": "王冠",
+   "cat": "wear",
+   "en": "a golden crown with jewels",
+   "file": "pw_100.webp",
+   "done": ""
+  },
+  {
+   "no": 101,
+   "emo": "⚓",
+   "word": "いかり",
+   "cat": "tool",
+   "en": "a ship anchor",
+   "file": "pw_101.webp",
+   "done": ""
+  },
+  {
+   "no": 102,
+   "emo": "🕯️",
+   "word": "ろうそく",
+   "cat": "tool",
+   "en": "a lit candle",
+   "file": "pw_102.webp",
+   "done": ""
+  },
+  {
+   "no": 103,
+   "emo": "🌡️",
+   "word": "温度計",
+   "cat": "tool",
+   "en": "a thermometer with a red line",
+   "file": "pw_103.webp",
+   "done": ""
+  },
+  {
+   "no": 104,
+   "emo": "⏳",
+   "word": "砂時計",
+   "cat": "tool",
+   "en": "an hourglass with sand",
+   "file": "pw_104.webp",
+   "done": ""
+  },
+  {
+   "no": 105,
+   "emo": "⚖️",
+   "word": "天秤",
+   "cat": "tool",
+   "en": "a balance scale",
+   "file": "pw_105.webp",
+   "done": ""
+  },
+  {
+   "no": 106,
+   "emo": "⚙️",
+   "word": "歯車",
+   "cat": "tool",
+   "en": "a single gear wheel",
+   "file": "pw_106.webp",
+   "done": ""
+  },
+  {
+   "no": 107,
+   "emo": "⛓️",
+   "word": "鎖",
+   "cat": "tool",
+   "en": "a short metal chain",
+   "file": "pw_107.webp",
+   "done": ""
+  },
+  {
+   "no": 108,
+   "emo": "🛡️",
+   "word": "盾",
+   "cat": "tool",
+   "en": "a medieval shield",
+   "file": "pw_108.webp",
+   "done": ""
+  },
+  {
+   "no": 109,
+   "emo": "🏹",
+   "word": "弓矢",
+   "cat": "tool",
+   "en": "a wooden bow and an arrow",
+   "file": "pw_109.webp",
+   "done": ""
+  },
+  {
+   "no": 110,
+   "emo": "🧯",
+   "word": "消火器",
+   "cat": "tool",
+   "en": "a red fire extinguisher",
+   "file": "pw_110.webp",
+   "done": ""
+  },
+  {
+   "no": 111,
+   "emo": "🧶",
+   "word": "毛糸",
+   "cat": "tool",
+   "en": "a ball of yarn",
+   "file": "pw_111.webp",
+   "done": ""
+  },
+  {
+   "no": 112,
+   "emo": "🎡",
+   "word": "観覧車",
+   "cat": "place",
+   "en": "a Ferris wheel",
+   "file": "pw_112.webp",
+   "done": ""
+  },
+  {
+   "no": 113,
+   "emo": "⛲",
+   "word": "噴水",
+   "cat": "place",
+   "en": "a park fountain with water",
+   "file": "pw_113.webp",
+   "done": ""
+  },
+  {
+   "no": 114,
+   "emo": "🌋",
+   "word": "火山",
+   "cat": "nature",
+   "en": "a volcano erupting with smoke",
+   "file": "pw_114.webp",
+   "done": ""
+  },
+  {
+   "no": 115,
+   "emo": "🌵",
+   "word": "サボテン",
+   "cat": "plant",
+   "en": "a cactus in a pot",
+   "file": "pw_115.webp",
+   "done": ""
+  },
+  {
+   "no": 116,
+   "emo": "🌴",
+   "word": "ヤシの木",
+   "cat": "plant",
+   "en": "a palm tree",
+   "file": "pw_116.webp",
+   "done": ""
+  },
+  {
+   "no": 117,
+   "emo": "🌽",
+   "word": "とうもろこし",
+   "cat": "veg",
+   "en": "an ear of corn with husks",
+   "file": "pw_117.webp",
+   "done": ""
+  },
+  {
+   "no": 118,
+   "emo": "🌰",
+   "word": "栗",
+   "cat": "food",
+   "en": "a chestnut",
+   "file": "pw_118.webp",
+   "done": ""
+  },
+  {
+   "no": 119,
+   "emo": "🍄",
+   "word": "きのこ",
+   "cat": "veg",
+   "en": "a mushroom",
+   "file": "pw_119.webp",
+   "done": ""
+  },
+  {
+   "no": 120,
+   "emo": "🥦",
+   "word": "ブロッコリー",
+   "cat": "veg",
+   "en": "a head of broccoli",
+   "file": "pw_120.webp",
+   "done": ""
+  },
+  {
+   "no": 121,
+   "emo": "🥑",
+   "word": "アボカド",
+   "cat": "fruit",
+   "en": "an avocado cut in half with the seed",
+   "file": "pw_121.webp",
+   "done": ""
+  },
+  {
+   "no": 122,
+   "emo": "🌶️",
+   "word": "唐辛子",
+   "cat": "veg",
+   "en": "a red chili pepper",
+   "file": "pw_122.webp",
+   "done": ""
+  },
+  {
+   "no": 123,
+   "emo": "🥜",
+   "word": "ピーナッツ",
+   "cat": "food",
+   "en": "a peanut in its shell",
+   "file": "pw_123.webp",
+   "done": ""
+  },
+  {
+   "no": 124,
+   "emo": "🐌",
+   "word": "カタツムリ",
+   "cat": "bug",
+   "en": "a snail",
+   "file": "pw_124.webp",
+   "done": ""
+  },
+  {
+   "no": 125,
+   "emo": "🦉",
+   "word": "フクロウ",
+   "cat": "bird",
+   "en": "an owl perched",
+   "file": "pw_125.webp",
+   "done": ""
+  },
+  {
+   "no": 126,
+   "emo": "🦚",
+   "word": "クジャク",
+   "cat": "bird",
+   "en": "a peacock with its tail feathers open",
+   "file": "pw_126.webp",
+   "done": ""
+  },
+  {
+   "no": 127,
+   "emo": "🦜",
+   "word": "オウム",
+   "cat": "bird",
+   "en": "a colorful parrot perched",
+   "file": "pw_127.webp",
+   "done": ""
+  },
+  {
+   "no": 128,
+   "emo": "🦇",
+   "word": "コウモリ",
+   "cat": "animal",
+   "en": "a bat with wings spread",
+   "file": "pw_128.webp",
+   "done": ""
+  },
+  {
+   "no": 129,
+   "emo": "🦢",
+   "word": "白鳥",
+   "cat": "bird",
+   "en": "a white swan on water",
+   "file": "pw_129.webp",
+   "done": ""
+  },
+  {
+   "no": 130,
+   "emo": "🦅",
+   "word": "ワシ",
+   "cat": "bird",
+   "en": "an eagle perched",
+   "file": "pw_130.webp",
+   "done": ""
+  },
+  {
+   "no": 131,
+   "emo": "🦂",
+   "word": "サソリ",
+   "cat": "bug",
+   "en": "a scorpion",
+   "file": "pw_131.webp",
+   "done": ""
+  },
+  {
+   "no": 132,
+   "emo": "🦎",
+   "word": "トカゲ",
+   "cat": "animal",
+   "en": "a lizard",
+   "file": "pw_132.webp",
+   "done": ""
+  },
+  {
+   "no": 133,
+   "emo": "🐊",
+   "word": "ワニ",
+   "cat": "animal",
+   "en": "a crocodile, side view",
+   "file": "pw_133.webp",
+   "done": ""
+  },
+  {
+   "no": 134,
+   "emo": "🐪",
+   "word": "ラクダ",
+   "cat": "animal",
+   "en": "a camel with two humps, side view",
+   "file": "pw_134.webp",
+   "done": ""
+  },
+  {
+   "no": 135,
+   "emo": "🦛",
+   "word": "カバ",
+   "cat": "animal",
+   "en": "a hippopotamus, full body",
+   "file": "pw_135.webp",
+   "done": ""
+  },
+  {
+   "no": 136,
+   "emo": "🦏",
+   "word": "サイ",
+   "cat": "animal",
+   "en": "a rhinoceros, side view",
+   "file": "pw_136.webp",
+   "done": ""
+  },
+  {
+   "no": 137,
+   "emo": "🦊",
+   "word": "キツネ",
+   "cat": "animal",
+   "en": "a red fox, full body",
+   "file": "pw_137.webp",
+   "done": ""
+  },
+  {
+   "no": 138,
+   "emo": "🐋",
+   "word": "クジラ",
+   "cat": "sea",
+   "en": "a whale",
+   "file": "pw_138.webp",
+   "done": ""
+  },
+  {
+   "no": 139,
+   "emo": "🐬",
+   "word": "イルカ",
+   "cat": "sea",
+   "en": "a dolphin jumping",
+   "file": "pw_139.webp",
+   "done": ""
+  },
+  {
+   "no": 140,
+   "emo": "🦈",
+   "word": "サメ",
+   "cat": "sea",
+   "en": "a shark, side view",
+   "file": "pw_140.webp",
+   "done": ""
+  },
+  {
+   "no": 141,
+   "emo": "🐡",
+   "word": "フグ",
+   "cat": "sea",
+   "en": "a puffer fish (inflated)",
+   "file": "pw_141.webp",
+   "done": ""
+  },
+  {
+   "no": 142,
+   "emo": "🐚",
+   "word": "貝",
+   "cat": "sea",
+   "en": "a seashell (scallop shell)",
+   "file": "pw_142.webp",
+   "done": ""
+  },
+  {
+   "no": 143,
+   "emo": "🐝",
+   "word": "ハチ",
+   "cat": "bug",
+   "en": "a honeybee",
+   "file": "pw_143.webp",
+   "done": ""
+  },
+  {
+   "no": 144,
+   "emo": "🐜",
+   "word": "アリ",
+   "cat": "bug",
+   "en": "an ant",
+   "file": "pw_144.webp",
+   "done": ""
+  },
+  {
+   "no": 145,
+   "emo": "🕷️",
+   "word": "クモ",
+   "cat": "bug",
+   "en": "a spider",
+   "file": "pw_145.webp",
+   "done": ""
+  }
+ ],
+ "note2": "「maybe not safe」と 書いた 黒板の 絵が 返ってきたら、作られて いない（安全の しかけ）。ことばを 言いかえて 作りなおす（例：dog が だめなら Shiba Inu など）。その ときは en を 書きかえて おく"
+}

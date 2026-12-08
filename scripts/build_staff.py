@@ -47,4 +47,8 @@ os.makedirs(f"{W}/deliver/netlify/images", exist_ok=True)
 for f in sorted(os.listdir(f"{ROOT}/src/aisatsu_images")):
     if f.endswith(".webp") and f != "hana_e1.webp":
         shutil.copy(f"{ROOT}/src/aisatsu_images/{f}", f"{W}/deliver/netlify/images/{f}")
+# 絵の ことば（146語）の 絵（tools/pw_images。同じ images フォルダ。名前は pw_番号.webp）
+if os.path.isdir(f"{ROOT}/src/pw_images"):
+    for f in sorted(os.listdir(f"{ROOT}/src/pw_images")):
+        if f.endswith(".webp"): shutil.copy(f"{ROOT}/src/pw_images/{f}", f"{W}/deliver/netlify/images/{f}")
 print("images", len(os.listdir(f"{W}/deliver/netlify/images")))
