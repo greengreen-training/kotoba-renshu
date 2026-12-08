@@ -336,14 +336,14 @@ bash scripts/publish.sh ../kotoba-pages "変更の説明"   # main に入れて�
   - 直し方：`appsscript.json`（プロジェクトの設定で「マニフェストを表示」）に `"oauthScopes": ["https://www.googleapis.com/auth/spreadsheets", "https://www.googleapis.com/auth/drive"]` を足す → ドライブに書きこむ関数（例：フォルダを作ってゴミ箱に入れる `kyokaTest`）を［実行］して「表示・編集・作成・削除」を許可 → 「デプロイを管理」→ 鉛筆 →「新バージョン」。
   - 確かめ方：「声も送る」の人の番号で、1秒の無音の録音を `action:'audio'` で POST すると、返事に `"ok":true` か、エラーの文がそのまま出る（ためしたものは、ドライブと「録音」シートから消してもらう）。
 
-- **挨拶語の 場面を 8 → 17 に（2026-12-06。絵が そろうまで 準備中）**：一日・別れ（寝る前＝おやすみなさい／帰りの時間＝さようなら）、職場・人づきあい（仕事のあと＝お疲れさまです／久しぶりの再会＝お久しぶりです・お元気ですか）、お願い・おわび・お礼（お店で＝すみません〈店員さんを呼ぶ〉／失敗したとき＝ごめんなさい／お客さん＝どうぞ／落とし物＝ありがとうございます）、お祝い（誕生日会＝おめでとうございます）。`src/aisatsu.html` の `STAGES` の後ろ。id は bedtime・goodbye・work・reunion・shop・sorry・offer・thanks・celebrate（成績一覧のお題は `extract_topics.js` が自動で拾う）。場面の題名は 練習中の画面の上に出るので、答えのことばを 書かない。
+- **挨拶語の 場面を 8 → 17 に（2026-12-06。絵が そろって 2026-12-08 に 公開）**：一日・別れ（寝る前＝おやすみなさい／帰りの時間＝さようなら）、職場・人づきあい（仕事のあと＝お疲れさまです／久しぶりの再会＝お久しぶりです・お元気ですか）、お願い・おわび・お礼（お店で＝すみません〈店員さんを呼ぶ〉／失敗したとき＝ごめんなさい／お客さん＝どうぞ／落とし物＝ありがとうございます）、お祝い（誕生日会＝おめでとうございます）。`src/aisatsu.html` の `STAGES` の後ろ。id は bedtime・goodbye・work・reunion・shop・sorry・offer・thanks・celebrate（成績一覧のお題は `extract_topics.js` が自動で拾う）。場面の題名は 練習中の画面の上に出るので、答えのことばを 書かない。
   - 絵：新しい絵は **人の出ない「共用の絵」**（どの主人公でも `images/hana_○○.webp`。`SCENE_IMG_SHARED`）。b1・s1・w1・r1・c1・a2 は AI の絵（Hugging Face の Z-Image-Turbo。今の絵と同じ絵柄の指示文）、p1・k1・k2・o1・o2 は SVG で描いて webp にしたもの（`tools/aisatsu_scenes/make.py`、`python3 tools/aisatsu_scenes/make.py o1` のように1つだけでも）。主人公が出るコマは 今ある絵の使い回し（t2・n1・e3・g1）。
   - 主人公ごとの絵が 一部の人にしか ないときは `SCENE_IMG_ONLY`（今は hana の b2〈あくびをする絵〉だけ）と `SCENE_FALLBACK`（ない人・読めないときは 共用の絵 b1 を出す）。あとで 4人分の絵ができたら、ファイルを `src/aisatsu_images/` に入れて `SCENE_IMG_ONLY` から `SCENE_IMG_ALL` へ 移す。
   - AI の絵を ふやすときの注意：Hugging Face の無料の GPU は 1日の 回数に 上限がある（2026-12-06 は 10枚ほどで 止まった）。「割れる」などの ことばを 入れると 安全の しかけで 黒板の絵（英語の文字）に なる（hana_e1 が それ）。
-  - **いまは 準備中（公開しない）**：松本さんの指示「残りの絵が できるまで 公開しないで」（2026-12-06）。9場面とも `draft: true` を つけてあり、`STAGES` の すぐ後ろで 取りのぞく（利用者の画面にも、成績一覧のお題にも 出ない。`extract_topics.js` も draft を 飛ばす）。確かめるときだけ、ブラウザの localStorage の `gg.aisatsu.draft` を `"1"` にすると 17場面 出る。
-  - 絵の 進み（2026-12-07）：w2（帰る同僚・共用）、r2（友だちとの会話・共用）、c2（手をあげて店員さんを呼ぶ・4人分）、b2（あくび）の hana・male・young_male は できて、コマに 入れた（仕事のあと3コマ目＝w2、お店で3コマ目＝c2、久しぶりの再会の「お元気ですか」の2コマ＝r2）。**残りは young_female の b2 だけ**（1日の上限で 止まった。それまでは 共用の b1 を 出す）。できたら `SCENE_IMG_ALL` に 'b2' を 足して `SCENE_IMG_ONLY` を 空に、9場面の `draft: true` を 外し、`test_hw_apps.py` を 17・`test_aisatsu.py` を「ふだんから 17場面」に して 公開。余力が あれば hana_c2（メニューに 文字のような 線）と young_female_c2（店員さんが 2人）を 作りなおす。
+  - **公開済み（2026-12-08）**：松本さんの指示「残りの絵が できるまで 公開しないで」で 12-06〜12-08 は 準備中だった。準備中に する しかけは 残してある：場面に `draft: true` を つけると、利用者の画面にも 成績一覧の お題にも 出ない（`STAGES` の すぐ後ろで 取りのぞく。`extract_topics.js` も draft を 飛ばす）。確かめるときだけ、ブラウザの localStorage の `gg.aisatsu.draft` を `"1"` に すると 出る。
+  - 絵（2026-12-07〜08）：w2（帰る同僚・共用）、r2（友だちとの会話・共用）、c2（手をあげて店員さんを呼ぶ・4人分）、b2（あくび・4人分）。仕事のあと3コマ目＝w2、お店で3コマ目＝c2、久しぶりの再会の「お元気ですか」の2コマ＝r2。12-08 に hana_c2（メニューに 文字のような 線）と young_female_c2（店員さんが 2人）を 作りなおした。`SCENE_IMG_ONLY` は 空（一部の 主人公の 絵しか ない 場面を 足すときに 使う。ない 人は `SCENE_FALLBACK` の 共用の 絵）。
   - 主人公の見た目（絵を作る指示文に使う）：hana＝白髪をおだんご・ピンクのセーター（白いえり）・こい灰色のスカート／male＝頭のてっぺんがうすい白髪のおじいさん・水色のえり付きセーター・うすい灰色のズボン／young_male＝黒の短い髪の若い男性・緑のTシャツ・こい灰色のズボン／young_female＝黒髪のポニーテール（赤いゴム）の若い女性・オレンジのセーター（白いえり）・こい灰色のスカート。絵柄の指示文は「Cute flat vector cartoon illustration in a Japanese picture-book style, thick dark navy outlines, soft pastel colors, simple shapes, chibi proportions with big round heads and rosy pink cheeks, no text, no letters」＋場面の説明、大きさは 1280x720。できた絵は そのまま webp で `src/aisatsu_images/<主人公>_<場面>.webp`（共用は hana_）。
-  - テスト：`scripts/test_aisatsu.py`（ふだんは 8場面だけ／しるしを つけると 17場面。4人の主人公 × 全部のコマで 絵が 読めるか、2つのことばの場面を 最後まで進めて 成績が 渡るか）。`test_hw_apps.py` の「aisatsu all」は いまは 8（公開するときに 17）。
+  - テスト：`scripts/test_aisatsu.py`（17場面。4人の主人公 × 全部のコマで 絵が 読めるか、2つのことばの場面を 最後まで進めて 成績が 渡るか）。`test_hw_apps.py` の「aisatsu all」は 17。
 
 ---
 
@@ -370,3 +370,4 @@ bash scripts/publish.sh ../kotoba-pages "変更の説明"   # main に入れて�
 - 2026-12-08 朝：ふりかえりに「できるように なった 問題（×→〇）」の 例（松本さん「×→〇の 課題例が 出せると いい」）。
 - 2026-12-08 朝：`test_game.py` が ときどき 止まる 原因を 直した（まちがえながら 戦う 3戦目に 運しだいで 負けると、ボスが ひらかず 先へ 進めなかった）。
 - 2026-12-08 夜：録音を 月ごとに まとめて 保存（WAV・一覧・Praat の スクリプト）と、文字起こしからの 話す 速さ・構音の 速さ。
+- 2026-12-08 夜：挨拶語の 残りの絵（若い女性の あくび）が できて、9場面（10語）を 公開。

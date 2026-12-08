@@ -1,6 +1,5 @@
 """挨拶語のトレーニングのテスト（2026-12-06〜：場面を 8 → 17 に ふやした）
    ・どの主人公でも、どの場面の どのコマでも、絵（images/ の絵）が 出る（電球マークや 描いた絵に ならない）
-   ・準備中（draft: true）の 場面は ふだんは 出ない（localStorage の gg.aisatsu.draft = "1" のときだけ 出る）
    ・ふやした場面を 最後まで 進めると、練習した ことばが 成績として メニューに 渡る（2つの ことばの 場面も）"""
 import os as _os
 ROOT = _os.environ.get("KR_ROOT") or _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__)))
@@ -21,15 +20,8 @@ with sync_playwright() as p:
     pg.click('.app[data-app="aisatsu"]'); pg.wait_for_timeout(1200)
     f = [x for x in pg.frames if x != pg.main_frame][0]
     ids = f.evaluate("STAGES.map(s => s.id)")
-    # 準備中（draft）の場面は ふだんは 出ない
-    check("ふだんは 準備中の 場面を 出さない（8場面）", len(ids) == 8 and not any(x in ids for x in NEW), ids)
-    check("ふだんの カードも 8", f.evaluate("document.querySelectorAll('#stage-grid .stage-card').length") == 8)
-    # 確かめる しるしを つけて 開きなおす
-    pg.evaluate("localStorage.setItem('gg.aisatsu.draft', '1')")
-    pg.goto("http://localhost:8765/index.html"); pg.wait_for_timeout(800)
-    pg.click('.app[data-app="aisatsu"]'); pg.wait_for_timeout(1200)
-    f = [x for x in pg.frames if x != pg.main_frame][0]
-    ids = f.evaluate("STAGES.map(s => s.id)")
+    # 2026-12-08 に 絵が そろって 公開（準備中の しるしは ない）
+    check("準備中の 場面は ない", f.evaluate("STAGES.every(s => !s.draft)"))
     check("場面は 17", len(ids) == 17 and all(x in ids for x in NEW), ids)
     check("場面えらびの カードも 17", f.evaluate("document.querySelectorAll('#stage-grid .stage-card').length") == 17)
     words = f.evaluate("STAGES.filter(s => %s.includes(s.id)).flatMap(s => s.steps.map(x => x.targetWord))" % NEW)
@@ -49,9 +41,8 @@ with sync_playwright() as p:
           return out; }""", proto)
         bad = [x for x in got if not x[1].startswith("images/") and x != ["e1", "svg"]]   # e1（ごはんの場面）だけは もとから 描いた絵
         check(f"{proto}：全部の コマが 絵（{len(got)}場面）", not bad, bad)
-        if proto == "hana": check("hana の 寝る前は 本人の 絵", dict(got)["b2"] == "images/hana_b2.webp", dict(got).get("b2"))
         if proto in ("male", "young_male"): check(f"{proto} の 寝る前は 本人の 絵", dict(got)["b2"] == f"images/{proto}_b2.webp", dict(got).get("b2"))
-        if proto == "young_female": check("young_female の 寝る前は（絵が できるまで）共用の 絵", dict(got)["b2"] in ("images/hana_b1.webp", "images/young_female_b2.webp"), dict(got).get("b2"))
+        if proto in ("hana", "young_female"): check(f"{proto} の 寝る前は 本人の 絵", dict(got)["b2"] == f"images/{proto}_b2.webp", dict(got).get("b2"))
         check(f"{proto}：店員さんを 呼ぶ 絵は 本人の 絵", dict(got)["c2"] == f"images/{proto}_c2.webp", dict(got).get("c2"))
         check(f"{proto}：帰る 同僚・友だちとの 会話は 共用の 絵", dict(got)["w2"] == "images/hana_w2.webp" and dict(got)["r2"] == "images/hana_r2.webp", [dict(got).get("w2"), dict(got).get("r2")])
         if proto == "male": check("帰りの時間の 見送りは 主人公の 絵", dict(got)["t2"] == "images/male_t2.webp", dict(got).get("t2"))

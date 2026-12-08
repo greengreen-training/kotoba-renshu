@@ -2341,7 +2341,6 @@ var SCENES = (function () {
     // 新しい絵は 人の出ない「共用の絵」（どの主人公でも同じ）と、いまある主人公の絵の 使い回し。
     {
       id: "bedtime",
-      draft: true,   // 準備中（絵が そろうまで 出さない）
       emoji: "🛏️",
       title: "寝る前",
       titleRuby: "<ruby>寝<rt>ね</rt></ruby>る <ruby>前<rt>まえ</rt></ruby>",
@@ -2360,7 +2359,6 @@ var SCENES = (function () {
     },
     {
       id: "goodbye",
-      draft: true,   // 準備中（絵が そろうまで 出さない）
       emoji: "🚐",
       title: "帰りの時間",
       titleRuby: "<ruby>帰<rt>かえ</rt></ruby>りの <ruby>時間<rt>じかん</rt></ruby>",
@@ -2379,7 +2377,6 @@ var SCENES = (function () {
     },
     {
       id: "work",
-      draft: true,   // 準備中（絵が そろうまで 出さない）
       emoji: "💼",
       title: "仕事のあと",
       titleRuby: "<ruby>仕事<rt>しごと</rt></ruby>の あと",
@@ -2398,7 +2395,6 @@ var SCENES = (function () {
     },
     {
       id: "reunion",
-      draft: true,   // 準備中（絵が そろうまで 出さない）
       emoji: "😊",
       title: "久しぶりの再会",
       titleRuby: "<ruby>久<rt>ひさ</rt></ruby>しぶりの <ruby>再会<rt>さいかい</rt></ruby>",
@@ -2426,7 +2422,6 @@ var SCENES = (function () {
     },
     {
       id: "shop",
-      draft: true,   // 準備中（絵が そろうまで 出さない）
       emoji: "🍽️",
       title: "お店で",
       titleRuby: "お<ruby>店<rt>みせ</rt></ruby>で",
@@ -2445,7 +2440,6 @@ var SCENES = (function () {
     },
     {
       id: "sorry",
-      draft: true,   // 準備中（絵が そろうまで 出さない）
       emoji: "💦",
       title: "失敗したとき",
       titleRuby: "<ruby>失敗<rt>しっぱい</rt></ruby>した とき",
@@ -2464,7 +2458,6 @@ var SCENES = (function () {
     },
     {
       id: "offer",
-      draft: true,   // 準備中（絵が そろうまで 出さない）
       emoji: "🍵",
       title: "お客さん",
       titleRuby: "お<ruby>客<rt>きゃく</rt></ruby>さん",
@@ -2483,7 +2476,6 @@ var SCENES = (function () {
     },
     {
       id: "thanks",
-      draft: true,   // 準備中（絵が そろうまで 出さない）
       emoji: "🙏",
       title: "落とし物",
       titleRuby: "<ruby>落<rt>お</rt></ruby>とし<ruby>物<rt>もの</rt></ruby>",
@@ -2502,7 +2494,6 @@ var SCENES = (function () {
     },
     {
       id: "celebrate",
-      draft: true,   // 準備中（絵が そろうまで 出さない）
       emoji: "🎂",
       title: "誕生日会",
       titleRuby: "<ruby>誕生日会<rt>たんじょうびかい</rt></ruby>",
@@ -2965,7 +2956,7 @@ function bindButtonHandlers() {
 
   // ===== AI生成イラスト（あれば最優先で表示、なければSVGにフォールバック） =====
   const SCENE_IMG_DIR = 'images/';
-  const SCENE_IMG_ALL = ['m1','m2','n1','n2','y1','y2','g1','g2','e1','e2','e3','e4','d1','d2','d3','d4','t1','t2','h1','h2','h3','h4','b1','s1','w1','r1','c1','a2','p1','k1','k2','o1','o2','w2','c2','r2'];
+  const SCENE_IMG_ALL = ['m1','m2','n1','n2','y1','y2','g1','g2','e1','e2','e3','e4','d1','d2','d3','d4','t1','t2','h1','h2','h3','h4','b1','s1','w1','r1','c1','a2','p1','k1','k2','o1','o2','w2','c2','r2','b2'];
   const SCENE_IMG = {
     hana: SCENE_IMG_ALL,
     male: SCENE_IMG_ALL,
@@ -2973,7 +2964,7 @@ function bindButtonHandlers() {
     young_female: SCENE_IMG_ALL
   };
   const SCENE_IMG_SHARED = ['e1','e4','b1','s1','w1','r1','c1','a2','p1','k1','k2','o1','o2','w2','r2']; // 主人公が登場しない共用シーン（hanaの画像を使い回す）
-  const SCENE_IMG_ONLY = { hana: ['b2'], male: ['b2'], young_male: ['b2'] };   // 一部の主人公の絵しか まだ ない場面（young_female の b2 は まだ）
+  const SCENE_IMG_ONLY = {};   // 一部の主人公の絵しか まだ ない場面（いまは なし。絵を ふやすときに 使う）
   const SCENE_FALLBACK = { b2: 'b1' };       // 主人公の絵が ない（または 読めない）ときは、人の出ない 共用の絵を 出す
   const SCENE_IMG_FAILED = {};
 
