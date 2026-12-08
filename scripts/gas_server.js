@@ -45,12 +45,13 @@ const ctx = {
   Utilities: {
     formatDate: (d, tz, f) => { const j = new Date(d.getTime() + 9 * 3600e3), z = n => String(n).padStart(2, '0');
       return f.replace('yyyy', j.getUTCFullYear()).replace('MM', z(j.getUTCMonth() + 1)).replace('dd', z(j.getUTCDate())).replace('HH', z(j.getUTCHours())).replace('mm', z(j.getUTCMinutes())).replace('ss', z(j.getUTCSeconds())); },
-    base64Decode: s => Buffer.from(s, 'base64'), base64Encode: b => Buffer.from(b).toString('base64'), newBlob: () => ({}),
+    base64Decode: s => Buffer.from(s, 'base64'), base64Encode: b => Buffer.from(b).toString('base64'), newBlob: (bytes, mime, name) => ({ __bytes: bytes, __mime: mime, __name: name }),
   },
   DriveApp: { getFolderById: () => { throw new Error('no'); }, getRootFolder: () => ({}),
-    createFolder: () => ({ getId: () => 'f', getUrl: () => 'u', getFoldersByName: () => ({ hasNext: () => false }), createFolder: () => ({ createFile: () => { const id = 'file' + (++FILES.n); return { getId: () => id }; } }) }),
+    createFolder: () => ({ getId: () => 'f', getUrl: () => 'u', getFoldersByName: () => ({ hasNext: () => false }), createFolder: () => ({ createFile: blob => { const id = 'file' + (++FILES.n); FILES[id] = blob; return { getId: () => id }; } }) }),
     trashed: [],
-    getFileById: id => ({ setTrashed: () => { ctx.DriveApp.trashed.push(id); }, getBlob: () => ({ getContentType: () => 'audio/wav', getBytes: () => [82, 73, 70, 70] }) }) },
+    getFileById: id => ({ setTrashed: () => { ctx.DriveApp.trashed.push(id); }, getBlob: () => { const f = FILES[id];   // 送られた 録音を そのまま 返す（前の テスト用の ものは RIFF だけ）
+      return f && f.__bytes ? { getContentType: () => f.__mime, getBytes: () => Array.from(f.__bytes) } : { getContentType: () => 'audio/wav', getBytes: () => [82, 73, 70, 70] }; } }) },
 };
 vm.createContext(ctx);
 const src = fs.readFileSync(GAS, 'utf8').replace("const STAFF_PASSWORD = 'ここを職員用のパスワードに変える';", `const STAFF_PASSWORD = '${PASSWORD}';`);

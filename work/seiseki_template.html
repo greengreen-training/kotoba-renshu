@@ -397,6 +397,7 @@ details p{font-size:13px;color:var(--muted);margin-top:4px;word-break:break-all}
 .ana{display:grid;gap:6px;padding:4px 0}
 .ana-cv{width:100%;height:96px;background:#fbfdf9;border:1.5px solid var(--line);border-radius:8px}
 .ana-k{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px}
+.ana-k small{color:#5a6a5e;font-size:12px;margin-left:2px}.ana-rate .ana-k{margin-top:6px;padding-top:6px;border-top:1px dashed #d8e2d2}
 .ana-k b{font-variant-numeric:tabular-nums}
 .det{display:grid;gap:6px;margin-top:4px;padding-top:8px;border-top:1.5px dashed var(--line)}
 .det-h{font-weight:700;font-size:14.5px;color:var(--green)}
@@ -1033,13 +1034,14 @@ function renderDetail() {
   box.querySelectorAll('[data-recmon]').forEach(b => b.addEventListener('click', () => { recMonth = b.dataset.recmon; recAll = false; renderDetail(); const r = document.querySelector('.recs'); if (r) r.scrollIntoView({ block: 'start' }); }));
   box.querySelectorAll('[data-recall]').forEach(b => b.addEventListener('click', () => { recAll = true; renderDetail(); }));
   box.querySelectorAll('[data-reccsv]').forEach(b => b.addEventListener('click', () => recCsv(b.dataset.reccsv)));
+  box.querySelectorAll('[data-reczip]').forEach(b => b.addEventListener('click', () => recZip(b)));
   const ru = $('recUnrated'); if (ru) ru.addEventListener('change', () => { recUnrated = ru.checked; renderDetail(); const r = document.querySelector('.recs'); if (r) r.scrollIntoView({ block: 'start' }); });
   box.querySelectorAll('[data-anaopen]').forEach(b => b.addEventListener('click', async () => { const id = b.dataset.anaopen, row = document.querySelector(`[data-anarow="${CSS.escape(id)}"]`);
     if (row && !row.hidden) { row.hidden = true; return; } const ana = await showAnalysis(id); const a = audios.find(x => x.id === id);
     const pt = a ? detParts(recCfg(a.app)) : []; if (ana && pt.length) { const db = ana.box.querySelector('[data-det]'); if (db) showDetail(db, pt); } }));
   box.querySelectorAll('[data-asr]').forEach(b => b.addEventListener('click', () => transcribe(b)));
   box.querySelectorAll('[data-txsave]').forEach(b => b.addEventListener('click', () => saveText(b)));
-  box.querySelectorAll('[data-txt]').forEach(t => t.addEventListener('input', () => { txDraft.set(t.dataset.txt, t.value); const m = document.querySelector(`[data-txmsg="${CSS.escape(t.dataset.txt)}"]`); if (m) { m.className = 'tx-msg'; m.textContent = 'まだ 保存していません'; } }));
+  box.querySelectorAll('[data-txt]').forEach(t => t.addEventListener('input', () => { txDraft.set(t.dataset.txt, t.value); rateLater(t.dataset.txt); const m = document.querySelector(`[data-txmsg="${CSS.escape(t.dataset.txt)}"]`); if (m) { m.className = 'tx-msg'; m.textContent = 'まだ 保存していません'; } }));
   const qs = $('qaSel'); if (qs) qs.addEventListener('change', () => { qaApp = qs.value; qaC = { ty: null, lv: null }; renderDetail(); const q = $('qaBox'); if (q) q.scrollIntoView({ block: 'nearest' }); });
   const ps = $('phSel'); if (ps) ps.addEventListener('change', () => { phApp = ps.value; phC = { ty: null, lv: null }; renderDetail(); const q = $('phBox'); if (q) q.scrollIntoView({ block: 'nearest' }); });
   const sc = (id, fn, boxId) => { const e = $(id); if (e) e.addEventListener('change', () => { fn(e.value); renderDetail(); const q = $(boxId); if (q) q.scrollIntoView({ block: 'nearest' }); }); };
@@ -1626,7 +1628,8 @@ function recsHTML() {
   if (!months.length && !on) return '';
   const cnt = k => all.filter(a => a.mark === k).length, un = all.filter(a => !rated(a)).length;
   const monBar = months.length ? `<div class="rec-mons no-print" role="group" aria-label="月">${months.map(([k, n]) => `<button type="button" class="rec-mon${k === mon ? ' on' : ''}" data-recmon="${k}" aria-pressed="${k === mon}">${monName(k)} <b>${n}</b></button>`).join('')}
-    <button type="button" class="btn small" data-reccsv="${mon}">この月の 一覧を 保存（CSV）</button></div><h3 class="rec-mh">${monName(mon)}の 録音</h3>` : '';
+    <button type="button" class="btn small" data-reccsv="${mon}">この月の 一覧を 保存（CSV）</button>
+    <button type="button" class="btn small primary" data-reczip="${mon}" title="この月の 録音を WAV に して、一覧・Praat の スクリプトと 1つの ZIP に まとめます">この月の 録音を まとめて 保存（WAV・Praat 用）</button></div><h3 class="rec-mh">${monName(mon)}の 録音</h3>` : '';
   return `<div class="box recs" style="padding:12px">
     <h2 style="font-size:18px">🎙 録音（声） <span class="pill">${list.length}こ</span>${audioFolder ? ` <a class="btn small" href="${esc(audioFolder)}" target="_blank" rel="noopener">ドライブのフォルダを開く</a>` : ''}</h2>
     ${all.length ? `<div class="row fb-sum no-print"><span>評価：〇 <b>${cnt('〇')}</b>　△ <b>${cnt('△')}</b>　× <b>${cnt('×')}</b>　<span class="${un ? 'un' : ''}">未評価 <b>${un}</b></span></span>
@@ -1705,10 +1708,12 @@ async function showAnalysis(id) {
   box.innerHTML = `<canvas class="ana-cv" aria-label="声の波形。緑の 所が 話している 区間"></canvas>
     <div class="ana-k"><span>全体 <b>${s1(A.dur)}</b></span><span>話し始めまで <b>${s1(A.onset)}</b></span><span>話している 時間 <b>${s1(A.speech)}</b></span>
       <span>ポーズ（0.25秒以上の 間） <b>${A.pauses.length}回</b></span><span>ポーズの 平均 <b>${s1(mp)}</b></span><span>いちばん 長い ポーズ <b>${s1(A.pauses.length ? Math.max(...A.pauses) : null)}</b></span></div>
-    <p class="note">緑の 所が 話している 区間、赤い 線が いま 再生している 所です。大きさの 目安で 分けているので、まわりの 音が 大きいときは ずれることが あります。</p>
+    <div class="ana-rate" data-rate="${esc(id)}"></div>
+    <p class="note">緑の 所が 話している 区間、赤い 線が いま 再生している 所です。大きさの 目安で 分けているので、まわりの 音が 大きいときは ずれることが あります。言い始めまでは 録音を 始めてからの 時間です。</p>
     <div class="no-print"><button class="btn small" type="button" data-det="${esc(id)}">声の 大きさ・高さ・スペクトログラムを 見る</button></div>
     <div class="det" data-detbox="${esc(id)}" hidden></div>`;
   const cv = box.querySelector('canvas'); drawWave(cv, r.data, r.sr, A, null);
+  fillRate(id);
   const db = box.querySelector('[data-det]'); if (db) db.addEventListener('click', () => showDetail(db));
   return { cv, r, box };
 }
@@ -1809,6 +1814,147 @@ async function downloadAudio(b) {
     b.textContent = t;
   } catch (e) { b.textContent = '読みこめませんでした'; setTimeout(() => { b.textContent = t; }, 2500); }
 }
+/* ---------- 録音を まとめて 保存（Praat 用）・話す 速さ（2026-12-08 松本さん「専門的な ツール」「録音を 残して おけるように」） ----------
+   月ごと・人ごとに、録音を WAV（16ビット・44.1kHz・モノラル。Praat で そのまま 開ける）に して 1つの ZIP に まとめる。
+   中身：WAV（名前は 番号_日付_時刻_連番）・list.csv（日時・練習・内容・言い始め・ポーズ・文字起こし・話す 速さ・評価）・
+         kotoba_praat.praat（Praat で 一括で しらべる スクリプト → praat_results.csv）・README.txt（使い方）。声は 外に 送らない */
+const PRAAT_SCRIPT = /*@@PRAAT@@*/"";
+function wavBytes(data, sr) {
+  const n = data.length, v = new DataView(new ArrayBuffer(44 + n * 2));
+  const w = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+  w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVE'); w(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n * 2, true);
+  for (let i = 0; i < n; i++) { const s = Math.max(-1, Math.min(1, data[i])); v.setInt16(44 + i * 2, s < 0 ? s * 0x8000 : s * 0x7fff, true); }
+  return new Uint8Array(v.buffer);
+}
+const CRC_T = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(u) { let c = 0xFFFFFFFF; for (let i = 0; i < u.length; i++) c = CRC_T[(c ^ u[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+/* ZIP（圧縮は しない。WAV は ほとんど 小さく ならないため）。名前は UTF-8 */
+function zipBlob(files) {
+  const enc = new TextEncoder(), parts = [], cen = []; let off = 0;
+  files.forEach(f => {
+    const nm = enc.encode(f.name), d = f.date || new Date(), crc = crc32(f.data), sz = f.data.length;
+    const tm = ((d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1)) & 0xffff, dt = (((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate()) & 0xffff;
+    const L = new DataView(new ArrayBuffer(30));
+    [[0, 0x04034b50, 4], [4, 20, 2], [6, 0x0800, 2], [8, 0, 2], [10, tm, 2], [12, dt, 2], [14, crc, 4], [18, sz, 4], [22, sz, 4], [26, nm.length, 2], [28, 0, 2]].forEach(([o, x, k]) => k === 4 ? L.setUint32(o, x, true) : L.setUint16(o, x, true));
+    parts.push(new Uint8Array(L.buffer), nm, f.data);
+    const C = new DataView(new ArrayBuffer(46));
+    [[0, 0x02014b50, 4], [4, 20, 2], [6, 20, 2], [8, 0x0800, 2], [10, 0, 2], [12, tm, 2], [14, dt, 2], [16, crc, 4], [20, sz, 4], [24, sz, 4], [28, nm.length, 2], [30, 0, 2], [32, 0, 2], [34, 0, 2], [36, 0, 2], [38, 0, 4], [42, off, 4]].forEach(([o, x, k]) => k === 4 ? C.setUint32(o, x, true) : C.setUint16(o, x, true));
+    cen.push(new Uint8Array(C.buffer), nm);
+    off += 30 + nm.length + sz;
+  });
+  const csz = cen.reduce((a, b) => a + b.length, 0), E = new DataView(new ArrayBuffer(22));
+  E.setUint32(0, 0x06054b50, true); E.setUint16(8, files.length, true); E.setUint16(10, files.length, true); E.setUint32(12, csz, true); E.setUint32(16, off, true);
+  return new Blob([...parts, ...cen, new Uint8Array(E.buffer)], { type: 'application/zip' });
+}
+/* 文字起こしの モーラ数：かなは そのまま、漢字は 読み（kuromoji の 辞書。この 端末で 読み、外には 送らない。はじめて 約18MB）。
+   小さい ャュョァィゥェォヮ は 前と 合わせて 1つ、ッ・ン・ー は 1つと 数える */
+const KURO_LIB = 'https://cdn.jsdelivr.net/npm/kuromoji@0.1.2/build/kuromoji.js', KURO_DIC = 'https://cdn.jsdelivr.net/npm/kuromoji@0.1.2/dict/';
+let kuroReady = null;
+function kuro() {
+  if (!kuroReady) kuroReady = new Promise((res, rej) => {
+    const go = () => window.kuromoji.builder({ dicPath: KURO_DIC }).build((err, tk) => err ? rej(err) : res(t => tk.tokenize(t)));
+    if (window.kuromoji) return go();
+    const s = document.createElement('script'); s.src = KURO_LIB; s.onload = go; s.onerror = () => rej(new Error('lib')); document.head.appendChild(s);
+  }).catch(e => { kuroReady = null; throw e; });
+  return kuroReady;
+}
+const kata = s => String(s).replace(/[ぁ-ゖ]/g, c => String.fromCharCode(c.charCodeAt(0) + 0x60));
+const moraOfKana = s => kata(s).replace(/[^ァ-ヺー]/g, '').replace(/[ァィゥェォャュョヮ]/g, '').length;
+const PUNC = /^[\s、。，．,.!?！？・「」『』（）()［］\[\]…〜~ー―-]*$/;
+async function moraOf(text) {
+  const t = String(text || '').trim(); if (!t) return null;
+  if (/^[぀-ヿ\s、。，．,.!?！？・「」『』（）()［］\[\]…〜~ー―-]*$/.test(t)) return { mora: moraOfKana(t), unknown: 0 };
+  const tok = await kuro(); let reading = '', unknown = 0;
+  tok(t).forEach(w => {
+    const r = w.pronunciation && w.pronunciation !== '*' ? w.pronunciation : w.reading && w.reading !== '*' ? w.reading : /^[぀-ヿ]+$/.test(w.surface_form) ? w.surface_form : '';
+    if (!r && !PUNC.test(w.surface_form)) unknown++;
+    reading += r;
+  });
+  return { mora: moraOfKana(reading), unknown };
+}
+/* 話す 速さ＝モーラ数 ÷（言い始めから 言いおわりまで。ポーズを ふくむ）、構音の 速さ＝モーラ数 ÷ 話している 所だけ */
+function rateOf(A, m) {
+  if (!A || !m || !m.mora || A.onset == null) return null;
+  const span = A.end - A.onset;
+  return { mora: m.mora, unknown: m.unknown, rate: span > 0 ? m.mora / span : null, artic: A.speech > 0 ? m.mora / A.speech : null };
+}
+const audText = id => { const a = audios.find(x => x.id === id); return txDraft.has(id) ? txDraft.get(id) : (a && a.text) || ''; };
+const rateTimers = new Map();
+async function fillRate(id) {
+  const box = document.querySelector(`[data-rate="${CSS.escape(id)}"]`), r = anaCache.get(id);
+  if (!box || !r) return;
+  const text = String(audText(id)).trim();
+  if (!text) { box.innerHTML = '<p class="note">文字起こしを 入れると、話す 速さ（1秒あたりの モーラ数）も 出ます。</p>'; return; }
+  box.innerHTML = '<p class="note">文字起こしの 読みを しらべています…</p>';
+  try {
+    const m = await moraOf(text), R = rateOf(r.A, m);
+    if (String(audText(id)).trim() !== text) return;   // とちゅうで 書きかえた ときは 新しい ほうで
+    if (!R) { box.innerHTML = '<p class="note">話している 所が ないので、速さは 出せません。</p>'; return; }
+    const f = v => v == null ? '—' : (Math.round(v * 10) / 10).toFixed(1);
+    box.innerHTML = `<div class="ana-k"><span>モーラ数（文字起こしから） <b>${R.mora}</b></span><span>話す 速さ <b>${f(R.rate)} モーラ/秒</b><small>（言い始めから 言いおわりまで・ポーズを ふくむ）</small></span><span>構音の 速さ <b>${f(R.artic)} モーラ/秒</b><small>（話している 所だけ）</small></span></div>
+      ${R.unknown ? `<p class="note">読みの わからない 字が ${R.unknown}こ あるので、少なめに 数えて います（ひらがなに 直すと 正しく なります）。</p>` : ''}`;
+  } catch (e) { box.innerHTML = '<p class="note">読みの 辞書を 読みこめませんでした（インターネットに つながっているか 確かめてください）。ひらがなだけの 文字起こしなら 数えられます。</p>'; }
+}
+function rateLater(id) { clearTimeout(rateTimers.get(id)); rateTimers.set(id, setTimeout(() => fillRate(id), 700)); }
+const README_TXT = `ことばの練習　録音の まとめ（Praat 用）
+
+■ 中身
+・*.wav　　　録音（16ビット・44.1kHz・モノラル）。Praat・Audacity・ふつうの 音楽アプリで 開けます。
+　　　　　　名前は「利用者番号_日付_時刻_連番.wav」です。
+・list.csv　　録音の 一覧（Excel で 開けます）。日時・練習・内容・長さ・言い始めまで・話している時間・ポーズ（0.25秒以上）・
+　　　　　　文字起こし・モーラ数・話す速さ・構音の速さ・評価・職員からのひとこと。
+・kotoba_praat.praat　　Praat で 全部の 録音を 一度に しらべる スクリプト。
+・README.txt　この 説明。
+
+■ Praat で しらべる
+1. この ZIP を 展開（すべて展開）する。
+2. Praat（https://www.fon.hum.uva.nl/praat/ 無料）を 開き、「Praat」→「Open Praat script...」で kotoba_praat.praat を 開く。
+3. 出てきた 窓で「Run」→「Run」。
+4. 同じ フォルダに praat_results.csv が できる。1行が 1つの 録音です。
+　 言い始めまで・話している時間・ポーズ・いちばん長く続いた声・声の高さ（平均・ばらつき・最小・最大）・大きさ・
+　 ジッター・シマー・HNR を 出します（列の 名前の 意味は スクリプトの はじめに 書いてあります）。
+　 list.csv の「ファイル名」と praat_results.csv の「file」で 結びつけられます。
+
+■ 気をつけること
+・言い始めまでの 時間は「録音を 始めてから」です（問題が 出てからでは ありません）。
+・ジッター・シマー・HNR は、のばす声（「あー」）で 見るのが ふつうです。文や ことばの 録音では 参考に。
+・声の 大きさ（dB）は マイクや 端末で かわります。同じ 端末どうしで くらべてください。
+・話す速さは、文字起こしの モーラ数 ÷（言い始めから 言いおわりまで）。文字起こしが まちがって いると ずれます。
+・名前は 入っていません（利用者番号だけ）。録音は 個人の 情報です。保存する 場所に 気をつけてください。
+`;
+async function recZip(b) {
+  const mon = b.dataset.reczip, list = audios.filter(a => a.user === selected && monKey(a.at) === mon).sort((x, y) => x.at - y.at);
+  if (!list.length || b.disabled) return;
+  const t0 = b.textContent, enc = new TextEncoder(), files = [], lines = [];
+  const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"', r2 = v => v == null || isNaN(v) ? '' : Math.round(v * 100) / 100;
+  const safe = s => String(s).replace(/[^A-Za-z0-9_-]/g, '_'), stamp = d => `${d.getFullYear()}${z2(d.getMonth() + 1)}${z2(d.getDate())}_${z2(d.getHours())}${z2(d.getMinutes())}${z2(d.getSeconds())}`;
+  b.disabled = true; let bad = 0;
+  lines.push(['ファイル名', '録音した日時', '利用者番号', '練習', '内容', '長さ（秒）', '言い始めまで（秒）', '話している時間（秒）', 'ポーズの数（0.25秒以上）', 'ポーズの合計（秒）', 'ポーズの平均（秒）', 'いちばん長いポーズ（秒）',
+    '文字起こし', 'モーラ数', '話す速さ（モーラ/秒・ポーズをふくむ）', '構音の速さ（モーラ/秒・話している所だけ）', '評価', '職員からのひとこと', 'メモ'].map(q).join(','));
+  try {
+    for (let i = 0; i < list.length; i++) {
+      const a = list[i], base = `${safe(a.user)}_${stamp(a.at)}_${z2(i + 1)}`, text = String(audText(a.id)).trim();
+      b.textContent = `じゅんび中… ${i + 1} / ${list.length}`;
+      let name = '', A = null, R = null; const memo = [];
+      try {
+        const { blob } = await getAudio(a.id);
+        try { const d = await decodeAudio(blob, 44100); name = base + '.wav'; files.push({ name, data: wavBytes(d.data, d.sr), date: a.at }); A = analyzeVoice(d.data, d.sr); }
+        catch (e) { const ext = (blob.type.split('/')[1] || 'webm').split(';')[0].replace('x-m4a', 'm4a').replace('mp4', 'm4a').replace('mpeg', 'mp3'); name = base + '.' + ext;
+          files.push({ name, data: new Uint8Array(await blob.arrayBuffer()), date: a.at }); memo.push('WAV に できなかったので 元の 形で 入れました'); bad++; }
+        if (text && A) { try { R = rateOf(A, await moraOf(text)); if (R && R.unknown) memo.push(`読みの わからない 字 ${R.unknown}こ（モーラ数は 少なめ）`); } catch (e) { memo.push('読みの 辞書を 読みこめず、速さは 出せませんでした'); } }
+      } catch (e) { memo.push('録音を 読みこめませんでした'); bad++; }
+      const P = A ? A.pauses : [];
+      lines.push([name, fmtDT(a.at), a.user, a.app, a.label, r2(A ? A.dur : a.dur), r2(A && A.onset), r2(A && A.speech), A ? P.length : '', A ? r2(P.reduce((x, y) => x + y, 0)) : '', P.length ? r2(P.reduce((x, y) => x + y, 0) / P.length) : '', P.length ? r2(Math.max(...P)) : '',
+        text, R ? R.mora : '', R ? r2(R.rate) : '', R ? r2(R.artic) : '', a.mark || '', a.comment || '', memo.join('・')].map(q).join(','));
+    }
+    files.push({ name: 'list.csv', data: enc.encode('﻿' + lines.join('\r\n') + '\r\n') }, { name: 'kotoba_praat.praat', data: enc.encode(PRAAT_SCRIPT) }, { name: 'README.txt', data: enc.encode('﻿' + README_TXT.replace(/\n/g, '\r\n')) });
+    const url = URL.createObjectURL(zipBlob(files)), el = document.createElement('a');
+    el.href = url; el.download = `録音_${selected}_${mon}.zip`; document.body.appendChild(el); el.click(); el.remove(); setTimeout(() => URL.revokeObjectURL(url), 5000);
+    b.textContent = bad ? `保存しました（${bad}こ 読めず。list.csv の メモを 見てください）` : '✓ 保存しました';
+  } catch (e) { b.textContent = '保存できませんでした'; }
+  setTimeout(() => { b.textContent = t0; b.disabled = false; }, 4000);
+}
 /* 文字起こし：この端末の中で 音声認識（Whisper）を 動かす。声は 外に 送らない。
    はじめての1回は データを 読みこむ（ブラウザが 覚えておくので、2回目からは 早い）。テストでは GG_ASR_MOCK を使う */
 const ASR_LIB = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.5.1';
@@ -1840,7 +1986,7 @@ async function transcribe(b) {
     let t = String(await asr(d.data, d.sr) || '').replace(ASR_JUNK, '').replace(/\s+/g, ' ').trim();
     if (!t) { msg.textContent = '文字に できませんでした'; return; }
     if (ta.value.trim() && !confirm('いま 書いてある 文字を、音声認識の 結果に 置きかえますか？')) { msg.textContent = ''; return; }
-    ta.value = t; txDraft.set(id, t);
+    ta.value = t; txDraft.set(id, t); fillRate(id);
     msg.textContent = '音声認識の 結果です。聞きながら 直して［保存］してください';
   } catch (e) { msg.className = 'tx-msg err'; msg.textContent = '音声認識を 動かせませんでした（インターネットに つながっているか、別の ブラウザで ためしてください）'; }
   finally { b.disabled = false; }
@@ -1855,7 +2001,7 @@ async function saveText(b) {
     const j = await res.json();
     if (j && j.ok && j.text === true) {
       const a = audios.find(x => x.id === id); if (a) a.text = String(j.saved != null ? j.saved : text).replace(/^'/, '');
-      txDraft.delete(id); msg.textContent = '✓ 保存しました';
+      txDraft.delete(id); msg.textContent = '✓ 保存しました'; fillRate(id);
     } else if (j && j.ok) { msg.className = 'tx-msg err'; msg.textContent = '受け取りスクリプトが前のままなので保存できません。新しいスクリプトを貼り直し、「新バージョン」でデプロイしてください。'; }
     else { msg.className = 'tx-msg err'; msg.textContent = j && j.error === 'password' ? 'パスワードがちがいます' : '保存できませんでした（' + ((j && j.error) || '') + '）'; }
   } catch (e) { msg.className = 'tx-msg err'; msg.textContent = '保存できませんでした（インターネットに つながっているか 確かめてください）'; }

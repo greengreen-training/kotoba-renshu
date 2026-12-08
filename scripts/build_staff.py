@@ -29,6 +29,10 @@ va=open(f"{ROOT}/newapps/voice_analysis.js",encoding="utf-8").read()
 assert "</script" not in va.lower() and tpl.count("/*@@VOICE_ANALYSIS@@*/")==1
 tpl=tpl.replace("/*@@VOICE_ANALYSIS@@*/",va)
 tpl=tpl.replace("/*@@READINGS@@*/{}",readings.replace("</","<\\/"))
+# 録音を まとめて 保存するときに 入れる Praat の スクリプト（newapps/praat/kotoba_praat.praat。テストで Praat を 動かして 確かめる）
+praat=open(f"{ROOT}/newapps/praat/kotoba_praat.praat",encoding="utf-8").read()
+assert tpl.count("/*@@PRAAT@@*/\"\"")==1
+tpl=tpl.replace("/*@@PRAAT@@*/\"\"",json.dumps(praat,ensure_ascii=False).replace("</","<\\/"))
 # 版：組み立てた日時（日本時間）。アプリと成績一覧で同じにする（KR_VERSION があればそれを使う）
 import datetime as _dt
 VERSION = _os.environ.get("KR_VERSION") or _dt.datetime.now(_dt.timezone(_dt.timedelta(hours=9))).strftime("%Y-%m-%d %H:%M")
