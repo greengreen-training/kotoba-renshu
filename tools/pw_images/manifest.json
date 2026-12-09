@@ -21,7 +21,7 @@
    "cat": "animal",
    "en": "a cat sitting, full body",
    "file": "pw_001.webp",
-   "done": ""
+   "done": "2026-12-09"
   },
   {
    "no": 2,
@@ -30,7 +30,7 @@
    "cat": "animal",
    "en": "a black and white dairy cow standing, full body, side view",
    "file": "pw_002.webp",
-   "done": ""
+   "done": "2026-12-09"
   },
   {
    "no": 3,
@@ -39,16 +39,18 @@
    "cat": "sea",
    "en": "a single fish swimming, side view",
    "file": "pw_003.webp",
-   "done": ""
+   "done": "2026-12-09"
   },
   {
    "no": 4,
    "emo": "🐦",
    "word": "鳥",
    "cat": "bird",
-   "en": "a small sparrow-like bird perched",
+   "en": "a small round brown songbird with a short yellow beak and tiny wings, standing on two thin legs, side view, like a bird in a children's book",
    "file": "pw_004.webp",
-   "done": ""
+   "done": "",
+   "ng": 1,
+   "ngnote": "安全の しくみで 2回 ことわられた（sparrow-like bird perched／round brown songbird standing）"
   },
   {
    "no": 5,
@@ -57,16 +59,16 @@
    "cat": "vehicle",
    "en": "a small family car, side view",
    "file": "pw_005.webp",
-   "done": ""
+   "done": "2026-12-09"
   },
   {
    "no": 6,
    "emo": "🚃",
    "word": "電車",
    "cat": "vehicle",
-   "en": "a Japanese commuter train, side view",
+   "en": "a long Japanese commuter train of two connected carriages running on railway tracks, many windows and sliding doors, a pantograph on the roof, steel wheels on the rails, side view",
    "file": "pw_006.webp",
-   "done": ""
+   "done": "2026-12-09"
   },
   {
    "no": 7,
