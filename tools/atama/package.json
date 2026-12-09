@@ -1,0 +1,9 @@
+{
+  "name": "atama-no-taisou",
+  "private": true,
+  "description": "あたまの たいそう プリントの 字（BIZ UDPゴシック・Zen Maru Gothic）",
+  "dependencies": {
+    "@fontsource/biz-udpgothic": "^5.0.0",
+    "@fontsource/zen-maru-gothic": "^5.0.0"
+  }
+}

@@ -159,6 +159,11 @@ bash scripts/publish.sh ../kotoba-pages "変更の説明"   # main に入れて�
 - しくみ：`picwords.js` の `PW_IMG`（`build_apps.py` の `pw_js()` が `live` の ときだけ 絵文字→ファイルを 入れる。ためしに 見る ときは `KR_PW_LIVE=1`）と `pwPic(絵文字)`（絵が あれば `<img class="pw-img">`、読みこめなければ 絵文字に もどる）。koshou・kiku（選択肢も）・shoji で 使う。大きさは `common.css` の `.emo .pw-img`（絵文字と 同じ 1.15em）。`build_staff.py` が `src/pw_images/*.webp` を `images/` に 写す。
 - 毎晩の 作業は スケジュール（20:37 ごろ）で 別の 会話が 行う。全部 そろったら `pw.py live` → 組み立て → 全テスト → 公開。テスト：`scripts/test_pw_images.py`。
 
+### あたまの たいそう（高次脳の 遊び感覚プリント・2026-12-08〜。アプリとは 別。`tools/atama/`）
+- 松本さん「ST らしい 高次脳の プリント（エンタメ要素強め）」「1人で 完結できるもの」「正解を 空欄に 文字で 書く」「迷路は もっと 難しく」「グリーン・グリーン要素・失語要素・発声の 要素を テーマに 少し」「海外の 訓練プリントで 面白そうな ものを レパートリーに」。
+- 12種類 × 3段階（やさしい・ふつう・むずかしい）、A4 の PDF、問題の あとに こたえ（スタッフ用）。詳しくは `tools/atama/README.md`。
+- 毎朝の 自動作成：スケジュール（6:47 ごろ）で 別の 会話が `python3 tools/atama/gen/daily.py 日付 出力先` を 動かし、PDF を 届ける（4日で 12種類を ひとまわり）。公開ページ（main）には 入れない。
+
 ### ことのはクエスト（ことばの RPG・2026-12-06〜。松本さん「40代前半の失語症の方。世代に合うように」）
 - 練習アプリとは **別の ページ**：`https://greengreen-training.github.io/kotoba-renshu/game.html`。元は `newapps/game/quest.html`（画面と しくみ）と `quest_data.js`（場所・ことば・文・モンスター・ドット絵）。`scripts/build_game.py` が 1つに まとめ、ホーム画面の アイコン（主人公の ドット絵）を 入れて `work/deliver/netlify/game.html` に 置く（`build_all.sh`・`publish.sh` に 入って いる）。
 - ファミコン・スーファミ風（ドット絵・メッセージ窓・効果音と 曲は その場で 作る オリジナル。既存の ゲームの キャラクター・曲は 使わない）。場所は 商店街 → 駅前 → オフィス街 → 我が家 → 休日の 公園 → 霧の 城（各 3戦＋ボス）。ことばは 大人の 暮らしの 場面（各 16語・文 8つ）。
