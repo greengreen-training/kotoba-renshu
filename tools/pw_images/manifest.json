@@ -77,16 +77,16 @@
    "cat": "vehicle",
    "en": "a city bus, side view",
    "file": "pw_007.webp",
-   "done": ""
+   "done": "2026-12-11"
   },
   {
    "no": 8,
    "emo": "🚲",
    "word": "自転車",
    "cat": "vehicle",
-   "en": "a bicycle, side view",
+   "en": "a simple city bicycle with two round wheels, a basket on the front and a saddle, parked, side view",
    "file": "pw_008.webp",
-   "done": ""
+   "done": "2026-12-11"
   },
   {
    "no": 9,
@@ -95,7 +95,7 @@
    "cat": "vehicle",
    "en": "a passenger ship on calm water",
    "file": "pw_009.webp",
-   "done": ""
+   "done": "2026-12-11"
   },
   {
    "no": 10,
@@ -104,7 +104,7 @@
    "cat": "vehicle",
    "en": "a passenger airplane flying",
    "file": "pw_010.webp",
-   "done": ""
+   "done": "2026-12-11"
   },
   {
    "no": 11,
@@ -113,7 +113,7 @@
    "cat": "place",
    "en": "a small Japanese house with a roof",
    "file": "pw_011.webp",
-   "done": ""
+   "done": "2026-12-11"
   },
   {
    "no": 12,
@@ -122,7 +122,7 @@
    "cat": "tool",
    "en": "an open book",
    "file": "pw_012.webp",
-   "done": ""
+   "done": "2026-12-11"
   },
   {
    "no": 13,
@@ -131,7 +131,7 @@
    "cat": "tool",
    "en": "a folded newspaper with only gray lines, no readable text",
    "file": "pw_013.webp",
-   "done": ""
+   "done": "2026-12-11"
   },
   {
    "no": 14,
