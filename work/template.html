@@ -1149,7 +1149,19 @@ function planSplit(p) {
   const isHwItem = it => !!(it.pick && it.pick.length) || (hw && (anyTimes ? !!it.times : true));
   const hwItems = p ? p.items.filter(it => isHwItem(it) && cardOf(it.app)) : [];
   const usual = p ? p.items.filter(it => !isHwItem(it) && cardOf(it.app)) : [];
-  return { hw, isHwItem, split: hwItems.length > 0, usual, usualFull: hwItems.length > 0 && !usual.length };
+  /* いつもの 練習：宿題でない 練習。全部が 宿題の ときは、宿題に 出した 練習を 宿題の 回数・えらんだ 問題 なしで 出す
+     （全部の 練習は 出さない。松本さん 2026-12-12「いつもの練習も指定した練習しかださないで」） */
+  const usualFull = hwItems.length > 0 && !usual.length;
+  let usualList = usual;
+  if (usualFull) {
+    usualList = [];
+    hwItems.forEach(it => {
+      const c = Object.assign({}, it); delete c.times; delete c.pick;
+      if (it.pick && it.pick.length) delete c.n;
+      if (!usualList.some(x => sameFix(x, c))) usualList.push(c);
+    });
+  }
+  return { hw, isHwItem, split: hwItems.length > 0, usual, usualFull, usualList };
 }
 function setView(v) { menuView = v; planSig = ''; renderPlan(); try { window.scrollTo(0, 0); } catch (e) {} }
 /* ---------- 指定の 宿題（職員が 1問ずつ えらんだ 問題）：メニューの いちばん上に 大きく 出す ---------- */
@@ -1204,13 +1216,15 @@ function renderPlan() {
   if (V && V !== 'hw') $('hwBig').hidden = true;
   if (V && V !== 'usual') $('fkBox').hidden = true;
   if (V && V !== 'top') $('fbBox').hidden = true;
-  const fullMenu = !p || (V === 'usual' && SP.usualFull);
+  const fullMenu = !p;
   document.querySelectorAll('#menu .stage').forEach(st => { st.hidden = !fullMenu; });
   $('menuLead').hidden = !fullMenu;
   /* わくに 出す 練習：宿題の 画面＝宿題（1問ずつ えらんだ ものは hwBig に 出るので のぞく）、いつもの 画面＝宿題でない もの、分けないとき＝全部 */
   const showIt = it => !p ? false : V === 'hw' ? isHwItem(it) && !(it.pick && it.pick.length) : V === 'usual' ? !isHwItem(it) : V === 'top' ? false : !(it.pick && it.pick.length && !$('hwBig').hidden);
   const inHw = V === 'hw' || (!V && hw);
-  box.hidden = !p || !p.items.some(it => showIt(it) && cardOf(it.app));
+  /* 出す 練習（いつもの 画面で 全部が 宿題の ときは、宿題の 練習を 回数なしで） */
+  const shown = !p ? [] : (V === 'usual' && SP.usualFull) ? SP.usualList.map(it => ({ it, i: -1 })) : p.items.map((it, i) => ({ it, i })).filter(x => showIt(x.it));
+  box.hidden = !p || !shown.some(x => cardOf(x.it.app));
   box.className = 'plan' + (inHw ? ' is-hw' : '');
   if (sig === planSig) return;
   planSig = sig;
@@ -1250,8 +1264,8 @@ function renderPlan() {
   }
   const list = document.createElement('div');
   list.className = 'apps';
-  p.items.forEach((it, i) => {
-    const src = cardOf(it.app); if (!src || !showIt(it)) return;
+  shown.forEach(({ it, i }) => {
+    const src = cardOf(it.app); if (!src) return;
     const b = src.cloneNode(true);
     if (inHw) b.classList.add('is-hwi');
     b.removeAttribute('data-app');
@@ -1296,9 +1310,10 @@ function openApp(id, push, fix, review) {
   const plan = activePlan();
   if (plan) {
     const SP = planSplit(plan);
-    if (SP.usualFull && menuView === 'usual' && (!fix || !plan.items.some(x => sameFix(x, fix)))) fix = null;   // いつもの 練習（全部の 練習から）：宿題の 設定を 使わない
-    else if (!fix || !plan.items.some(x => sameFix(x, fix))) fix = plan.items.find(x => x.app === id) || null;
-    if (!fix && !(SP.usualFull && menuView === 'usual')) {
+    /* いつもの 練習（全部が 宿題の とき）：宿題に 出した 練習だけを、宿題の 回数・えらんだ 問題 なしで 開く */
+    const cand = SP.usualFull && menuView === 'usual' ? SP.usualList : plan.items;
+    if (!fix || !cand.some(x => sameFix(x, fix))) fix = cand.find(x => x.app === id) || null;
+    if (!fix) {
       renderPlan();
       if (current) closeApp(false);
       else if (location.hash) { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} }

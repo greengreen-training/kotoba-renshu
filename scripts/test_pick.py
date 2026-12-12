@@ -88,6 +88,19 @@ try:
         if up.locator("#leaveScrim").is_visible(): up.click("#leaveBtn")
         up.wait_for_timeout(800)
         check("アプリ：1回 やると あと1回", "あと 1" in up.inner_text("#hwBig"), up.inner_text("#hwBig"))
+        # いつもの 練習：全部が 宿題でも、全部の 練習は 出さない。宿題に 出した 練習だけ（宿題の 回数・えらんだ 問題 なし）（2026-12-12）
+        up.click("#viewBack"); up.wait_for_timeout(300); up.click("#doorUsual"); up.wait_for_timeout(400)
+        cards = up.locator("#planBox .app")
+        check("アプリ：いつもの 練習は 指定の 練習だけ（全部の 練習は 出ない）", up.locator("#menu .stage:visible").count() == 0 and up.locator("#planBox").is_visible() and cards.count() == 1
+              and "名詞" in cards.first.inner_text() and "宿題" not in cards.first.inner_text().replace("しゅくだい", ""), [up.locator("#menu .stage:visible").count(), cards.count(), up.inner_text("#planBox")[:200]])
+        up.evaluate("() => { location.hash = '#hassei'; }"); up.wait_for_timeout(600)
+        check("アプリ：指定して いない 練習（声を出そう）は 開かない", up.locator("#shell").is_hidden() if up.locator("#shell").count() else True, up.inner_text("body")[:120])
+        cards.first.click(); up.wait_for_timeout(1500)
+        fx = up.frames[1].evaluate("() => window.GG_FIX && { pick: window.GG_FIX.pick || null, times: window.GG_FIX.times || null }")
+        check("アプリ：いつもの 練習では 宿題の えらんだ 問題を 使わない", fx is not None and not fx["pick"] and not fx["times"], fx)
+        up.click("#backBtn"); up.wait_for_timeout(300)
+        if up.locator("#leaveScrim").is_visible(): up.click("#leaveBtn")
+        up.wait_for_timeout(500)
         # ---------- セラピストの 評価（録音の 〇△×）が 成績の グラフに 出る ----------
         G = sp.evaluate("""() => {
           const d = (h, m) => new Date(2026, 11, 2, h, m), R = (at, app, score, max, sec) => ({ recv: at, at, user: 'S1', app, type: '', level: '普通', score, max, marks: '', items: '', sec, uid: 'u' + at.getTime(), appId: '' });
