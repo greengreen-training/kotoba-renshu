@@ -617,7 +617,7 @@ h1,h2,h3,p{margin:0}
     </section>
 
     <p class="note">練習の記録（さいこう点・設定など）は、この端末のブラウザに保存されます。職員から受け取った個人用リンク・施設のタブレット用リンクで開いたときは、1回（10問）ごとの成績が職員に自動で送られます。</p>
-    <p class="ver" id="appVer">版 2026-12-08 20:11</p>
+    <p class="ver" id="appVer">版 2026-12-12 13:18</p>
   </div>
 </main>
 
@@ -1149,7 +1149,19 @@ function planSplit(p) {
   const isHwItem = it => !!(it.pick && it.pick.length) || (hw && (anyTimes ? !!it.times : true));
   const hwItems = p ? p.items.filter(it => isHwItem(it) && cardOf(it.app)) : [];
   const usual = p ? p.items.filter(it => !isHwItem(it) && cardOf(it.app)) : [];
-  return { hw, isHwItem, split: hwItems.length > 0, usual, usualFull: hwItems.length > 0 && !usual.length };
+  /* いつもの 練習：宿題でない 練習。全部が 宿題の ときは、宿題に 出した 練習を 宿題の 回数・えらんだ 問題 なしで 出す
+     （全部の 練習は 出さない。松本さん 2026-12-12「いつもの練習も指定した練習しかださないで」） */
+  const usualFull = hwItems.length > 0 && !usual.length;
+  let usualList = usual;
+  if (usualFull) {
+    usualList = [];
+    hwItems.forEach(it => {
+      const c = Object.assign({}, it); delete c.times; delete c.pick;
+      if (it.pick && it.pick.length) delete c.n;
+      if (!usualList.some(x => sameFix(x, c))) usualList.push(c);
+    });
+  }
+  return { hw, isHwItem, split: hwItems.length > 0, usual, usualFull, usualList };
 }
 function setView(v) { menuView = v; planSig = ''; renderPlan(); try { window.scrollTo(0, 0); } catch (e) {} }
 /* ---------- 指定の 宿題（職員が 1問ずつ えらんだ 問題）：メニューの いちばん上に 大きく 出す ---------- */
@@ -1204,13 +1216,15 @@ function renderPlan() {
   if (V && V !== 'hw') $('hwBig').hidden = true;
   if (V && V !== 'usual') $('fkBox').hidden = true;
   if (V && V !== 'top') $('fbBox').hidden = true;
-  const fullMenu = !p || (V === 'usual' && SP.usualFull);
+  const fullMenu = !p;
   document.querySelectorAll('#menu .stage').forEach(st => { st.hidden = !fullMenu; });
   $('menuLead').hidden = !fullMenu;
   /* わくに 出す 練習：宿題の 画面＝宿題（1問ずつ えらんだ ものは hwBig に 出るので のぞく）、いつもの 画面＝宿題でない もの、分けないとき＝全部 */
   const showIt = it => !p ? false : V === 'hw' ? isHwItem(it) && !(it.pick && it.pick.length) : V === 'usual' ? !isHwItem(it) : V === 'top' ? false : !(it.pick && it.pick.length && !$('hwBig').hidden);
   const inHw = V === 'hw' || (!V && hw);
-  box.hidden = !p || !p.items.some(it => showIt(it) && cardOf(it.app));
+  /* 出す 練習（いつもの 画面で 全部が 宿題の ときは、宿題の 練習を 回数なしで） */
+  const shown = !p ? [] : (V === 'usual' && SP.usualFull) ? SP.usualList.map(it => ({ it, i: -1 })) : p.items.map((it, i) => ({ it, i })).filter(x => showIt(x.it));
+  box.hidden = !p || !shown.some(x => cardOf(x.it.app));
   box.className = 'plan' + (inHw ? ' is-hw' : '');
   if (sig === planSig) return;
   planSig = sig;
@@ -1250,8 +1264,8 @@ function renderPlan() {
   }
   const list = document.createElement('div');
   list.className = 'apps';
-  p.items.forEach((it, i) => {
-    const src = cardOf(it.app); if (!src || !showIt(it)) return;
+  shown.forEach(({ it, i }) => {
+    const src = cardOf(it.app); if (!src) return;
     const b = src.cloneNode(true);
     if (inHw) b.classList.add('is-hwi');
     b.removeAttribute('data-app');
@@ -1296,9 +1310,10 @@ function openApp(id, push, fix, review) {
   const plan = activePlan();
   if (plan) {
     const SP = planSplit(plan);
-    if (SP.usualFull && menuView === 'usual' && (!fix || !plan.items.some(x => sameFix(x, fix)))) fix = null;   // いつもの 練習（全部の 練習から）：宿題の 設定を 使わない
-    else if (!fix || !plan.items.some(x => sameFix(x, fix))) fix = plan.items.find(x => x.app === id) || null;
-    if (!fix && !(SP.usualFull && menuView === 'usual')) {
+    /* いつもの 練習（全部が 宿題の とき）：宿題に 出した 練習だけを、宿題の 回数・えらんだ 問題 なしで 開く */
+    const cand = SP.usualFull && menuView === 'usual' ? SP.usualList : plan.items;
+    if (!fix || !cand.some(x => sameFix(x, fix))) fix = cand.find(x => x.app === id) || null;
+    if (!fix) {
       renderPlan();
       if (current) closeApp(false);
       else if (location.hash) { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} }
@@ -1506,6 +1521,7 @@ rt{font-size:.5em;font-weight:700;color:var(--muted);letter-spacing:0}
 h1,h2,p{margin:0}
 #app{max-width:820px;margin:0 auto;padding:20px max(16px,env(safe-area-inset-right,0px)) 40px max(16px,env(safe-area-inset-left,0px))}
 .emo{font-family:var(--font-emoji);line-height:1}
+.emo .pw-img{width:1.15em;height:1.15em;object-fit:contain;vertical-align:middle;display:inline-block;-webkit-user-drag:none;user-select:none}
 
 /* ---------- はじめの画面 ---------- */
 .t-head{display:flex;align-items:center;gap:16px}
@@ -2403,6 +2419,7 @@ rt{font-size:.5em;font-weight:700;color:var(--muted);letter-spacing:0}
 h1,h2,p{margin:0}
 #app{max-width:820px;margin:0 auto;padding:20px max(16px,env(safe-area-inset-right,0px)) 40px max(16px,env(safe-area-inset-left,0px))}
 .emo{font-family:var(--font-emoji);line-height:1}
+.emo .pw-img{width:1.15em;height:1.15em;object-fit:contain;vertical-align:middle;display:inline-block;-webkit-user-drag:none;user-select:none}
 
 /* ---------- はじめの画面 ---------- */
 .t-head{display:flex;align-items:center;gap:16px}
@@ -3360,6 +3377,7 @@ rt{font-size:.5em;font-weight:700;color:var(--muted);letter-spacing:0}
 h1,h2,p{margin:0}
 #app{max-width:820px;margin:0 auto;padding:20px max(16px,env(safe-area-inset-right,0px)) 40px max(16px,env(safe-area-inset-left,0px))}
 .emo{font-family:var(--font-emoji);line-height:1}
+.emo .pw-img{width:1.15em;height:1.15em;object-fit:contain;vertical-align:middle;display:inline-block;-webkit-user-drag:none;user-select:none}
 
 /* ---------- はじめの画面 ---------- */
 .t-head{display:flex;align-items:center;gap:16px}
@@ -4354,6 +4372,7 @@ rt{font-size:.5em;font-weight:700;color:var(--muted);letter-spacing:0}
 h1,h2,p{margin:0}
 #app{max-width:820px;margin:0 auto;padding:20px max(16px,env(safe-area-inset-right,0px)) 40px max(16px,env(safe-area-inset-left,0px))}
 .emo{font-family:var(--font-emoji);line-height:1}
+.emo .pw-img{width:1.15em;height:1.15em;object-fit:contain;vertical-align:middle;display:inline-block;-webkit-user-drag:none;user-select:none}
 
 /* ---------- はじめの画面 ---------- */
 .t-head{display:flex;align-items:center;gap:16px}
@@ -5206,6 +5225,7 @@ rt{font-size:.5em;font-weight:700;color:var(--muted);letter-spacing:0}
 h1,h2,p{margin:0}
 #app{max-width:820px;margin:0 auto;padding:20px max(16px,env(safe-area-inset-right,0px)) 40px max(16px,env(safe-area-inset-left,0px))}
 .emo{font-family:var(--font-emoji);line-height:1}
+.emo .pw-img{width:1.15em;height:1.15em;object-fit:contain;vertical-align:middle;display:inline-block;-webkit-user-drag:none;user-select:none}
 
 /* ---------- はじめの画面 ---------- */
 .t-head{display:flex;align-items:center;gap:16px}
@@ -5821,6 +5841,7 @@ rt{font-size:.5em;font-weight:700;color:var(--muted);letter-spacing:0}
 h1,h2,p{margin:0}
 #app{max-width:820px;margin:0 auto;padding:20px max(16px,env(safe-area-inset-right,0px)) 40px max(16px,env(safe-area-inset-left,0px))}
 .emo{font-family:var(--font-emoji);line-height:1}
+.emo .pw-img{width:1.15em;height:1.15em;object-fit:contain;vertical-align:middle;display:inline-block;-webkit-user-drag:none;user-select:none}
 
 /* ---------- はじめの画面 ---------- */
 .t-head{display:flex;align-items:center;gap:16px}
@@ -6810,6 +6831,7 @@ rt{font-size:.5em;font-weight:700;color:var(--muted);letter-spacing:0}
 h1,h2,p{margin:0}
 #app{max-width:820px;margin:0 auto;padding:20px max(16px,env(safe-area-inset-right,0px)) 40px max(16px,env(safe-area-inset-left,0px))}
 .emo{font-family:var(--font-emoji);line-height:1}
+.emo .pw-img{width:1.15em;height:1.15em;object-fit:contain;vertical-align:middle;display:inline-block;-webkit-user-drag:none;user-select:none}
 
 /* ---------- はじめの画面 ---------- */
 .t-head{display:flex;align-items:center;gap:16px}
@@ -7803,6 +7825,7 @@ rt{font-size:.5em;font-weight:700;color:var(--muted);letter-spacing:0}
 h1,h2,p{margin:0}
 #app{max-width:820px;margin:0 auto;padding:20px max(16px,env(safe-area-inset-right,0px)) 40px max(16px,env(safe-area-inset-left,0px))}
 .emo{font-family:var(--font-emoji);line-height:1}
+.emo .pw-img{width:1.15em;height:1.15em;object-fit:contain;vertical-align:middle;display:inline-block;-webkit-user-drag:none;user-select:none}
 
 /* ---------- はじめの画面 ---------- */
 .t-head{display:flex;align-items:center;gap:16px}
@@ -8262,6 +8285,10 @@ const PW_SMALL = 'ゃゅょぁぃぅぇぉャュョァィゥェォ';
 /* はじめの 1拍（「きゅ」「シャ」など 小さい 字は くっつける） */
 const pwHead = y => { const c = [...y]; return c[0] + (c[1] && PW_SMALL.includes(c[1]) ? c[1] : ''); };
 const pwKata2Hira = s => String(s).replace(/[ァ-ヶ]/g, c => String.fromCharCode(c.charCodeAt(0) - 0x60));
+/* 絵（2026-12〜。tools/pw_images）：作った 絵が ある ことばは、絵文字の かわりに 絵を 出す。
+   組み立てで 入る（全部 そろって manifest の live が true の ときだけ。それまでは 空で、絵文字の まま）。読みこめない ときは 絵文字に もどす */
+const PW_IMG = {};
+function pwPic(emo) { const f = PW_IMG[emo]; return f ? `<img class="pw-img" src="images/${f}" alt="" draggable="false" data-e="${emo}" onerror="this.replaceWith(this.dataset.e)">` : emo; }
 const PW = PW_DATA.map(([emo, w, cat, band, hint], i) => ({ i, emo, w, plain: pwPlain(w), yomi: pwYomi(w), cat, band, hint }));
 const PW_LV = { easy: 1, normal: 2, hard: 3 };
 
@@ -8371,7 +8398,7 @@ const APP = {
     q._ink = [];
     const self = q.t === 'name' || q.t === 'dict';
     $('stage').innerHTML = `<div class="sj">
-      ${q.t === 'name' ? `<div class="sj-pic"><span class="emo" role="img" aria-label="絵">${q.emo}</span></div>` : ''}
+      ${q.t === 'name' ? `<div class="sj-pic"><span class="emo" role="img" aria-label="絵">${pwPic(q.emo)}</span></div>` : ''}
       ${q.t === 'dict' ? `<button class="sj-listen" id="sjListen" type="button"><span class="emo" aria-hidden="true">🔊</span>${R('もう一度[いちど] 聞[き]く')}</button>` : ''}
       ${q.t === 'copy' ? `<div class="sj-model" lang="ja">${q.chars.map((c, k) => `<span data-k="${k}">${c}</span>`).join('')}</div>` : ''}
       <div class="sj-done" id="sjDone" aria-label="書いた 字"></div>
@@ -8903,6 +8930,7 @@ rt{font-size:.5em;font-weight:700;color:var(--muted);letter-spacing:0}
 h1,h2,p{margin:0}
 #app{max-width:820px;margin:0 auto;padding:20px max(16px,env(safe-area-inset-right,0px)) 40px max(16px,env(safe-area-inset-left,0px))}
 .emo{font-family:var(--font-emoji);line-height:1}
+.emo .pw-img{width:1.15em;height:1.15em;object-fit:contain;vertical-align:middle;display:inline-block;-webkit-user-drag:none;user-select:none}
 
 /* ---------- はじめの画面 ---------- */
 .t-head{display:flex;align-items:center;gap:16px}
@@ -9711,6 +9739,7 @@ rt{font-size:.5em;font-weight:700;color:var(--muted);letter-spacing:0}
 h1,h2,p{margin:0}
 #app{max-width:820px;margin:0 auto;padding:20px max(16px,env(safe-area-inset-right,0px)) 40px max(16px,env(safe-area-inset-left,0px))}
 .emo{font-family:var(--font-emoji);line-height:1}
+.emo .pw-img{width:1.15em;height:1.15em;object-fit:contain;vertical-align:middle;display:inline-block;-webkit-user-drag:none;user-select:none}
 
 /* ---------- はじめの画面 ---------- */
 .t-head{display:flex;align-items:center;gap:16px}
@@ -10536,6 +10565,7 @@ rt{font-size:.5em;font-weight:700;color:var(--muted);letter-spacing:0}
 h1,h2,p{margin:0}
 #app{max-width:820px;margin:0 auto;padding:20px max(16px,env(safe-area-inset-right,0px)) 40px max(16px,env(safe-area-inset-left,0px))}
 .emo{font-family:var(--font-emoji);line-height:1}
+.emo .pw-img{width:1.15em;height:1.15em;object-fit:contain;vertical-align:middle;display:inline-block;-webkit-user-drag:none;user-select:none}
 
 /* ---------- はじめの画面 ---------- */
 .t-head{display:flex;align-items:center;gap:16px}
@@ -14154,6 +14184,7 @@ rt{font-size:.5em;font-weight:700;color:var(--muted);letter-spacing:0}
 h1,h2,p{margin:0}
 #app{max-width:820px;margin:0 auto;padding:20px max(16px,env(safe-area-inset-right,0px)) 40px max(16px,env(safe-area-inset-left,0px))}
 .emo{font-family:var(--font-emoji);line-height:1}
+.emo .pw-img{width:1.15em;height:1.15em;object-fit:contain;vertical-align:middle;display:inline-block;-webkit-user-drag:none;user-select:none}
 
 /* ---------- はじめの画面 ---------- */
 .t-head{display:flex;align-items:center;gap:16px}
@@ -14773,6 +14804,7 @@ rt{font-size:.5em;font-weight:700;color:var(--muted);letter-spacing:0}
 h1,h2,p{margin:0}
 #app{max-width:820px;margin:0 auto;padding:20px max(16px,env(safe-area-inset-right,0px)) 40px max(16px,env(safe-area-inset-left,0px))}
 .emo{font-family:var(--font-emoji);line-height:1}
+.emo .pw-img{width:1.15em;height:1.15em;object-fit:contain;vertical-align:middle;display:inline-block;-webkit-user-drag:none;user-select:none}
 
 /* ---------- はじめの画面 ---------- */
 .t-head{display:flex;align-items:center;gap:16px}
@@ -15214,6 +15246,10 @@ const PW_SMALL = 'ゃゅょぁぃぅぇぉャュョァィゥェォ';
 /* はじめの 1拍（「きゅ」「シャ」など 小さい 字は くっつける） */
 const pwHead = y => { const c = [...y]; return c[0] + (c[1] && PW_SMALL.includes(c[1]) ? c[1] : ''); };
 const pwKata2Hira = s => String(s).replace(/[ァ-ヶ]/g, c => String.fromCharCode(c.charCodeAt(0) - 0x60));
+/* 絵（2026-12〜。tools/pw_images）：作った 絵が ある ことばは、絵文字の かわりに 絵を 出す。
+   組み立てで 入る（全部 そろって manifest の live が true の ときだけ。それまでは 空で、絵文字の まま）。読みこめない ときは 絵文字に もどす */
+const PW_IMG = {};
+function pwPic(emo) { const f = PW_IMG[emo]; return f ? `<img class="pw-img" src="images/${f}" alt="" draggable="false" data-e="${emo}" onerror="this.replaceWith(this.dataset.e)">` : emo; }
 const PW = PW_DATA.map(([emo, w, cat, band, hint], i) => ({ i, emo, w, plain: pwPlain(w), yomi: pwYomi(w), cat, band, hint }));
 const PW_LV = { easy: 1, normal: 2, hard: 3 };
 
@@ -15370,7 +15406,7 @@ const APP = {
     const said = q.t === 'word' ? [q.yomi] : q.t === 'story' ? KK_ST[q.si].s.concat([q.q]) : [q.t === 'yn' ? q.q : q.text];
     const play = () => kkSay(said);
     $('stage').innerHTML = `<div class="kk-wrap">
-      ${q.t === 'yn' && q.emo ? `<div class="kk-pic"><span class="emo" role="img" aria-label="絵">${q.emo}</span></div>` : ''}
+      ${q.t === 'yn' && q.emo ? `<div class="kk-pic"><span class="emo" role="img" aria-label="絵">${pwPic(q.emo)}</span></div>` : ''}
       ${q.t === 'story' ? `<div class="kk-story" aria-hidden="true">📖</div>` : ''}
       <button class="kk-listen" id="kkListen" type="button"><span class="emo" aria-hidden="true">🔊</span><span class="lb" id="kkLb">${R('もう一度[いちど] 聞[き]く')}</span></button>
       <div class="kk-text" id="kkText" ${kkCan ? 'hidden' : ''}>${kkCan ? '' : `<p class="kk-no">${R('この 端末[たんまつ]では 読[よ]み上[あ]げが 使[つか]えないので、文字[もじ]で 出[だ]して います')}</p>` + said.map(t => `<p>${R(t)}</p>`).join('')}</div>
@@ -15379,7 +15415,7 @@ const APP = {
     if (!kkCan) $('kkListen').hidden = true;
     const box = $('choices');
     if (q.t === 'word') {
-      choiceButtons(q.opts, o => `<span class="emo kk-emo" role="img" aria-label="${o[1]}">${o[0]}</span>`, o => o[1] === q.plain);
+      choiceButtons(q.opts, o => `<span class="emo kk-emo" role="img" aria-label="${o[1]}">${pwPic(o[0])}</span>`, o => o[1] === q.plain);
       box.classList.add('kk-pics'); box.querySelectorAll('.ch').forEach(b => b.classList.add('card-pick'));
     } else if (q.t === 'yn') {
       choiceButtons(['はい', 'いいえ'], o => `<span class="kk-yn">${o}</span>`, o => o === q.a);
@@ -15893,6 +15929,7 @@ rt{font-size:.5em;font-weight:700;color:var(--muted);letter-spacing:0}
 h1,h2,p{margin:0}
 #app{max-width:820px;margin:0 auto;padding:20px max(16px,env(safe-area-inset-right,0px)) 40px max(16px,env(safe-area-inset-left,0px))}
 .emo{font-family:var(--font-emoji);line-height:1}
+.emo .pw-img{width:1.15em;height:1.15em;object-fit:contain;vertical-align:middle;display:inline-block;-webkit-user-drag:none;user-select:none}
 
 /* ---------- はじめの画面 ---------- */
 .t-head{display:flex;align-items:center;gap:16px}
@@ -16569,6 +16606,10 @@ const PW_SMALL = 'ゃゅょぁぃぅぇぉャュョァィゥェォ';
 /* はじめの 1拍（「きゅ」「シャ」など 小さい 字は くっつける） */
 const pwHead = y => { const c = [...y]; return c[0] + (c[1] && PW_SMALL.includes(c[1]) ? c[1] : ''); };
 const pwKata2Hira = s => String(s).replace(/[ァ-ヶ]/g, c => String.fromCharCode(c.charCodeAt(0) - 0x60));
+/* 絵（2026-12〜。tools/pw_images）：作った 絵が ある ことばは、絵文字の かわりに 絵を 出す。
+   組み立てで 入る（全部 そろって manifest の live が true の ときだけ。それまでは 空で、絵文字の まま）。読みこめない ときは 絵文字に もどす */
+const PW_IMG = {};
+function pwPic(emo) { const f = PW_IMG[emo]; return f ? `<img class="pw-img" src="images/${f}" alt="" draggable="false" data-e="${emo}" onerror="this.replaceWith(this.dataset.e)">` : emo; }
 const PW = PW_DATA.map(([emo, w, cat, band, hint], i) => ({ i, emo, w, plain: pwPlain(w), yomi: pwYomi(w), cat, band, hint }));
 const PW_LV = { easy: 1, normal: 2, hard: 3 };
 
@@ -16589,7 +16630,7 @@ const APP = {
     dropTake(); stopAll();
     let step = 0;
     q._step = 0;
-    $('stage').innerHTML = `<div class="ks-wrap"><div class="ks-pic"><span class="emo" role="img" aria-label="絵">${q.emo}</span></div><div class="ks-hint" id="ksHint" aria-live="polite"></div></div>`;
+    $('stage').innerHTML = `<div class="ks-wrap"><div class="ks-pic"><span class="emo" role="img" aria-label="絵">${pwPic(q.emo)}</span></div><div class="ks-hint" id="ksHint" aria-live="polite"></div></div>`;
     const box = $('choices');
     box.className = 'choices say';
     box.innerHTML = `
@@ -17140,6 +17181,7 @@ rt{font-size:.5em;font-weight:700;color:var(--muted);letter-spacing:0}
 h1,h2,p{margin:0}
 #app{max-width:820px;margin:0 auto;padding:20px max(16px,env(safe-area-inset-right,0px)) 40px max(16px,env(safe-area-inset-left,0px))}
 .emo{font-family:var(--font-emoji);line-height:1}
+.emo .pw-img{width:1.15em;height:1.15em;object-fit:contain;vertical-align:middle;display:inline-block;-webkit-user-drag:none;user-select:none}
 
 /* ---------- はじめの画面 ---------- */
 .t-head{display:flex;align-items:center;gap:16px}
@@ -17959,6 +18001,7 @@ rt{font-size:.5em;font-weight:700;color:var(--muted);letter-spacing:0}
 h1,h2,p{margin:0}
 #app{max-width:820px;margin:0 auto;padding:20px max(16px,env(safe-area-inset-right,0px)) 40px max(16px,env(safe-area-inset-left,0px))}
 .emo{font-family:var(--font-emoji);line-height:1}
+.emo .pw-img{width:1.15em;height:1.15em;object-fit:contain;vertical-align:middle;display:inline-block;-webkit-user-drag:none;user-select:none}
 
 /* ---------- はじめの画面 ---------- */
 .t-head{display:flex;align-items:center;gap:16px}
@@ -19006,6 +19049,7 @@ rt{font-size:.5em;font-weight:700;color:var(--muted);letter-spacing:0}
 h1,h2,p{margin:0}
 #app{max-width:820px;margin:0 auto;padding:20px max(16px,env(safe-area-inset-right,0px)) 40px max(16px,env(safe-area-inset-left,0px))}
 .emo{font-family:var(--font-emoji);line-height:1}
+.emo .pw-img{width:1.15em;height:1.15em;object-fit:contain;vertical-align:middle;display:inline-block;-webkit-user-drag:none;user-select:none}
 
 /* ---------- はじめの画面 ---------- */
 .t-head{display:flex;align-items:center;gap:16px}
@@ -19750,6 +19794,7 @@ rt{font-size:.5em;font-weight:700;color:var(--muted);letter-spacing:0}
 h1,h2,p{margin:0}
 #app{max-width:820px;margin:0 auto;padding:20px max(16px,env(safe-area-inset-right,0px)) 40px max(16px,env(safe-area-inset-left,0px))}
 .emo{font-family:var(--font-emoji);line-height:1}
+.emo .pw-img{width:1.15em;height:1.15em;object-fit:contain;vertical-align:middle;display:inline-block;-webkit-user-drag:none;user-select:none}
 
 /* ---------- はじめの画面 ---------- */
 .t-head{display:flex;align-items:center;gap:16px}
@@ -20618,6 +20663,7 @@ rt{font-size:.5em;font-weight:700;color:var(--muted);letter-spacing:0}
 h1,h2,p{margin:0}
 #app{max-width:820px;margin:0 auto;padding:20px max(16px,env(safe-area-inset-right,0px)) 40px max(16px,env(safe-area-inset-left,0px))}
 .emo{font-family:var(--font-emoji);line-height:1}
+.emo .pw-img{width:1.15em;height:1.15em;object-fit:contain;vertical-align:middle;display:inline-block;-webkit-user-drag:none;user-select:none}
 
 /* ---------- はじめの画面 ---------- */
 .t-head{display:flex;align-items:center;gap:16px}
@@ -21714,6 +21760,7 @@ rt{font-size:.5em;font-weight:700;color:var(--muted);letter-spacing:0}
 h1,h2,p{margin:0}
 #app{max-width:820px;margin:0 auto;padding:20px max(16px,env(safe-area-inset-right,0px)) 40px max(16px,env(safe-area-inset-left,0px))}
 .emo{font-family:var(--font-emoji);line-height:1}
+.emo .pw-img{width:1.15em;height:1.15em;object-fit:contain;vertical-align:middle;display:inline-block;-webkit-user-drag:none;user-select:none}
 
 /* ---------- はじめの画面 ---------- */
 .t-head{display:flex;align-items:center;gap:16px}
@@ -22580,6 +22627,7 @@ rt{font-size:.5em;font-weight:700;color:var(--muted);letter-spacing:0}
 h1,h2,p{margin:0}
 #app{max-width:820px;margin:0 auto;padding:20px max(16px,env(safe-area-inset-right,0px)) 40px max(16px,env(safe-area-inset-left,0px))}
 .emo{font-family:var(--font-emoji);line-height:1}
+.emo .pw-img{width:1.15em;height:1.15em;object-fit:contain;vertical-align:middle;display:inline-block;-webkit-user-drag:none;user-select:none}
 
 /* ---------- はじめの画面 ---------- */
 .t-head{display:flex;align-items:center;gap:16px}
@@ -23724,6 +23772,7 @@ rt{font-size:.5em;font-weight:700;color:var(--muted);letter-spacing:0}
 h1,h2,p{margin:0}
 #app{max-width:820px;margin:0 auto;padding:20px max(16px,env(safe-area-inset-right,0px)) 40px max(16px,env(safe-area-inset-left,0px))}
 .emo{font-family:var(--font-emoji);line-height:1}
+.emo .pw-img{width:1.15em;height:1.15em;object-fit:contain;vertical-align:middle;display:inline-block;-webkit-user-drag:none;user-select:none}
 
 /* ---------- はじめの画面 ---------- */
 .t-head{display:flex;align-items:center;gap:16px}
@@ -25344,6 +25393,7 @@ rt{font-size:.5em;font-weight:700;color:var(--muted);letter-spacing:0}
 h1,h2,p{margin:0}
 #app{max-width:820px;margin:0 auto;padding:20px max(16px,env(safe-area-inset-right,0px)) 40px max(16px,env(safe-area-inset-left,0px))}
 .emo{font-family:var(--font-emoji);line-height:1}
+.emo .pw-img{width:1.15em;height:1.15em;object-fit:contain;vertical-align:middle;display:inline-block;-webkit-user-drag:none;user-select:none}
 
 /* ---------- はじめの画面 ---------- */
 .t-head{display:flex;align-items:center;gap:16px}
@@ -26388,6 +26438,7 @@ rt{font-size:.5em;font-weight:700;color:var(--muted);letter-spacing:0}
 h1,h2,p{margin:0}
 #app{max-width:820px;margin:0 auto;padding:20px max(16px,env(safe-area-inset-right,0px)) 40px max(16px,env(safe-area-inset-left,0px))}
 .emo{font-family:var(--font-emoji);line-height:1}
+.emo .pw-img{width:1.15em;height:1.15em;object-fit:contain;vertical-align:middle;display:inline-block;-webkit-user-drag:none;user-select:none}
 
 /* ---------- はじめの画面 ---------- */
 .t-head{display:flex;align-items:center;gap:16px}
@@ -27434,6 +27485,7 @@ rt{font-size:.5em;font-weight:700;color:var(--muted);letter-spacing:0}
 h1,h2,p{margin:0}
 #app{max-width:820px;margin:0 auto;padding:20px max(16px,env(safe-area-inset-right,0px)) 40px max(16px,env(safe-area-inset-left,0px))}
 .emo{font-family:var(--font-emoji);line-height:1}
+.emo .pw-img{width:1.15em;height:1.15em;object-fit:contain;vertical-align:middle;display:inline-block;-webkit-user-drag:none;user-select:none}
 
 /* ---------- はじめの画面 ---------- */
 .t-head{display:flex;align-items:center;gap:16px}
