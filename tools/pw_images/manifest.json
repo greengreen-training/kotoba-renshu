@@ -194,16 +194,18 @@
    "cat": "tool",
    "en": "a flat-screen television",
    "file": "pw_020.webp",
-   "done": ""
+   "done": "2026-12-17"
   },
   {
    "no": 21,
    "emo": "🔑",
    "word": "鍵",
    "cat": "tool",
-   "en": "a metal key",
+   "en": "exactly one single golden yellow old-fashioned house key, lying diagonally, with a round ring handle and two teeth, nothing else",
    "file": "pw_021.webp",
-   "done": ""
+   "done": "",
+   "ng": 1,
+   "ngnote": "鍵の うしろに もう1つ 持ち手が 出て しまう（2回）。house key / single などは だめだった"
   },
   {
    "no": 22,
@@ -212,16 +214,18 @@
    "cat": "tool",
    "en": "medicine tablets and a capsule",
    "file": "pw_022.webp",
-   "done": ""
+   "done": "2026-12-17"
   },
   {
    "no": 23,
    "emo": "🥚",
    "word": "卵",
    "cat": "food",
-   "en": "a white chicken egg",
+   "en": "a boiled egg standing in a small wooden egg cup on a breakfast table",
    "file": "pw_023.webp",
-   "done": ""
+   "done": "",
+   "ng": 1,
+   "ngnote": "1回目は ひよこの 顔が 出て まぎらわしい。言いかえ（two plain light-brown eggs…no face, no eyes）は ことわられた"
   },
   {
    "no": 24,
@@ -230,14 +234,14 @@
    "cat": "food",
    "en": "a glass bottle of milk",
    "file": "pw_024.webp",
-   "done": ""
+   "done": "2026-12-17"
   },
   {
    "no": 25,
    "emo": "🍞",
    "word": "パン",
    "cat": "food",
-   "en": "a loaf of bread",
+   "en": "a square slice of white toast bread with a golden brown crust, next to a small round bun",
    "file": "pw_025.webp",
    "done": ""
   },
