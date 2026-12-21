@@ -72,6 +72,43 @@ label.big{cursor:pointer;position:relative}
   .take .when{font-size:15px}
   .take button{padding:0 10px}
 }
+/* スマホで 1画面に おさめる（2026-12-21 松本さん「スマホで1画面で見れるスマートなレイアウトに」）
+   行の 画面は 画面の 高さに 合わせ、録音の 一覧は その 中で スクロール */
+@media (max-width:600px){
+  #home .rows{grid-template-columns:repeat(4,1fr);gap:6px}
+  #home #rndRows{grid-template-columns:1fr 1fr}
+  .rowbtn{min-height:0;padding:5px 8px 4px;border-radius:12px;box-shadow:0 3px 0 var(--line)}
+  .rowbtn .nm{font-size:19px;line-height:1.35}
+  .rowbtn .ks{font-size:10.5px;letter-spacing:0;margin-top:0;line-height:1.6;white-space:nowrap;overflow:hidden;text-overflow:clip}
+  .rowbtn.rnd .nm{font-size:17px}
+  .rowbtn.rnd .ks{font-size:11px}
+  .rowbtn .done{top:3px;right:4px;font-size:10.5px;padding:0 6px;line-height:1.7}
+  .toggle{margin-top:6px}
+  #home .sec{margin:6px 0 4px}
+  .small-btn{min-height:40px;font-size:14px;padding:0 14px}
+  .note{font-size:12px;line-height:1.7;margin-top:4px}
+  #row:not([hidden]){display:flex;flex-direction:column;height:calc(100vh - 16px);height:calc(100dvh - 16px - env(safe-area-inset-bottom,0px))}
+  .r-head{margin-bottom:6px;flex:none}
+  .r-name{font-size:24px}
+  #row .quit{min-height:38px;font-size:14px;padding:0 10px}
+  .kana{margin:2px 0 8px;flex:none}
+  .kana.two{gap:6px}
+  .kana span{font-size:min(12.5vw,50px,7dvh);border-width:2.5px}
+  .kana.two span{font-size:min(9vw,40px,5.5dvh)}
+  .ctrl{gap:14px;flex:none}
+  .big{width:min(124px,17dvh);height:min(124px,17dvh);font-size:min(18px,2.6dvh);box-shadow:0 5px 0 rgba(0,0,0,.25)}
+  .big .ic{font-size:min(26px,3.6dvh);margin-bottom:2px}
+  .status{margin:6px 0 0;min-height:0;font-size:15px;line-height:1.8;flex:none}
+  .status.err{font-size:14px}
+  .count{margin:0 0 6px;font-size:13px;flex:none}
+  .nav{margin-top:2px;gap:8px;flex:none}
+  .nav .btn{min-height:44px;font-size:15px}
+  .takes{flex:1 1 0;min-height:60px;overflow:auto;margin-top:8px;padding:6px 10px;border-radius:14px}
+  .takes h2{font-size:15px;margin-bottom:2px}
+  .take{padding:3px 0;gap:6px}
+  .take .when{font-size:13px;line-height:1.6}
+  .take button{min-height:36px;font-size:13.5px;padding:0 8px;border-radius:10px}
+}
 </style>
 </head>
 <body>

@@ -1,6 +1,10 @@
 /* ===== 録音のしくみ（端末のマイクで録って、その場で聞き返す） =====
    ・マイクの許可は最初の1回だけ（同じ練習の中では使い回す）。
    ・録音はこの端末の中だけで扱い、どこにも送らない。 */
+/* 録音の 練習：スマホで 1画面に おさめる 見た目（common.css の html.has-rec）を 使う */
+try { document.documentElement.classList.add('has-rec'); if (window.self !== window.top) document.documentElement.classList.add('in-shell'); } catch (e) { document.documentElement.classList.add('in-shell'); }
+/* スマホでは はじめの 説明を 3行に たたむ。押すと ぜんぶ 出る */
+document.addEventListener('click', e => { const t = e.target.closest && e.target.closest('.t-lead'); if (t) t.classList.toggle('open'); });
 const REC = (() => {
   const can = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
   /* iPhone・iPad：マイクを 開いた ままだと、聞き返す 声が 小さい 受話口から 出て 聞こえない（2026-12-05 松本さんの 報告）。
