@@ -360,7 +360,7 @@
    "cat": "nature",
    "en": "a burning fire with flames",
    "file": "pw_038.webp",
-   "done": ""
+   "done": "2026-12-23"
   },
   {
    "no": 39,
@@ -369,34 +369,38 @@
    "cat": "nature",
    "en": "a mountain with a snowy peak",
    "file": "pw_039.webp",
-   "done": ""
+   "done": "2026-12-23"
   },
   {
    "no": 40,
    "emo": "🌳",
    "word": "木",
    "cat": "plant",
-   "en": "a tree with a green round crown and brown trunk",
+   "en": "a single leafy green tree, with a big round fluffy green top of leaves and a short brown wooden base",
    "file": "pw_040.webp",
-   "done": ""
+   "done": "",
+   "ng": 1,
+   "ngnote": "安全の しくみで 2回 ことわられた（tree／leafy tree の 言い方）"
   },
   {
    "no": 41,
    "emo": "❄️",
    "word": "雪",
    "cat": "nature",
-   "en": "falling snowflakes",
+   "en": "three big pale blue six-pointed snow crystals floating in the air, winter weather icon",
    "file": "pw_041.webp",
-   "done": ""
+   "done": "2026-12-23"
   },
   {
    "no": 42,
    "emo": "✏️",
    "word": "鉛筆",
    "cat": "tool",
-   "en": "a pencil",
+   "en": "a single yellow wooden pencil lying diagonally, with a pink eraser at one end and a sharpened point at the other end, just the pencil and nothing else",
    "file": "pw_042.webp",
-   "done": ""
+   "done": "",
+   "ng": 1,
+   "ngnote": "1回目は 熊の 顔の 上に 鉛筆、2回目は 鉛筆 2本が ×の 形に 交差（〇×と まぎらわしい）。次は 1本だけ・横向きを ためす"
   },
   {
    "no": 43,
