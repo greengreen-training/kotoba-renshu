@@ -29,7 +29,9 @@ HIRA = "あいうえおかきくけこさしすせそたちつてとなにぬね
 # =============== ことばめいろ（見る力・段取り・ことば） ===============
 MEIRO_WORDS = {1: ["みどり", "ことば", "うたう", "えがお", "げんき", "なかま"],
                2: ["ありがとう", "こんにちは", "たのしいね", "おはようさん", "いいてんき"],
-               3: ["グリーングリーン", "みんなでうたおう", "ことばのリハビリ", "こえをだしましょう"]}
+               3: ["グリーングリーン", "みんなでうたおう", "ことばのリハビリ", "こえをだしましょう", "メリークリスマス", "いつもありがとう",
+                   "おげんきですか", "きょうもげんきに", "ことばをたのしもう", "みどりのかぜがふく"]}
+KATA = "アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワン"
 def kotoba_meiro(lv, rng, no):
     cw, chh = {1: (10, 12), 2: (15, 18), 3: (20, 24)}[lv]
     word = rng.choice(MEIRO_WORDS[lv]); k = len(word)
@@ -46,7 +48,9 @@ def kotoba_meiro(lv, rng, no):
     nd = {1: 4, 2: 8, 3: 14}[lv]
     cand = [cell for cell in walls if cell not in pset]
     rng.shuffle(cand); decoys = {}
-    pool = [h for h in HIRA if h not in word]
+    # まぎらわしい 字：カタカナの 入った ことばは カタカナも まぜる（ひらがなだけだと 見分けが かんたんに なる）
+    kata = any(ch in KATA or ch == "ー" for ch in word)
+    pool = [h for h in (HIRA + (KATA if kata else "")) if h not in word]
     for cell in cand:
         if len(decoys) >= nd: break
         if all(abs(cell[0] - o[0]) + abs(cell[1] - o[1]) >= 3 for o in list(letters) + list(decoys)):
