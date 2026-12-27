@@ -443,9 +443,9 @@
    "emo": "👓",
    "word": "眼鏡",
    "cat": "wear",
-   "en": "a pair of eyeglasses",
+   "en": "a single pair of eyeglasses on its own (an object only, no animal, no person, no face), front view, round lenses with a navy frame and temple arms",
    "file": "pw_047.webp",
-   "done": ""
+   "done": "2026-12-27"
   },
   {
    "no": 48,
@@ -454,7 +454,7 @@
    "cat": "wear",
    "en": "a pair of knitted gloves",
    "file": "pw_048.webp",
-   "done": ""
+   "done": "2026-12-27"
   },
   {
    "no": 49,
@@ -463,25 +463,27 @@
    "cat": "wear",
    "en": "a pair of socks",
    "file": "pw_049.webp",
-   "done": ""
+   "done": "2026-12-27"
   },
   {
    "no": 50,
    "emo": "💍",
    "word": "指輪",
    "cat": "wear",
-   "en": "a gold ring with a gem",
+   "en": "a simple finger ring for a wedding present: a round yellow band standing upright with one sparkling light-blue stone on top, an object only",
    "file": "pw_050.webp",
-   "done": ""
+   "done": "2026-12-27"
   },
   {
    "no": 51,
    "emo": "🔋",
    "word": "電池",
    "cat": "tool",
-   "en": "a battery (AA cell)",
+   "en": "one long thin cylindrical dry-cell battery lying horizontally (an object only, no face), with a small silver button nub on the right end and a flat silver cap on the left end, body painted in two color bands, light green and cream",
    "file": "pw_051.webp",
-   "done": ""
+   "done": "",
+   "ng": 1,
+   "ngnote": "1回目は 顔つきの 筒で 電池に 見えず、言いかえた 2回目は 安全の しくみで ことわられた（黒板）"
   },
   {
    "no": 52,
